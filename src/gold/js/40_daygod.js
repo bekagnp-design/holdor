@@ -11,7 +11,7 @@
         G.setDayGod(key | 'none' | null) forces a day ('none' = no rule, null = back to the real UTC day); it takes effect at the next G.start.
         G.dayGod.active = the key in force in the running (or last) round; G.dayGod.visible(p) = false for a hero hidden by the Moon night.
         G.on('lightning', (p, loss) => …) after each strike (an event of this module, sent with G.emit).
-   Slots: a chip button in #titleExtra (#dgBanner: icon + rule; a tap pops the effect and the next god, just under the chip), a chip in #hudExtra
+   Slots: a chip button in #titleExtra (#dgBanner: icon + rule; a tap unfolds the chip in place: the effect and the next god), a chip in #hudExtra
    (icon + the effect in ≤ 2 words, G.dayGod.hud; Thor's day: the seconds to the next strike), nothing on the end screen. Gold is conserved. */
 (() => {
   const G = window.G; if (!G || !G.on || !G.addMod) return;
@@ -22,7 +22,7 @@
     { key: 'odin',   name: 'Odin',   rule: "Odin's ravens", ic: '🐦', day: 'Wednesday', col: '#8fd3c8', hud: 'Fast skills', desc: 'Skills −30% wait' },
     { key: 'thor',   name: 'Thor',   rule: "Thor's day",    ic: '⚡', day: 'Thursday',  col: '#7b93ff', hud: 'Richest hit', desc: 'Richest hit · 30 s' },
     { key: 'freya',  name: 'Freya',  rule: "Freya's gold",  ic: '🌸', day: 'Friday',    col: '#ffa8c8', hud: 'Coins ×1.5',  desc: 'Coins ×1.5' },
-    { key: 'saturn', name: 'Saturn', rule: "Saturn's hour", ic: '⏳', day: 'Saturday',  col: '#d9c38a', hud: 'Fast bank',   desc: 'Bank 2× faster' },
+    { key: 'saturn', name: 'Saturn', rule: "Saturn's hour", ic: '⏳', day: 'Saturday',  col: '#a1a1aa', hud: 'Fast bank',   desc: 'Bank 2× faster' },
   ];   /* UI (the owner: "too much text"): the title chip = icon + the god's day (2 words); the HUD chip = icon + the effect (≤ 2 words,
           Thor: the seconds to the next strike); desc ≤ 4 words, shown only in the chip's pop with the next god */
   DAYS.forEach((d, i) => { d.dow = i; });
@@ -123,7 +123,7 @@
     for (const v of S.vaults) for (const nx of [false, true]) { const x = nx ? v.nx : v.x, y = nx ? v.ny : v.y; if (x == null) continue;
       const a = fade(Math.hypot(x - me.x, y - me.y)); if (a <= 0) continue; const sx = x * k + ox, sy = y * k + oy, r = v.r * k;
       if (sx < -r || sx > W + r || sy < -r || sy > H + r) continue;
-      ctx.strokeStyle = 'rgba(232,184,74,' + (nx ? 0.25 : 0.42) * a + ')'; ctx.lineWidth = 2; ctx.setLineDash(nx ? [4, 10] : [10, 8]); ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(245,196,81,' + (nx ? 0.25 : 0.42) * a + ')'; ctx.lineWidth = 2; ctx.setLineDash(nx ? [4, 10] : [10, 8]); ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       if (!nx) { ctx.fillStyle = 'rgba(255,255,255,' + 0.4 * a + ')'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); } }
     for (const c of S.coins) { const a = fade(Math.hypot(c.x - me.x, c.y - me.y)); if (a <= 0) continue; const sx = c.x * k + ox, sy = c.y * k + oy; if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
       const r = (c.v >= 8 ? 8 : c.v >= 4 ? 6.5 : 5) * k + 1, tw = a * (0.8 + 0.2 * Math.sin(S.t * 3 + c.x * 0.013 + c.y * 0.007));
@@ -161,30 +161,35 @@
     + '.dg-ban:active{transform:scale(.97)}'
     + '.dg-ban i{font-style:normal;font-size:16px;line-height:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 22%,transparent)}'
     + '.dg-ban span::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:translateY(-3px) rotate(45deg)}'
-    + '#dgPop{position:fixed;left:16px;top:0;z-index:30;pointer-events:none;font:600 15px/1.3 var(--f);letter-spacing:-.01em;color:var(--ink);text-align:center;width:max-content;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:2px;'
-    + 'background:rgba(44,44,46,.97);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--sh),inset 0 0 0 .5px rgba(255,255,255,.14);padding:10px 16px;border-radius:var(--r2);'
-    + 'opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .2s,visibility .2s,transform .2s}#dgPop.on{opacity:1;visibility:visible;transform:none}'
-    + '#dgPop small{font:500 13px/1.25 var(--f);color:var(--muted)}'
+    /* the pop: the chip itself unfolds (same pill, same tinted icon) into two lines, the effect and the next god */
+    + '#dgPop{position:fixed;left:16px;top:0;z-index:30;pointer-events:none;font:600 15px/1.25 var(--f);letter-spacing:-.01em;color:var(--ink);text-align:left;white-space:nowrap;width:max-content;max-width:calc(100vw - 32px);'
+    + 'display:grid;grid-template-columns:32px auto;grid-auto-rows:auto;column-gap:10px;align-items:center;min-height:44px;box-sizing:border-box;padding:6px 18px 6px 6px;border-radius:999px;'
+    + 'background:rgba(44,44,46,.97);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--sh),inset 0 0 0 .5px rgba(255,255,255,.14);'
+    + 'opacity:0;visibility:hidden;transform:scale(.92);transform-origin:50% 50%;transition:opacity .18s,visibility .18s,transform .22s cubic-bezier(.2,.9,.3,1.2)}#dgPop.on{opacity:1;visibility:visible;transform:none}'
+    + '#dgPop::before{content:attr(data-ic);grid-row:1/3;grid-column:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1;background:color-mix(in srgb,var(--dg) 22%,transparent)}'
+    + '#dgPop span{grid-column:2;grid-row:1}#dgPop small{grid-column:2;grid-row:2;font:500 13px/1.25 var(--f);color:var(--muted);font-variant-numeric:tabular-nums}'
     + '#dgChip{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:none;align-items:center;gap:5px;min-height:26px;padding:0 10px 0 4px;border-radius:999px;'
     + 'background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:var(--ink);font:600 12px/1 var(--f);white-space:nowrap;pointer-events:none;transition:box-shadow .2s,color .2s}'
     + '#dgChip i{font-style:normal;font-size:11px;line-height:1;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 24%,transparent)}'
-    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--dg),0 0 14px color-mix(in srgb,var(--dg) 45%,transparent)}';
+    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 0 14px rgba(245,196,81,.35)}';
   document.head.appendChild(css);
 
-  /* a tap's pop, just under the chip (above it if there is no room), inside the 16 px gutters: the effect, then the next god
+  /* a tap unfolds the chip in place (centred on it, inside the 16 px gutters): the effect, then the next god
      (a pop of its own: the core's #toast sits under the title screen) */
   let popT = 0;
-  const popText = () => { const n = nextOf(sel); return [sel.ic + ' ' + sel.desc, n ? 'Next: ' + n.name + ' · ' + left() : '']; };
+  const popText = () => { const n = nextOf(sel); return [sel.desc, n ? 'Next: ' + n.name + ' · ' + left() : '']; };
   function pop() {
     let el = $('dgPop'); if (!el) { el = document.createElement('div'); el.id = 'dgPop'; el.setAttribute('role', 'status'); el.innerHTML = '<span></span><small></small>'; document.body.appendChild(el); }
-    const [a, b] = popText(); el.style.setProperty('--dg', sel.col); el.firstChild.textContent = a; el.lastChild.textContent = b; el.lastChild.style.display = b ? '' : 'none';
-    const ban = $('dgBanner'), W = innerWidth, H = innerHeight, pw = el.offsetWidth, ph = el.offsetHeight;
+    const [a, b] = popText(); el.style.setProperty('--dg', sel.col); el.dataset.ic = sel.ic; el.firstChild.textContent = a; el.lastChild.textContent = b; el.lastChild.style.display = b ? '' : 'none';
+    const ban = $('dgBanner'), W = innerWidth, H = innerHeight;
     const r = ban && ban.offsetParent ? ban.getBoundingClientRect() : { left: W / 2, width: 0, top: H * 0.2, bottom: H * 0.2 };
-    /* under the chip, else above it, else beside it (right, then left), else on the chip itself (a tight portrait title); never on the title, the cards, the god's line or PLAY */
+    el.style.minWidth = r.width ? Math.min(r.width, W - 32) + 'px' : '';   // never narrower than the chip it unfolds from
+    const pw = el.offsetWidth, ph = el.offsetHeight;
+    /* on the chip itself (it unfolds), else under it, above it, beside it; never on the title, the cards, the god's line or PLAY */
     const cx = clamp(r.left + r.width / 2 - pw / 2, 16, Math.max(16, W - 16 - pw)), cy = r.top + r.height / 2 - ph / 2;
     const keep = [$('play'), $('gods'), $('gdesc'), document.querySelector('#title h1')].filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect());
     const free = ([x, y]) => x >= 16 - 0.5 && x + pw <= W - 16 + 0.5 && y >= 8 && y + ph <= H - 8 && !keep.some(q => x < q.right && q.left < x + pw && y < q.bottom && q.top < y + ph);
-    const at = [[cx, r.bottom + 6], [cx, r.top - ph - 6], [r.right + 8, cy], [r.left - 8 - pw, cy], [cx, cy]].find(free) || [cx, clamp(r.bottom + 6, 8, Math.max(8, H - ph - 8))];
+    const at = [[cx, cy], [cx, r.bottom + 6], [cx, r.top - ph - 6], [r.right + 8, cy], [r.left - 8 - pw, cy]].find(free) || [cx, clamp(r.bottom + 6, 8, Math.max(8, H - ph - 8))];
     el.style.left = at[0] + 'px'; el.style.top = at[1] + 'px';
     el.classList.add('on');
     clearTimeout(popT); popT = setTimeout(() => el.classList.remove('on'), 2600);

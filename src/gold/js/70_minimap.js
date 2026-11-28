@@ -24,13 +24,11 @@
   const scale = () => (SZ - 2 * PAD) / (G.WORLD || 4000);
   const map = (x, y) => { const k = scale(); return { x: PAD + x * k, y: PAD + y * k }; };
   const dotR = carry => 2.2 + Math.min(4.6, Math.sqrt(Math.max(0, carry || 0)) * 0.3);
-  const colOf = g => (G.GODS[g] && G.GODS[g].c) || '#c8cdd6';
+  const colOf = g => (G.GODS[g] && G.GODS[g].c) || 'rgba(235,235,245,.6)';
   const viewK = me => { const base = Math.min(1.5, Math.max(0.65, Math.sqrt(G.W * G.H) / 680)) / (1 + (G.radius(me) - 17) / 140);
     try { return typeof G.mod === 'function' ? G.mod('view', me, base) : base; } catch (e) { return base; } };
   const GOLD = a => 'rgba(245,196,81,' + a + ')';   // --gold
   const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-  /* the arena: a faint fill a shade lighter than the glass, rounded like the panel (no gold box) */
-  const panel = () => { const k = scale(), W = G.WORLD || 4000; rr(PAD, PAD, W * k, W * k, 9); c.fillStyle = 'rgba(255,255,255,.05)'; c.fill(); };
 
   const M = { el: cv, dots: [], marks: [], draws: 0, size: SZ, map, draw: () => draw(true), rect: () => cv.getBoundingClientRect() };
   let lastMs = -1e9;
@@ -39,9 +37,8 @@
     fit(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, SZ, SZ);
     const dots = [], marks = []; M.dots = dots; M.marks = marks; M.draws++;
     const S = G.S; if (!S) return;
-    panel();
     const k = scale(), W = G.WORLD || 4000, me = S.me, t = S.t;
-    // the arena border
+    // the glass square is the arena: no inner box
     // what the screen shows
     const kv = viewK(me) || 1, hw = G.W / 2 / kv, hh = G.H / 2 / kv, cx = S.camX != null ? S.camX : me.x, cy = S.camY != null ? S.camY : me.y;
     const x0 = Math.max(0, cx - hw), x1 = Math.min(W, cx + hw), y0 = Math.max(0, cy - hh), y1 = Math.min(W, cy + hh);
