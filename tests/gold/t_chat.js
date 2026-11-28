@@ -140,6 +140,12 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     const o1 = await pg.evaluate(() => { const s = document.getElementById('hgChat'); return { on: s.classList.contains('on'), full: s.classList.contains('full'), mode: G.chat.mode,
       w: document.getElementById('hgChTabW').textContent, c: document.getElementById('hgChTabC').textContent, act: document.querySelector('.hgChTab.on').id, ph: document.getElementById('hgChIn').placeholder }; });
     ok(o1.on && o1.full && o1.mode === 'full' && o1.w === '🌍World' && o1.c === '\u{1F1EC}\u{1F1EA}Georgia' && o1.act === 'hgChTabW' && o1.ph === 'Message', 'Chat opens a full screen with two tabs: 🌍 World and the country (🇬🇪 Georgia), World first; the input says "Message"', o1);
+    { const IO = await pg.evaluate(() => { const s = document.getElementById('hgChat'), ff = e => getComputedStyle(e).fontFamily, bub = sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect() : null; };
+        const serif = [...s.querySelectorAll('*')].filter(e => /georgia|serif/i.test(ff(e)) && !/sans-serif/i.test(ff(e))).length;
+        const mine = bub('#hgChList .hgCm.me .hgCmb'), other = bub('#hgChList .hgCm:not(.me) .hgCmb'), L = document.getElementById('hgChList').getBoundingClientRect();
+        return { seg: document.getElementById('hgChTabs').classList.contains('seg'), x: document.getElementById('hgChX').classList.contains('xbtn'), serif, pri: s.querySelectorAll('.pri').length,
+          right: mine && L.right - mine.right < 12, left: other && other.left - L.left < 12, send: document.getElementById('hgChSend').getBoundingClientRect().width <= 48 }; });
+      ok(IO.seg && IO.x && !IO.serif && IO.pri === 1 && IO.right && IO.left && IO.send, 'iOS look: the tabs are a .seg, ✕ an .xbtn, no serif font, bubbles (yours on the right, others on the left), one round send (.pri)', IO); }
     const ln1 = await longTexts(pg); ok(!ln1.length, 'the chat screen: no visible label longer than 40 characters (message bodies and names aside)', ln1);
     const first = T.lists('world')[n0];
     ok(first && first.body.since === 0, 'opening refreshes the open tab from since 0', first && first.body);
@@ -217,7 +223,7 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     ok(T.n('hg_chat_send').slice(-1)[0].body.channel === 'c:GE' && (await rowsOf(pg)).slice(-1)[0].b === 'gaumarjos', 'SEND on the country tab goes to "c:GE"', T.n('hg_chat_send').slice(-1)[0].body);
     await pg.evaluate(() => { G.chat.CLOSED_MS = 1200; });
     M.seed('world', 'Marie', 'FR', 'are you there?');
-    await pg.waitForTimeout(2600);
+    { const t0 = Date.now(); while (Date.now() - t0 < 6500 && !(await on(pg, '#hgChTabW .hgDot'))) await sleep(100); }   // the other tab is polled every CLOSED_MS, checked on the 3 s open tick
     ok(await on(pg, '#hgChTabW .hgDot') && !(await on(pg, '#hgChTabC .hgDot')), 'a new world message while the country tab is open: a dot on the WORLD tab', null);
     await pg.locator('#hgChTabW').tap(); await pg.waitForTimeout(500);
     ok(!(await on(pg, '#hgChTabW .hgDot')) && (await rowsOf(pg)).slice(-1)[0].b === 'are you there?', 'back on WORLD: the message is there, the tab dot goes', null);
