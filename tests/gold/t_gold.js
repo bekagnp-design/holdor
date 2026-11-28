@@ -69,6 +69,21 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'OK   ' : 'FAIL ') + m
     ok(r.robs > 3 && r.banks.filter(x => x > 0).length >= 3, 'bots rob and bank during a round', { robs: r.robs, banks: r.banks });
     await pg.waitForTimeout(300);
     const e = await pg.evaluate(() => ({ on: document.getElementById('end').classList.contains('on'), rank: document.getElementById('eRank').textContent }));
+    // the greed multiplier: carried gold gains x0.1 a second up to x3, banking adds carry x mult to the score (gold unchanged),
+    // a robbery resets it to x1; gold stays conserved
+    const gm = await pg.evaluate(() => { G.setDayGod && G.setDayGod('none'); G.start('hermes'); const S = G.S, me = S.me, v = S.vaults[0];
+      for (const p of S.ps) if (p !== me) { p.x = 50; p.y = 50; p.ai.t = 1e9; p.ai.dx = p.ai.dy = 0; }
+      me.x = v.x + 700 > G.WORLD - 60 ? v.x - 700 : v.x + 700; me.y = v.y; me.carry += 50; S.minted += 50; me.imm = 1e9;
+      G.step(600); const m10 = me.mult; G.step(1500); const mMax = me.mult;
+      me.x = v.x; me.y = v.y; const c0 = me.carry, m0 = me.mult; G.step(120); const sc = me.score, bk = me.bank, multAfter = me.mult;
+      const ok1 = G.total() === S.minted;
+      // a robbery resets the multiplier
+      me.carry += 40; S.minted += 40; me.x = v.x + 900 > G.WORLD - 60 ? v.x - 900 : v.x + 900; me.imm = 0; G.step(30); me.mult = 2.5; const mBefore = me.mult;
+      const th = S.ps[1]; th.x = me.x + 5; th.y = me.y; S.minted -= th.carry; th.carry = 0; S.pairT = {}; G.step(2); const mRob = me.mult, robbed = me.lost > 0;
+      return { m10: +m10.toFixed(2), mMax: +mMax.toFixed(2), c0, m0: +m0.toFixed(2), sc, bk, multAfter, ok1, mBefore: +mBefore.toFixed(2), mRob: +mRob.toFixed(2), robbed, conserved: G.total() === S.minted }; });
+    ok(Math.abs(gm.m10 - 2) < 0.05 && gm.mMax === 3 && gm.sc === Math.round(gm.c0 * gm.m0) && gm.bk >= gm.c0 && gm.multAfter === 1 && gm.ok1, 'greed: x0.1 a second up to x3; banking adds carry x mult to the score, gold unchanged', gm);
+    ok(gm.mBefore > 1.4 && (!gm.robbed || gm.mRob <= 1.01) && gm.conserved, 'greed: a robbery resets the multiplier to x1; gold conserved', gm);
+    await pg.evaluate(() => G.finish());
     ok(e.on && /#\d+ of 8/.test(e.rank), 'the end screen shows the rank', e);
     await pg.screenshot({ path: path.join(__dirname, '..', '..', '.shots', 'gold_end_' + w + '.png') });
     await pg.locator('#again').tap(); await pg.waitForTimeout(1200);
