@@ -227,3 +227,9 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   (vector / canvas, $0), replaceable by AI art later if the game takes off.
 - **Home screen:** the chosen hero big in the centre (swipe or ‹ › to change), name + skill + level under it, PLAY (+ PLAY ONLINE),
   an iOS tab bar at the bottom (Home, Boards, Chat, Ladder, Profile). Replaces the 2×2 god grid and the icon row.
+- **The game is FLEECED** (2026-11-28; "Heavy Gold" is taken on itch.io by a game with the same weight idea). Brand kit and the first
+  posts: `docs/marketing/fleeced/`. Channels first: Telegram channels, TikTok / Reels / Shorts, Georgian Facebook / Instagram.
+- **Greed multiplier (the owner's pick, inspired by Aviator's cash-out tension, with no money involved):** gold you carry gains
+  ×0.1 per second unbanked, up to ×3; banking locks in carry × multiplier as **score**; being robbed resets the multiplier to ×1.
+  Gold itself stays conserved (`G.total() === minted`); only the score is multiplied. The server needs a g3 change: the score cap
+  becomes minted × 3 (and banked × rank ≤ minted × 3). Until g3 is applied the client sends the plain gold.
