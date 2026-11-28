@@ -36,6 +36,24 @@ Every screen must read in one glance. These rules hold for the core and for ever
   `#endLinks` (the core's `#share` "Invite" and `#change` "God" icons; modules may append), `.coin`, `.tiles` / `.tile`, `.ib`.
   The first 3 rounds show two tips (`hg_tips` in localStorage), later rounds none.
 
+## Design (the owner, 2026-11-28: "a refined, super modern iPhone look")
+- **Font:** `var(--f)` (SF Pro on Apple, Inter / Roboto / system-ui elsewhere). No serif anywhere (no Georgia), canvas text too
+  (`-apple-system, system-ui, sans-serif`). Weights: 400 body, 500-600 labels, 700-800 titles and numbers. Numbers are tabular.
+- **Colours (tokens on :root):** `--bg` #000, `--card` #1c1c1e, `--card2` #2c2c2e, `--fill` / `--fill2` (grey tints for controls),
+  `--sep` hairlines, `--ink` #fff, `--muted` 60 % white, `--dim` 30 % white, `--gold` #f5c451 (the only accent), `--green`, `--red`,
+  `--blue`. Never invent a new grey; never use the old beige ink.
+- **Surfaces:** `.scr` is frosted black; cards are `--card` with radius `--r2` (16 px) and a 0.5 px inner highlight; HUD pieces,
+  chips and toasts are glass (`--glass` + `backdrop-filter: var(--blur)`), pills radius 999 px.
+- **Components (core CSS, reuse them):** `.pri` (the one gold primary), `.sec` (grey filled), `.ib` (icon tile),
+  `.seg` (iOS segmented control: `<div class="seg"><button class="on">Week</button>…</div>`), `.list` (inset grouped list:
+  rows ≥ 48 px, hairline separators inset 16 px, `.mine` row tinted gold), `.sheetH` (a sheet header: `<h2>` 28 px bold +
+  `.xbtn` round close), `.chip` (glass pill), `.tile` (a stat tile), `.coin`.
+- **Type scale:** large title 28-40 px / 700-800 / -0.02em; headline 17 px / 600; body 15-16 px / 400; caption 11-13 px / 500.
+  Sentence case for labels; the primary button may stay upper case.
+- **Motion:** `:active` scale .97; 150-250 ms transitions; nothing blinks.
+- A module screen = `.scr` + `.sheetH` + its content as `.seg` / `.list` / tiles + at most one `.pri`. No borders drawn as boxes
+  (use fills and hairlines), no text shadows on UI (only over the game canvas), no emoji as decoration beyond one per control.
+
 ## window.G
 - State: `G.S` (round state: `t, ps[], me, coins[], vaults[], minted, over`; a hero has `name, god, bot, x, y, carry, bank, robs, lost, cd, imm, inv`),
   `G.god` (the picked god), `G.GODS` (`{n, c, sk, d, cd}` by key), `G.WORLD`, `G.ROUND`, `G.HALVE_T`, `G.BANK_T`, `G.ROB`, `G.BOTS`, `G.W` / `G.H` (viewport).
