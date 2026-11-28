@@ -48,10 +48,12 @@ h1{margin:0;font:900 40px/1 Georgia,serif;letter-spacing:.12em;color:var(--gold)
 .ib i{font-style:normal;font-size:22px;line-height:1;display:block}.ib canvas{width:24px;height:24px;display:block}.ib span{color:#aab5c6;font-size:11px;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
 .links:has(.ib){gap:6px}
 .ib.on{border-color:var(--gold)}
-.hrows{display:flex;flex-direction:column;gap:12px;width:min(100%,380px)}.hrow{display:flex;align-items:center;gap:12px;font:16px/1.3 Georgia,serif;color:#e4e9f1}.hrow>i{flex:0 0 40px;height:40px;display:grid;place-items:center;font-style:normal;font-size:24px}
-.ring{width:34px;height:34px;border-radius:50%;background:#7b93ff;box-shadow:0 0 0 3px #070c16,0 0 0 6px #5be38a}.ring.red{box-shadow:0 0 0 3px #070c16,0 0 0 6px #ff5a5a}
-.vlt{width:36px;height:36px;border-radius:50%;border:3px dashed #e8b84a;background:rgba(232,184,74,.2)}
 .bk{font:900 40px/1 Georgia,serif;color:var(--gold)}
+#help{gap:10px}#helpX{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));min-width:48px;min-height:48px;padding:0;border-radius:50%;z-index:2}
+#hCv{margin-top:auto;width:min(100%,420px);aspect-ratio:5/3;border-radius:16px;background:#0d131f;border:2px solid rgba(255,255,255,.12);touch-action:manipulation}
+#hCap{font:900 26px/1.15 Georgia,serif;color:var(--gold);text-align:center;letter-spacing:.02em;min-height:30px}
+#helpOk{margin-bottom:auto}#hDots{display:flex;gap:10px;height:12px}#hDots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.22)}#hDots i.on{background:var(--gold)}
+@media (max-height:430px) and (min-aspect-ratio:4/3){#help.on{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:20px;row-gap:8px;align-items:center;justify-items:center}#help>*{margin:0!important}#hCv{grid-column:1;grid-row:1/5;width:100%;max-height:calc(100vh - 28px);aspect-ratio:5/3}#hCap{grid-column:2;grid-row:2}#hDots{grid-column:2;grid-row:3;align-self:start}#helpOk{grid-column:2;grid-row:4;align-self:start;width:100%}#helpX{grid-column:auto;grid-row:auto}}
 .tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.tile{min-width:76px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.05);text-align:center}.tile b{display:block;font:900 20px/1.1 Georgia,serif;color:var(--ink)}.tile span{font-size:11px;color:var(--muted)}
 .win{font-size:14px;color:#cfd6e2}.nb{color:var(--gold);font-weight:700}
 /* a short landscape window (a phone held sideways): the title and end screens in two columns, so PLAY stays on screen */
@@ -95,14 +97,11 @@ h1{margin:0;font:900 40px/1 Georgia,serif;letter-spacing:.12em;color:var(--gold)
   <div id="endLinks" class="links"><button class="ib" id="share"><i>📤</i><span>Invite</span></button><button class="ib" id="change"><canvas width="48" height="48"></canvas><span>God</span></button></div>
 </div>
 <div class="scr" id="help">
-  <h1 style="font-size:26px">HOW TO PLAY</h1>
-  <div class="hrows">
-    <div class="hrow"><i><span class="coin" style="width:30px;height:30px;font-size:14px;margin:0">8</span></i>Grab gold. Every 50 s a coin is worth half.</div>
-    <div class="hrow"><i><span class="vlt"></span></i>Stand in a vault to bank it. Only banked gold counts.</div>
-    <div class="hrow"><i><span class="ring"></span></i>Green ring: lighter than them, you rob them.</div>
-    <div class="hrow"><i><span class="ring red"></span></i>Red ring: they rob you. Run.</div>
-  </div>
-  <button class="pri" id="helpOk">GOT IT</button>
+  <button class="ib" id="helpX" aria-label="Close"><i>✕</i></button>
+  <canvas id="hCv" width="600" height="360"></canvas>
+  <div id="hCap"></div>
+  <div id="hDots"></div>
+  <button class="pri" id="helpOk">NEXT</button>
 </div>
 <div id="err"></div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -401,8 +400,54 @@ h1{margin:0;font:900 40px/1 Georgia,serif;letter-spacing:.12em;color:var(--gold)
   const bestLine = () => { $('best').textContent = 'Map #' + mapNo + (best() ? ' · best ' + best() : ''); };
   drawGods(); bestLine();
   window.addEventListener('load', () => $('titleLinks').appendChild($('helpB')));   // after the modules' links: Rules comes last
-  $('helpB').addEventListener('click', () => { $('title').classList.remove('on'); $('help').classList.add('on'); });
-  $('helpOk').addEventListener('click', () => { $('help').classList.remove('on'); $('title').classList.add('on'); });
+  /* ---------- How to play: four looping pictures, one short line each ---------- */
+  const HELP = (() => {
+    const cv = $('hCv'), c = cv.getContext('2d'), W = 300, H = 180, K = 2, T = 4, CAP = ['Grab gold', 'Bank it in a vault', 'Lighter robs heavier', 'In a vault you are safe'];
+    let idx = 0, raf = 0, t0 = 0;
+    const lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u)), ease = u => u * u * (3 - 2 * u);
+    const path = (pts, t) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (t <= b[2]) return [lerp(a[0], b[0], ease((t - a[2]) / Math.max(1e-6, b[2] - a[2]))), lerp(a[1], b[1], ease((t - a[2]) / Math.max(1e-6, b[2] - a[2])))]; } const e = pts[pts.length - 1]; return [e[0], e[1]]; };
+    const ball = (x, y, r, g, ring, carry) => {
+      if (ring) { c.strokeStyle = ring; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, r + 5, 0, TAU); c.stroke(); }
+      c.fillStyle = GODS[g].c; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); sym(c, g, x, y, r * 0.78);
+      if (carry != null) { c.font = '900 15px Georgia'; c.textAlign = 'center'; c.fillStyle = '#ffd36a'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.strokeText(carry, x, y - r - 9); c.fillText(carry, x, y - r - 9); } };
+    const coin = (x, y, v) => { c.fillStyle = 'rgba(255,214,110,.25)'; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.fill(); c.fillStyle = '#e8b84a'; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.strokeStyle = '#8a6420'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#3a2808'; c.font = '900 10px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v, x, y + .5); c.textBaseline = 'alphabetic'; };
+    const vault = (x, y, r, label) => { c.fillStyle = 'rgba(232,184,74,.16)'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = 'rgba(232,184,74,.9)'; c.lineWidth = 3; c.setLineDash([9, 7]); c.stroke(); c.setLineDash([]); if (label) { c.fillStyle = 'rgba(243,231,196,.85)'; c.font = '900 13px Georgia'; c.textAlign = 'center'; c.fillText('VAULT', x, y + 5); } };
+    const pop = (txt, x, y, col, age) => { if (age < 0 || age > 1) return; c.globalAlpha = 1 - age * age; c.font = '900 20px Georgia'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, x, y - age * 22); c.fillStyle = col; c.fillText(txt, x, y - age * 22); c.globalAlpha = 1; };
+    const S = [
+      /* 1 grab: the hero rolls over four coins, the number climbs */
+      t => { const cs = [[70, 120, 0.9], [120, 55, 1.6], [200, 105, 2.4], [250, 50, 3.1]], P = [[30, 90, 0], [70, 120, 0.9], [120, 55, 1.6], [200, 105, 2.4], [250, 50, 3.1], [250, 50, 4]], h = path(P, t);
+        let got = 0; for (const q of cs) if (t < q[2]) coin(q[0], q[1], 8); else got++;
+        ball(h[0], h[1], 18 + got * 2, 'thor', null, got ? got * 8 : null); },
+      /* 2 bank: into the vault, the ring fills, the gold is banked */
+      t => { const h = path([[40, 100, 0], [215, 95, 1.2], [215, 95, 4]], t), inV = t >= 1.2, done = t >= 2.4;
+        vault(215, 95, 52, true);
+        if (inV && !done) { c.strokeStyle = '#ffd36a'; c.lineWidth = 5; c.beginPath(); c.arc(h[0], h[1], 36, -Math.PI / 2, -Math.PI / 2 + TAU * ((t - 1.2) / 1.2)); c.stroke(); }
+        ball(h[0], h[1], 26, 'thor', null, done ? null : 32);
+        pop('🏦 +32', 215, 52, '#ffd36a', (t - 2.4) / 1.4); if (done) { c.font = '900 22px Georgia'; c.textAlign = 'left'; c.fillStyle = '#e8b84a'; c.fillText('🏦 32', 14, 28); } },
+      /* 3 rob: the small one touches the big one (green ring), takes a share */
+      t => { const hit = 1.5, sm = path([[40, 100, 0], [150, 92, hit], [150, 92, 4]], t), done = t >= hit;
+        ball(235, 85, 30, 'amirani', '#5be38a', done ? 26 : 40);
+        ball(sm[0], sm[1], 18, 'thor', null, done ? 17 : 10);
+        if (done) { for (let i = 0; i < 6; i++) { const u = (t - hit) / 0.9, a = i * 1.05 + 0.3, x0 = 205, y0 = 88, tx = i % 2 ? 160 : 205 + Math.cos(a) * 34, ty = i % 2 ? 92 : 88 + Math.sin(a) * 34; if (u < 1) coin(lerp(x0, tx, ease(u)), lerp(y0, ty, ease(u)) - Math.sin(u * 3.1) * 14, 4); } }
+        pop('+7', 150, 62, '#ffd36a', (t - hit) / 1.5); pop('−14', 235, 38, '#ff7a7a', (t - hit) / 1.5); },
+      /* 4 safe: a lighter one (red ring) chases you into a vault and can't rob you */
+      t => { const me = path([[40, 100, 0], [220, 92, 1.5], [220, 92, 4]], t), ch = path([[-10, 100, 0], [120, 96, 1.5], [180, 92, 2.4], [186, 92, 4]], t);
+        vault(225, 92, 52, false);
+        ball(me[0], me[1], 28, 'thor', null, 40);
+        ball(ch[0], ch[1], 16, 'loki', '#ff5a5a', 6);
+        pop('safe', 225, 40, '#e8b84a', (t - 2.4) / 1.4); if (t < 1.5) { c.fillStyle = '#ff7a7a'; c.font = '900 20px Georgia'; c.textAlign = 'left'; c.fillText('run!', 14, 28); } },
+    ];
+    const frame = now => { raf = requestAnimationFrame(frame); const t = ((now - t0) / 1000) % T;
+      c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = '#141a22'; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse((i * 47) % W, (i * 71) % H, 9, 6, i, 0, TAU); c.fill(); }
+      c.textBaseline = 'alphabetic'; try { S[idx](t); } catch (e) { showErr('help: ' + (e && e.message || e)); } };
+    const paint = () => { $('hCap').textContent = CAP[idx]; $('hDots').innerHTML = CAP.map((_, i) => '<i class="' + (i === idx ? 'on' : '') + '"></i>').join(''); $('helpOk').textContent = idx === CAP.length - 1 ? 'GOT IT' : 'NEXT'; t0 = performance.now(); };
+    const open = () => { idx = 0; $('title').classList.remove('on'); $('help').classList.add('on'); paint(); if (!raf) raf = requestAnimationFrame(frame); };
+    const close = () => { $('help').classList.remove('on'); $('title').classList.add('on'); cancelAnimationFrame(raf); raf = 0; };
+    const next = () => { if (idx >= CAP.length - 1) close(); else { idx++; paint(); } };
+    $('helpB').addEventListener('click', open); $('helpOk').addEventListener('click', next); $('helpX').addEventListener('click', close); cv.addEventListener('click', next);
+    return { open, close, next, get idx() { return idx; }, slides: CAP.length };
+  })();
   /* a module may hold PLAY back (the profile asks for a name and a country first): window.G.beforePlay() === false */
   const go = () => { if (window.G && typeof window.G.beforePlay === 'function' && window.G.beforePlay() === false) return; start(god); };
   $('play').addEventListener('click', go);
@@ -512,7 +557,7 @@ h1{margin:0;font:900 40px/1 Georgia,serif;letter-spacing:.12em;color:var(--gold)
   window.G = { start, step: n => { for (let i = 0; i < (n || 1); i++) step(1 / 60); }, get S() { return S; }, get VAULTS() { return S ? S.vaults : []; }, GODS, BOTS, useSkill,
     on: (e, f) => { (BUS[e] = BUS[e] || []).push(f); }, addMod: (n, f) => { (MODS[n] = MODS[n] || []).push(f); }, mod, emit, toast, haptic, sym, radius, dist, fx: o => S && fx(o), TG, $, showErr,
     finish: () => { if (S && !S.over) end(); }, NET_REACH, VAULT_MOVE, VAULT_WARN, COIN_T,
-    WORLD, ROUND, HALVE_T, BANK_T, ROB, coinValue, get mapNo() { return mapNo; }, setMap: n => { mapForced = n == null ? null : Math.max(1, n | 0); if (mapForced != null) mapNo = mapForced; }, mkRnd, nearestVault: p => nearestVault(p), get god() { return god; }, get W() { return VW; }, get H() { return VH; }, profile: { name: '', country: '' }, rnd, joy, total: () => S ? S.coins.reduce((s, c) => s + c.v, 0) + S.ps.reduce((s, p) => s + p.carry + p.bank, 0) : 0 };
+    WORLD, ROUND, HALVE_T, BANK_T, ROB, coinValue, get mapNo() { return mapNo; }, setMap: n => { mapForced = n == null ? null : Math.max(1, n | 0); if (mapForced != null) mapNo = mapForced; }, mkRnd, nearestVault: p => nearestVault(p), get god() { return god; }, get W() { return VW; }, get H() { return VH; }, profile: { name: '', country: '' }, help: HELP, rnd, joy, total: () => S ? S.coins.reduce((s, c) => s + c.v, 0) + S.ps.reduce((s, p) => s + p.carry + p.bank, 0) : 0 };
 })();
 </script>
 <!--MODULES-->
