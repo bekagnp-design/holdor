@@ -1,9 +1,9 @@
 // tests/gold/t_board.js — Heavy Gold boards (UI rules: icons and numbers): a round end submits the right r (the round run out with G.step),
-// the one end line ("Connecting…" → "🏆 #rank · total 🪙", "Not counted · too soon", "Offline · not counted", "Not counted · server" when the
+// the one end line ("Connecting…" → "🏆 #rank · total", "Not counted · too soon", "Offline · not counted", "Not counted · server" when the
 // login works but the hg_* functions are missing, "Not counted · no name"), the 🏆 Boards icons (before Rules)
 // in #titleLinks and #endLinks, the board tabs Week / Last week / All × Players / Countries with the mocked data (rows rank · flag · name ·
-// gold, me highlighted, my row pinned outside the top 20), the compact title podium (LAST WEEK, 🥇 on #1 only, flags next to the names; the
-// fallback THIS WEEK; nothing when both are empty), offline texts, no Telegram id anywhere in the DOM, short texts only, and the layout at
+// gold, me highlighted, my row pinned outside the top 20), the compact title podium ("Last week", 🥇🥈🥉, flags next to the names; the
+// fallback "This week"; nothing when both are empty), offline texts, no Telegram id anywhere in the DOM, short texts only, and the layout at
 // 390x844, 844x390 and 640x360 (the title / end screens add no scroll; screenshots in .shots/).
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const EXE = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
@@ -117,7 +117,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
   {
     const T = await setup(b, { w: 390, h: 844 }); const { pg } = T;
     const P = await podInfo(pg);
-    ok(P.shown && P.first && P.head === 'LAST WEEK' && T.n('hg_board').some(c => c.body.scope === 'last'), "the title shows the podium headed LAST WEEK from hg_board(token, 'last'), first in #titleExtra", { head: P.head, first: P.first });
+    ok(P.shown && P.first && P.head === 'Last week' && T.n('hg_board').some(c => c.body.scope === 'last'), "the title shows the podium headed Last week from hg_board(token, 'last'), first in #titleExtra", { head: P.head, first: P.first });
     const order = P.items ? P.items.map(i => i.rank).join() : '';
     ok(order === '1,2,3' && P.items[1].x > P.items[0].x && P.items[2].x > P.items[1].x && P.items.every(i => Math.abs(i.top - P.items[0].top) < 12), 'the podium is one row, 1 · 2 · 3 left to right', P.items && P.items.map(i => [i.rank, i.x, i.top]));
     const [p1, p2, p3] = P.items || [];
@@ -145,7 +145,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     const want = res && { god: res.god, banked: res.bank, rank: res.rank, heroes: res.of, robs: res.robs, lost: res.lost, minted: res.minted, day: 'thor' };
     ok(R.over && sub && sub.body.token === TOKEN && JSON.stringify(sub.body.r) === JSON.stringify(want) && res.bank >= 40, 'a round end submits hg_round_submit(token, r) with r = {god, banked, rank, heroes, robs, lost, minted, day}', { sent: sub && sub.body.r, want });
     const wk = await pg.locator('#hgWeek').textContent();
-    ok(wk === '🏆 #7 · 345 🪙', 'the end line: "🏆 #rank · total 🪙"', wk);
+    ok(wk === '🏆 #7 · 345', 'the end line: "🏆 #rank · total" (no trailing coin)', wk);
     const ex = await pg.evaluate(() => ({ mine: [...document.querySelectorAll('#hgEnd *')].map(e => e.id || e.className), lines: document.getElementById('hgEnd').getBoundingClientRect().height, top3: G.board.top3('end').length }));
     ok(ex.mine.join() === 'hgWeek' && ex.lines <= 36 && ex.top3 === 0 && await pg.evaluate(() => document.getElementById('hgWeek').classList.contains('chip')), '#endExtra holds one line from this module, a .chip (no top 3, no button); top3("end") is []', ex);
     const eb = await icon(pg, 'hgEndBoard');
@@ -156,7 +156,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     // the board
     await pg.locator('#hgEndBoard').tap(); await pg.waitForTimeout(300);
     const B1 = await pg.evaluate(() => ({ on: document.getElementById('hgBoard').classList.contains('on'), h2: document.querySelector('#hgBoard h2').textContent, scope: document.querySelector('#hgScope .on').textContent, kind: document.querySelector('#hgKind .on').textContent,
-      tabs: [...document.querySelectorAll('#hgTabs button')].map(b => b.textContent).join('|'), me: [...document.querySelectorAll('#hgBody .hgRow.me')].map(r => r.dataset.rank), tot: document.getElementById('hgTot').textContent, pin: !document.getElementById('hgPin').hidden }));
+      tabs: [...document.querySelectorAll('#hgTabs button')].map(b => b.textContent).join('|'), me: [...document.querySelectorAll('#hgBody .hgRow.me')].map(r => r.dataset.rank), tot: document.getElementById('hgTot').textContent, glyph: !!document.querySelector('#hgTot svg.hgPp'), pin: !document.getElementById('hgPin').hidden }));
     const rows1 = await rowsOf(pg);
     const IOS = await pg.evaluate(() => { const q = s => document.querySelector(s), fonts = [...document.querySelectorAll('#hgBoard *')].filter(e => e.offsetParent).map(e => getComputedStyle(e).fontFamily.replace(/sans-serif/gi, ''));
       return { head: q('#hgBoard .hgBtop').classList.contains('sheetH'), x: q('#hgClose').classList.contains('xbtn') && q('#hgClose').parentNode === q('#hgBoard .hgBtop'), seg: q('#hgScope').classList.contains('seg') && q('#hgKind').classList.contains('seg'), list: q('#hgBody').classList.contains('list'),
@@ -165,13 +165,16 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     ok(B1.on && B1.h2 === 'Boards' && B1.scope === 'Week' && B1.kind === 'Players' && B1.tabs === 'Week|Last week|All|Players|Countries' && rows1.length === 20, 'Boards opens Week · Players with 20 rows (tabs Week / Last week / All × Players / Countries)', { B1, n: rows1.length });
     ok(JSON.stringify(rows1[0]) === JSON.stringify(['1', '🇬🇪', 'Player A', '3,000']), 'a player row: rank, flag, name, gold (no header row, no extra columns)', rows1[0]);
     ok(B1.me.join() === '2' && rows1[1][2] === ME.name && !B1.pin, 'my row is highlighted; inside the top 20 nothing is pinned', { me: B1.me, pin: B1.pin });
-    ok(B1.tot === '👤 57', 'the header shows the player count only ("👤 57", real server totals)', B1.tot);
+    ok(B1.tot === '57' && B1.glyph, 'the header shows the player count only (a person glyph + "57", real server totals; no blue 👤 emoji)', B1);
     ok(!(await longTexts(pg, '#hgBoard')).length, 'the board: no text longer than 40 characters', await longTexts(pg, '#hgBoard'));
     await pg.screenshot({ path: path.join(SHOTS, 'gold_board_week_390.png') });
     await pg.locator('#hgKind button[data-k="countries"]').tap(); await pg.waitForTimeout(150);
     const C1 = { rows: await rowsOf(pg), me: await pg.evaluate(() => [...document.querySelectorAll('#hgBody .hgRow.me')].map(r => r.dataset.cc)) };
-    ok(C1.rows.length === 3 && JSON.stringify(C1.rows[0]) === JSON.stringify(['1', '🇬🇪', 'Georgia', '👤 14', '15,400']) && C1.rows[1][2] === 'France' && C1.me.join() === 'GE',
-      'Countries: rank, flag, name, 👤 players, gold (by gold; my country highlighted)', C1);
+    ok(C1.rows.length === 3 && JSON.stringify(C1.rows[0]) === JSON.stringify(['1', '🇬🇪', 'Georgia', '14', '15,400']) && C1.rows[1][2] === 'France' && C1.me.join() === 'GE',
+      'Countries: rank, flag, name, players (person glyph), gold (by gold; my country highlighted)', C1);
+    const COL = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#hgBody .hgRow.c')]; const x = s => rs.map(r => Math.round(r.querySelector(s).getBoundingClientRect().right));
+      return { pp: x('.pp'), v: x('.v'), ppL: rs.map(r => Math.round(r.querySelector('.pp').getBoundingClientRect().left)) }; });
+    ok(new Set(COL.pp).size === 1 && new Set(COL.v).size === 1 && new Set(COL.ppL).size === 1, 'Countries: the players and gold columns line up from row to row', COL);
     await pg.locator('#hgScope button[data-k="last"]').tap(); await pg.locator('#hgKind button[data-k="players"]').tap(); await pg.waitForTimeout(300);
     const L1 = await rowsOf(pg);
     ok(L1.length === 4 && L1.map(r => r[2]).join() === 'Giorgi,Marie,Kenji,Ana' && T.n('hg_board').some(c => c.body.scope === 'last'), "Last week: hg_board 'last' rows", L1.map(r => r[2]));
@@ -179,7 +182,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     const A1 = await pg.evaluate(() => ({ n: document.querySelectorAll('#hgBody .hgRow').length, me: document.querySelectorAll('#hgBody .hgRow.me').length, pin: document.getElementById('hgPin').hidden ? null : [...document.querySelectorAll('#hgPin .hgRow > *')].map(c => c.textContent), mine: !!document.querySelector('#hgPin .hgRow.me'), tot: document.getElementById('hgTot').textContent, pinBox: document.getElementById('hgPin').getBoundingClientRect().bottom }));
     ok(A1.n === 20 && A1.me === 0 && A1.mine && JSON.stringify(A1.pin) === JSON.stringify(['#31', '🇬🇪', ME.name, '120']) && A1.pinBox <= 844 && T.n('hg_board').some(c => c.body.scope === 'all'),
       'All · Players: outside the top 20 my own row (#31, flag, name, gold) is pinned under the list', A1);
-    ok(A1.tot === '👤 140', 'All: the player count', A1.tot);
+    ok(A1.tot === '140', 'All: the player count', A1.tot);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_board_all_390.png') });
     await pg.locator('#hgKind button[data-k="countries"]').tap(); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => document.querySelectorAll('#hgBody .hgRow').length === 3 && document.getElementById('hgPin').hidden), 'All · Countries renders', null);
@@ -199,7 +202,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
   /* ---------- 2. the podium falls back to this week; nothing when both weeks are empty ---------- */
   {
     const T = await setup(b, { data: 'fallback' }); const P = await podInfo(T.pg);
-    ok(P.shown && P.head === 'THIS WEEK' && P.items.map(i => i.rank + i.flag + i.name).join() === '1🇬🇪Luka,2🇫🇷Sofia,3🇺🇸Omar', "no rounds last week: THIS WEEK with this week's top 3", P);
+    ok(P.shown && P.head === 'This week' && P.items.map(i => i.rank + i.flag + i.name).join() === '1🇬🇪Luka,2🇫🇷Sofia,3🇺🇸Omar', "no rounds last week: 'This week' with this week's top 3", P);
     ok(await T.pg.evaluate(() => G.board.top3('last').length === 0 && G.board.top3('week').length === 3), 'top3("last") is empty, top3("week") has the rows', null);
     await T.ctx.close();
   }
@@ -209,7 +212,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     ok(!P.shown && ex.top3 === 0 && !ex.pod, 'both weeks empty: no podium, no names', { P, ex });
     await T.pg.locator('#hgTitleBoard').tap(); await T.pg.waitForTimeout(300);
     const t = await T.pg.evaluate(() => ({ body: document.getElementById('hgBody').textContent, tot: document.getElementById('hgTot').textContent }));
-    ok(t.body === 'No rounds yet' && t.tot === '👤 0', 'an empty board says "No rounds yet" (real zeros, nothing invented)', t);
+    ok(t.body === 'No rounds yet' && t.tot === '0', 'an empty board says "No rounds yet" (real zeros, nothing invented)', t);
     await T.ctx.close();
   }
 

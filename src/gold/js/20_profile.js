@@ -76,7 +76,8 @@
   const css = document.createElement('style');
   css.textContent = [
     '.hgScr{z-index:20}',
-    '.hgP{flex:1 1 auto;min-height:0;width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "list" "foot";gap:12px}',
+    '.hgP{flex:1 1 auto;min-height:0;width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "head" "list" "foot";gap:12px}',
+    '.hgPtop{grid-area:top}',
     '.hgPhead{grid-area:head;display:flex;flex-direction:column;gap:12px;min-width:0}',
     /* the form: one inset grouped card: Name, and Country once one is picked */
     '.hgPf>*{min-height:50px;padding:0 16px}',
@@ -84,7 +85,8 @@
     '.hgIn{flex:1 1 auto;min-width:0;width:100%;min-height:50px;border:0;border-radius:0;background:transparent;color:var(--ink);font:400 17px var(--f);padding:0;outline:none;caret-color:var(--gold);user-select:text;-webkit-user-select:text;touch-action:manipulation;-webkit-appearance:none;appearance:none}',
     '.hgIn::placeholder{color:var(--dim)}',
     '.hgSel{width:100%;border:0;background:transparent;color:var(--ink);cursor:pointer;text-align:left;font:400 17px var(--f)}.hgSel:active{background:var(--fill2)}',
-    '.hgSel .v{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--muted)}',
+    /* both values start at the same inset after the 76 px label (the Name field and the country) */
+    '.hgSel .v{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:8px;color:var(--ink)}',
     '.hgSel .f{font-size:22px;line-height:1;flex:none}.hgSel .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.hgSel::after{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 -2px;border:solid var(--dim);border-width:2px 2px 0 0;transform:rotate(45deg)}',
     '.hgP:not(.pk) .hgSel{display:none}.hgP.pk .hgPlist{display:none}',
@@ -100,20 +102,20 @@
     '.hgC .f{font-size:22px;line-height:1;flex:none}.hgC span+span{flex:1 1 auto;min-width:0}',
     '.hgC.sel::after{content:"";flex:none;width:6px;height:12px;margin:-4px 6px 0 0;border:solid var(--gold);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}',
     '.hgC[hidden],.hgLbl[hidden],.hgGrp[hidden],.hgNone[hidden]{display:none}',
-    '.hgLbl{flex:none;font:500 13px var(--f);color:var(--muted);text-transform:uppercase;letter-spacing:.02em;padding:6px 16px 0}',
+    '.hgLbl{flex:none;font:600 13px var(--f);color:var(--muted);padding:6px 16px 0}',
     '.hgNone{flex:none;font:400 15px var(--f);color:var(--muted);text-align:center;padding:16px}',
     '.hgPfoot{grid-area:foot;display:flex;flex-direction:column;align-items:center;gap:8px}',
     /* the title icon: the flag, the name under it; a red badge when the server refused the name */
     '#hgMe span{max-width:46px}',
     '#hgMe.bad::after{content:"!";position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:700 12px/18px var(--f);text-align:center;box-shadow:0 0 0 2px var(--bg)}',
-    '@media (orientation:landscape) and (max-height:540px){.hgP{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head list" "foot list";gap:10px 20px}' +
-      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"head" "foot"}.hgPhead .sheetH h2{font-size:24px}.hgPfoot{justify-content:flex-start}}'
+    '@media (orientation:landscape) and (max-height:540px){.hgP{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top" "head list" "foot list";gap:10px 20px;align-content:start}' +
+      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"top" "head" "foot"}.hgPtop h2{font-size:24px}.hgPfoot{justify-content:flex-start}}'
   ].join('\n');
   document.head.appendChild(css);
 
   /* ---- the screen ---- */
   const scr = document.createElement('div'); scr.className = 'scr hgScr'; scr.id = 'hgProf';
-  scr.innerHTML = '<div class="hgP"><div class="hgPhead"><div class="sheetH hgPtop"><h2 class="hgH">Profile</h2><button class="xbtn" id="hgBack" type="button" aria-label="Close"></button></div>' +
+  scr.innerHTML = '<div class="hgP"><div class="sheetH hgPtop"><h2 class="hgH">Profile</h2><button class="xbtn" id="hgBack" type="button" aria-label="Close"></button></div><div class="hgPhead">' +
     '<div class="list hgPf"><label class="hgNm"><span class="lb">Name</span><input id="hgName" class="hgIn" type="text" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Your name" aria-label="Name"></label>' +
     '<button class="hgSel" id="hgSel" type="button" aria-label="Change country"><span class="lb">Country</span><span class="v"><span class="f"></span><span class="n"></span></span></button></div>' +
     '<div class="hgMsg" id="hgPErr" role="alert"></div></div>' +
