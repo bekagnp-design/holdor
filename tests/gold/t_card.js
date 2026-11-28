@@ -85,6 +85,7 @@ async function playRound(pg, victimName) {
     const away = (keep, at) => { for (const o of S.ps) if (!keep.includes(o)) { o.x = at.x < 2000 ? 3800 : 200; o.y = at.y < 2000 ? 3800 - o.id * 40 : 200 + o.id * 40; o.vx = o.vy = 0; } };
     const rob = (victim, carry, name) => {
       away([me, victim], sp); setCarry(victim, carry); victim.imm = victim.inv = 0; me.imm = me.inv = 0; S.pairT = {};
+      for (const o of S.ps) if (o !== me) o.cd = S.t + 99;   // a threatened bot (Amirani, Loki) would pop its skill in this very step and dodge: the flaky small=0
       me.x = sp.x; me.y = sp.y; victim.x = sp.x + 20; victim.y = sp.y; me.vx = me.vy = victim.vx = victim.vy = 0;
       const n0 = victim.name; if (name) victim.name = name;
       const c0 = me.carry; G.step(1); victim.name = n0;   // the HUD never sees the odd name (no frame runs inside this call)
@@ -139,8 +140,8 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     const miss = needs.filter(s => !lines.includes(s)), gone = lines.filter(s => /^vs |GOLD BANKED|PLAY HEAVY GOLD|No robbery|Georgia/.test(s));
     ok(L && !miss.length && !gone.length && lines.length <= 10 && L.w === 1080 && L.h === 1920, 'G.card.last.lines: name, flag, #rank of 8, banked + 🏦, the robbery, Map #5 · Moon night, the link (1080×1920); no repeated lines', { miss, gone, lines });
     const px = await pixels(pg);
-    ok(px.w === 1080 && px.h === 1920 && px.colors >= 40, 'the card canvas is 1080×1920 and not blank (' + px.colors + ' colours on a coarse grid)', px);
-    ok(near(px.god, [123, 147, 255], 6) && px.gold > 4000 && near(px.corner, [7, 12, 22], 6) && px.ground[2] < 60, "the god's colour in his circle (Thor blue), gold in the banked number, the dark stone ground", { god: px.god, gold: px.gold, corner: px.corner, ground: px.ground });
+    ok(px.w === 1080 && px.h === 1920 && px.colors >= 24, 'the card canvas is 1080×1920 and not blank (' + px.colors + ' colours on a coarse grid; a flat true-black design has few)', px);
+    ok(near(px.god, [123, 147, 255], 6) && px.gold > 4000 && near(px.corner, [0, 0, 0], 4) && px.ground[2] < 60, "the god's colour in his circle (Thor blue), gold in the banked number, the true-black ground", { god: px.god, gold: px.gold, corner: px.corner, ground: px.ground });
     const eb = await pg.evaluate(() => { const b = document.querySelector('.hgCardBtn'), r = b.getBoundingClientRect(), id = e => (e ? e.id : '');
       return { icon: (b.querySelector('i') || {}).textContent, word: (b.querySelector('span') || {}).textContent, ib: b.classList.contains('ib'), sec: b.classList.contains('sec'), h: r.height, w: r.width, id: b.id,
         inLinks: b.parentElement && b.parentElement.id === 'endLinks', next: id(b.nextElementSibling), canvas: b.querySelectorAll('canvas,img').length,
@@ -150,7 +151,8 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     const lt = await longText(pg, '#end', 40, '#endExtra');   // #endExtra holds the other modules' lines (their own suites check them)
     ok(!lt.length, 'the end screen (the core and the card): no visible text longer than 40 characters', lt);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_card_end_390.png') });
-    fs.writeFileSync(path.join(SHOTS, 'gold_card.png'), Buffer.from((await pg.evaluate(() => G.card.canvas.toDataURL('image/png'))).split(',')[1], 'base64'));
+    const cardPng = Buffer.from((await pg.evaluate(() => G.card.canvas.toDataURL('image/png'))).split(',')[1], 'base64');
+    fs.writeFileSync(path.join(SHOTS, 'gold_card.png'), cardPng); fs.writeFileSync(path.join(AFTER, 'ios_card-online_image_1080.png'), cardPng);
     // share
     await pg.locator('.hgCardBtn').tap(); await waitState(pg, '^story$');
     const puts = T.n('hg_card_put'), put = puts[0];
@@ -163,10 +165,16 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(tg.stories.length === 1 && s0.u === CARD_URL && s0.p.widget_link && s0.p.widget_link.url === GAME && s0.p.widget_link.name === 'Play Heavy Gold' && typeof s0.p.text === 'string' && s0.p.text.length <= 200 && s0.p.text.startsWith('🏦 ' + res.bank.toLocaleString('en-US') + ' · #') && s0.p.text.length <= 60,
       'shareToStory(url, {text, widget_link: {url: t.me/HoldorTDBot/play, name: "Play Heavy Gold"}}) with the uploaded card URL', s0);
     let S = await shareState(pg);
-    ok(S.on && S.state === 'story' && S.pri.join() === 'hgCardStory' && S.bs.map(x => x.id).join() === 'hgCardStory,hgCardChat,hgCardSave,hgCardClose' && S.bs.every(x => x.h >= 44) && S.url === CARD_URL,
-      'the card screen: 📸 STORY (the one primary), Send, Save, Close; all ≥ 44 px', S);
-    ok(S.bs.find(x => x.id === 'hgCardStory').text === '📸 STORY' && S.bs.find(x => x.id === 'hgCardChat').text === '✈️Send' && S.bs.find(x => x.id === 'hgCardSave').text === '💾Save' && S.bs.find(x => x.id === 'hgCardClose').text === '✕Close' && S.msg === '',
-      'the card screen texts: "📸 STORY", ✈️ Send, 💾 Save and ✕ Close icon buttons, no status sentence', { bs: S.bs.map(x => x.text), msg: S.msg });
+    ok(S.on && S.state === 'story' && S.pri.join() === 'hgCardStory' && S.bs.map(x => x.id).join() === 'hgCardClose,hgCardChat,hgCardSave,hgCardStory' && S.bs.every(x => x.h >= 44) && S.url === CARD_URL,
+      'the card sheet: the header ✕, the share row (Send, Save), 📸 STORY (the one primary); all ≥ 44 px', S);
+    ok(S.bs.find(x => x.id === 'hgCardStory').text === '📸 STORY' && S.bs.find(x => x.id === 'hgCardChat').text === '✈️Send' && S.bs.find(x => x.id === 'hgCardSave').text === '💾Save' && S.bs.find(x => x.id === 'hgCardClose').text === '' && S.msg === '',
+      'the card sheet texts: "📸 STORY", ✈️ Send and 💾 Save round icons, the ✕ close, no status sentence', { bs: S.bs.map(x => x.text), msg: S.msg });
+    const ds = await pg.evaluate(() => { const q = s => document.querySelector(s), cs = s => getComputedStyle(q(s));
+      const fonts = ['#hgCard .sheetH h2', '#hgCardMsg', '#hgCardChat', '#hgCardStory'].map(s => cs(s).fontFamily);
+      return { fonts, serif: fonts.some(f => /Georgia|Times|(^|,)\s*serif/i.test(f)), sheet: !!q('#hgCard > .sheetH, #hgCard .hgCdSide > .sheetH'), title: q('#hgCard .sheetH h2').textContent,
+        x: q('#hgCardClose').classList.contains('xbtn') && q('#hgCardClose').getAttribute('aria-label') === 'Close' && !!q('#hgCardClose').closest('.sheetH'),
+        round: getComputedStyle(q('#hgCardChat i')).borderRadius, radius: parseFloat(cs('.hgCdPv').borderRadius), shadow: cs('.hgCdPv').boxShadow !== 'none' }; });
+    ok(!ds.serif && ds.sheet && ds.title === 'Share' && ds.x && ds.round === '50%' && ds.radius >= 16 && ds.shadow, 'the iOS look: a .sheetH "Share" with the round .xbtn close, round share icons, the card with rounded corners and a shadow, no serif font', ds);
     const lc = await longText(pg, '#hgCard', 24);
     ok(!lc.length, 'the card screen: no visible text longer than 24 characters', lc);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_card_share_390.png') });
@@ -209,8 +217,8 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     await playRound(pg); await lastCard(pg);
     await pg.locator('.hgCardBtn').tap(); await waitState(pg, '^chat$');
     const S = await shareState(pg), tg = await pg.evaluate(() => window.__tg);
-    ok(S.state === 'chat' && T.n('hg_card_put').length === 1 && !tg.stories.length && S.pri.join() === 'hgCardChat' && S.bs.map(x => x.id).join() === 'hgCardChat,hgCardSave,hgCardCopy,hgCardClose',
-      'Telegram Desktop: the card is uploaded, no story; ✈️ SEND (primary), Save, Copy, Close', S);
+    ok(S.state === 'chat' && T.n('hg_card_put').length === 1 && !tg.stories.length && S.pri.join() === 'hgCardChat' && S.bs.map(x => x.id).join() === 'hgCardClose,hgCardSave,hgCardCopy,hgCardChat',
+      'Telegram Desktop: the card is uploaded, no story; ✕, Save, Copy, ✈️ SEND (primary)', S);
     await pg.locator('#hgCardSave').tap(); await pg.waitForTimeout(100);
     const dl = (await pg.evaluate(() => window.__tg.dl))[0];
     ok(dl && dl.url === CARD_URL && dl.file_name === 'heavy-gold-map-5.png', 'Save uses TG.downloadFile({url, file_name}) with the uploaded card', dl);
@@ -231,8 +239,8 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(want.name === odd && robLine.startsWith('Robbed <img src=x') && robLine.endsWith(' (bot) +' + want.take), 'a victim named with HTML: the card draws it as plain text (shortened to fit)', robLine);
     await pg.locator('.hgCardBtn').tap(); await waitState(pg, '^fail$');
     let S = await shareState(pg); const tg = await pg.evaluate(() => window.__tg);
-    ok(S.state === 'fail' && S.err === 'rate' && S.msg === 'Hourly limit · save it' && !tg.stories.length && S.pri.join() === 'hgCardSave' && S.bs.map(x => x.id).join() === 'hgCardSave,hgCardChat,hgCardCopy,hgCardClose',
-      "a refused upload ('rate'): \"Hourly limit · save it\", 💾 SAVE (primary), Send, Copy; no story", S);
+    ok(S.state === 'fail' && S.err === 'rate' && S.msg === 'Hourly limit · save it' && !tg.stories.length && S.pri.join() === 'hgCardSave' && S.bs.map(x => x.id).join() === 'hgCardClose,hgCardChat,hgCardCopy,hgCardSave',
+      "a refused upload ('rate'): \"Hourly limit · save it\", ✕, Send, Copy, 💾 SAVE (primary); no story", S);
     const lf = await longText(pg, '#hgCard', 24);
     ok(!lf.length && S.msg.split(/\s+/).filter(w => /\w/.test(w)).length <= 4, 'the fail screen: the status line is at most 4 words, no long text', { lf, msg: S.msg });
     await pg.screenshot({ path: path.join(SHOTS, 'gold_card_fail_390.png') });
@@ -292,7 +300,7 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(R.over && L && L.lines.includes(ME.name) && L.lines.includes('Map #5 · Moon night'), 'offline: the card is made from the local profile and round', L && L.lines);
     await pg.locator('.hgCardBtn').tap(); await waitState(pg, '^local$');
     const S = await shareState(pg);
-    ok(S.state === 'local' && S.pri.join() === 'hgCardSave' && S.bs.map(x => x.id).join() === 'hgCardSave,hgCardCopy,hgCardClose' && !T.M.calls.length, 'outside Telegram: 💾 SAVE (primary), Copy, Close; no server call at all', { S, calls: T.M.calls.map(c => c.name) });
+    ok(S.state === 'local' && S.pri.join() === 'hgCardSave' && S.bs.map(x => x.id).join() === 'hgCardClose,hgCardCopy,hgCardSave' && !T.M.calls.length, 'outside Telegram: ✕, Copy, 💾 SAVE (primary); no server call at all', { S, calls: T.M.calls.map(c => c.name) });
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 5000 }).catch(() => null), pg.locator('#hgCardSave').tap()]);
     const file = dl ? await dl.path().catch(() => null) : null, D = file ? png(fs.readFileSync(file)) : {};
     ok(dl && D.sig && D.w === 1080 && D.h === 1920, 'offline SAVE downloads the 1080×1920 PNG', D);
@@ -341,7 +349,7 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
       tag + 'the end screen: PLAY AGAIN and every #endLinks icon on screen; the card adds no height; with the core alone no scroll', E);
     if (E.scroll > 1) console.log('INFO ' + tag + 'with every module the end screen scrolls ' + E.scroll + ' px (the other modules\' #endExtra lines)');
     await pg.screenshot({ path: path.join(SHOTS, 'gold_card_end_' + w + '.png') });
-    await pg.screenshot({ path: path.join(AFTER, 'dc_card-online_end_' + w + '.png') });
+    await pg.screenshot({ path: path.join(AFTER, 'ios_card-online_end_' + w + '.png') });
     await pg.locator('.hgCardBtn').scrollIntoViewIfNeeded(); await pg.locator('.hgCardBtn').tap(); await waitState(pg, '^story$');
     const C = await pg.evaluate(() => { const scr = document.getElementById('hgCard'), q = e => { const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; };
       const img = document.getElementById('hgCardImg'), shown = img.hidden ? document.getElementById('hgCardBig') : img;
@@ -352,7 +360,7 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(inV(C.pv) && C.pv.h >= 220 && Math.abs(C.pv.w / C.pv.h - 9 / 16) < 0.03 && C.img === 1080 && C.bs.length === 4 && C.bs.every(x => inV(x) && x.h >= 44) && C.bs.filter(x => x.pri).length === 1 && C.scroll <= 1 && C.wide <= 1 && !over && inV(C.msg),
       tag + 'the card screen fits: the card big (' + C.pv.w + '×' + C.pv.h + ', the PNG itself), the buttons on screen ≥ 44 px, one primary, nothing overlaps, no scroll', C);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_card_share_' + w + '.png') });
-    await pg.screenshot({ path: path.join(AFTER, 'dc_card-online_card_' + w + '.png') });
+    await pg.screenshot({ path: path.join(AFTER, 'ios_card-online_card_' + w + '.png') });
     ok(await noIds(pg) && !T.errs.length && await errHidden(pg), tag + 'no Telegram id, no page errors, #err hidden', T.errs);
     await T.ctx.close();
   }
