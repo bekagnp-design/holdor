@@ -2,7 +2,7 @@
 // a level up offers two perks on the end screen, a real tap takes one, it survives a reload, the perk reaches the game through G.addMod
 // (Hermes dash time, Thor reach) for the human hero only, the cap holds after ten levels and against an edited save, the title cards keep
 // "Lv N" when the core rebuilds them, 390×844, 844×390 and 640×360 fit (no scroll added), the texts are short
-// ("Hermes Lv 3 [bar] +141 XP", "🎁 Pick one", cards "Longer dash" / "Dash +5%", "✓ Longer dash"), no badge on an unplayed god, no page errors.
+// ("Hermes Lv 3 [bar] +141 XP", "Pick one", cards "Longer dash" / "Dash +5%", "✓ Longer dash"), no badge on an unplayed god, no page errors.
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const EXE = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const FILE = path.resolve(process.env.GOLD_HTML || path.join(__dirname, '..', '..', 'beta', 'index.html'));
@@ -12,7 +12,9 @@ const near = (a, b, e) => Math.abs(a - b) < (e || 1e-6);
 const window_gain = head => (/\+(\d+) XP$/.exec(head || '') || [])[1];   // the "+X XP" at the end of the XP line
 
 /* page helpers (run inside the page) */
-const HOOK = () => { if (!window.__hooked) { window.__hooked = 1; G.on('end', (S, r) => { window.__res = r; }); } };
+/* the day god (40_daygod.js) changes bankT / cd / rob / speed for every hero on some UTC days (Saturday: bank ×0.5); this suite checks training
+   alone, so every page (and every reload) pins the day to 'none' */
+const HOOK = () => { if (G.setDayGod) G.setDayGod('none'); if (!window.__hooked) { window.__hooked = 1; G.on('end', (S, r) => { window.__res = r; }); } };
 const BANK_COINS = () => {   // pick up every coin on the map (coin → carry, gold conserved) and bank it in a vault
   const S = G.S, me = S.me, v = S.vaults[0]; for (const c of S.coins) me.carry += c.v; S.coins.length = 0; const carried = me.carry;
   for (let i = 0; i < 150 && me.carry > 0; i++) { for (const o of S.ps) if (o !== me && Math.hypot(o.x - v.x, o.y - v.y) < 500) { o.x = v.x + (v.x < 2000 ? 1500 : -1500); o.y = v.y; } me.x = v.x; me.y = v.y; me.vx = me.vy = 0; G.step(1); }
@@ -22,7 +24,7 @@ const FINISH = () => { const S = G.S; let g = 0; while (!S.over && g++ < 100) G.
 
 async function page(b, w, h) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('hg_profile')) localStorage.setItem('hg_profile', JSON.stringify({ name: 'Tester', country: 'GE' })); } catch (e) {} });   // the profile module holds PLAY until a profile exists
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('hg_profile')) localStorage.setItem('hg_profile', JSON.stringify({ name: 'Tester', country: 'US' })); } catch (e) {} });   // the profile module holds PLAY until a profile exists
   const pg = await ctx.newPage(); pg.errs = [];
   pg.on('pageerror', e => pg.errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/telegram|ERR_FAILED/i.test(m.text())) pg.errs.push(m.text()); });
   await pg.route(/telegram\.org|supabase\.co/, r => r.abort());
@@ -44,7 +46,9 @@ const CARDS = () => [...document.querySelectorAll('#gods .god')].map(b => {
   const r = b.getBoundingClientRect(), lv = b.querySelector('.trn-lv'), cb = b.querySelector('.trn-cb'), cv = b.querySelector('canvas');
   const l = lv && lv.getBoundingClientRect(), c = cb && cb.getBoundingClientRect(), k = cv && cv.getBoundingClientRect();
   const inside = q => q && q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5;
-  const clear = q => q && k && (q.right <= k.left || q.left >= k.right || q.bottom <= k.top || q.top >= k.bottom), apart = clear(l) && clear(c);
+  const nb = b.querySelector('b'), rg = nb && document.createRange(); if (rg) rg.selectNodeContents(nb); const n = rg && rg.getBoundingClientRect();   // the god's name, as drawn
+  const off = (q, z) => q.right <= z.left || q.left >= z.right || q.bottom <= z.top || q.top >= z.bottom;
+  const clear = q => q && k && off(q, k), apart = clear(l) && clear(c) && (!n || !n.width || (off(l, n) && off(c, n)));   // clear of the sign and of the name
   const s = G.train.get(b.dataset.god), shown = !!(lv && lv.offsetParent && cb && cb.offsetParent), fresh = !s.xp && s.lvl < 2;
   return { god: b.dataset.god, sel: b.classList.contains('sel'), text: lv ? lv.textContent : null, want: 'Lv ' + s.lvl, bar: !!(cb && cb.firstChild), shown, fresh, fit: fresh ? !shown : shown && inside(l) && inside(c) && !!apart, old: !!b.__old };
 });
@@ -88,7 +92,7 @@ const ENDBOX = () => {
     ok(bk.conserved && bk.bank >= 60 && f1.over && t1.t.xp === want && t1.t.lvl === wantL && wantL >= 2, tag + 'after a round XP = banked + 5 per robbery + 10 (banked ' + (f1.res && f1.res.bank) + ', robs ' + (f1.res && f1.res.robs) + ')', { bk, res: f1.res, xp: t1.t.xp, lvl: t1.t.lvl });
     let e = await pg.evaluate(ENDBOX);
     ok(e && e.head === 'Hermes Lv ' + t1.t.lvl + '+' + want + ' XP' && e.bar, tag + 'the end screen: one line "Hermes Lv ' + t1.t.lvl + ' [bar] +' + want + ' XP"', e && { head: e.head, fill: e.fill });
-    ok(e && e.bs.length === 2 && e.bs.every(x => x.sec) && e.bs.map(x => x.id).join() === 'h_dash,h_speed' && e.up === '🎁 Pick one', tag + 'a level up: "🎁 Pick one", two perks as .sec buttons (Hermes: dash or speed)', e && { up: e.up, ids: e.bs.map(x => x.id) });
+    ok(e && e.bs.length === 2 && e.bs.every(x => x.sec) && e.bs.map(x => x.id).join() === 'h_dash,h_speed' && e.up === 'Pick one', tag + 'a level up: "Pick one", two perks as .sec buttons (Hermes: dash or speed)', e && { up: e.up, ids: e.bs.map(x => x.id) });
     ok(e && e.cards.length === 2 && e.cards[0][0] === 'Longer dash' && e.cards[0][1] === 'Dash +5%' && e.cards[1][0] === 'Swift feet' && e.cards[1][1] === 'Speed +3%' && !e.long.length && e.text.split(' ').length <= 16,
       tag + 'each gift card: its name and "Dash +5%", nothing else; no text over 40 characters', e && { cards: e.cards, long: e.long, text: e.text });
     ok(e && e.scroll.withBlock <= Math.max(0, e.scroll.without), tag + 'the XP block adds no scroll to the end screen', e && e.scroll);
@@ -110,7 +114,7 @@ const ENDBOX = () => {
     await pg.screenshot({ path: path.join(SHOTS, 'train_title2_' + w + '.png'), clip: await pg.locator('#gods').boundingBox() });
     await pg.locator('#play').tap(); await pg.waitForTimeout(200);
     const d = await pg.evaluate(() => { const S = G.S, me = S.me; me.cd = 0; G.useSkill(me); const out = { god: me.god, dash: me.dash - S.t, mod: G.mod('dash', me, 0.3), speed: G.mod('speed', me, 100) / 100 };
-      const bots = S.ps.filter(p => p.bot), bh = bots.find(p => p.god === 'hermes'); bh.cd = 0; G.useSkill(bh); out.botDash = bh.dash - S.t;
+      const bots = S.ps.filter(p => p.bot), bh = bots.find(p => p.god === 'hermes') || Object.assign(bots[0], { god: 'hermes' }); bh.cd = 0; G.useSkill(bh); out.botDash = bh.dash - S.t;
       out.botMods = bots.map(p => [G.mod('speed', p, 100), G.mod('dash', p, 0.3), G.mod('cd', p, 10), G.mod('thorR', p, 170), G.mod('thorShare', p, 0.25), G.mod('lokiT', p, 3), G.mod('chainT', p, 3), G.mod('bankT', p, 1.5), G.mod('rob', p, 0.35)].join());
       return out; });
     const k1 = t3.perks.h_dash, ks = t3.perks.h_speed || 0;
@@ -147,7 +151,7 @@ const ENDBOX = () => {
     await pc.locator('.god[data-god="hermes"]').tap(); await pc.locator('#play').tap(); await pc.waitForTimeout(200);
     await pc.evaluate(FINISH); await pc.waitForTimeout(300);
     e = await pc.evaluate(ENDBOX); const t10 = await pc.evaluate(() => G.train.get('hermes'));
-    ok(e.bs.length === 2 && e.up === '🎁 Pick one' && t10.lvl === 10 && t10.pending === 9 && !e.long.length, tag + 'Lv 10: 9 picks wait, two offered at a time ("🎁 Pick one")', { up: e.up, pending: t10.pending });
+    ok(e.bs.length === 2 && e.up === 'Pick one' && t10.lvl === 10 && t10.pending === 9 && !e.long.length, tag + 'Lv 10: 9 picks wait, two offered at a time ("Pick one")', { up: e.up, pending: t10.pending });
     ok(e.inX && !e.hscroll && e.big && !e.overlap && e.bs.every(x => x.b <= h) && e.again <= h + 1, tag + 'the longest gift label still fits: perks and PLAY AGAIN on screen', { perks: e.bs.map(x => Math.round(x.b)), again: Math.round(e.again) });
     await pc.screenshot({ path: path.join(SHOTS, 'train_cap_' + w + '.png') });
     const offered = [], bad = []; let n = 0;
@@ -177,6 +181,11 @@ const ENDBOX = () => {
   {
     const w = 640, h = 360, tag = w + 'x' + h + ': ';
     const pd = await page(b, w, h);
+    /* every god at Lv 10 (the widest badge): the badge and the bar stay clear of the longest names ("Amirani", "Hermes") */
+    await reload(pd, { v: 1, g: { hermes: { xp: 2300, p: {} }, thor: { xp: 2300, p: {} }, loki: { xp: 2300, p: {} }, amirani: { xp: 2300, p: {} } } });
+    const c10 = await pd.evaluate(CARDS);
+    ok(c10.length === 4 && c10.every(x => x.text === 'Lv 10' && x.shown && x.fit), tag + 'Lv 10 on every card: the badge is clear of the god\'s sign and name', c10.map(x => [x.god, x.text, x.fit]));
+    await pd.screenshot({ path: path.join(SHOTS, 'train_lv10_' + w + '.png') });
     await reload(pd, { v: 1, g: { thor: { xp: 50, p: {} } } });
     const c = await pd.evaluate(CARDS); const play = await pd.locator('#play').boundingBox();
     ok(c.length === 4 && c.every(x => x.text === x.want && x.fit) && play && play.y + play.height <= h, tag + 'the cards keep "Lv N" inside, PLAY on screen', { c: c.map(x => x.text), play });
@@ -185,7 +194,7 @@ const ENDBOX = () => {
     await pd.locator('.god[data-god="thor"]').tap(); await pd.locator('#play').tap(); await pd.waitForTimeout(200);
     await pd.evaluate(BANK_COINS); await pd.evaluate(FINISH); await pd.waitForTimeout(900);
     const e = await pd.evaluate(ENDBOX), t = await pd.evaluate(() => G.train.get('thor'));
-    ok(e && window_gain(e.head) && e.head === 'Thor Lv ' + t.lvl + '+' + window_gain(e.head) + ' XP' && e.up === '🎁 Pick one' && e.cards[0][0] === 'Wider thunder' && e.cards[0][1] === 'Reach +5%' && !e.long.length, tag + 'the end block: "Thor Lv N [bar] +X XP", "🎁 Pick one", "Wider thunder" / "Reach +5%"', e && { head: e.head, up: e.up, cards: e.cards });
+    ok(e && window_gain(e.head) && e.head === 'Thor Lv ' + t.lvl + '+' + window_gain(e.head) + ' XP' && e.up === 'Pick one' && e.cards[0][0] === 'Wider thunder' && e.cards[0][1] === 'Reach +5%' && !e.long.length, tag + 'the end block: "Thor Lv N [bar] +X XP", "Pick one", "Wider thunder" / "Reach +5%"', e && { head: e.head, up: e.up, cards: e.cards });
     ok(e && e.inX && !e.hscroll && e.big && !e.overlap && e.bs.every(x => x.b <= h) && e.again <= h + 1 && e.scroll.withBlock <= Math.max(0, e.scroll.without), tag + 'perks and PLAY AGAIN on screen, no scroll added', e && { perks: e.bs.map(x => Math.round(x.b)), again: Math.round(e.again), scroll: e.scroll });
     await pd.screenshot({ path: path.join(SHOTS, 'train_end_' + w + '.png') });
     ok(!pd.errs.length && await pd.evaluate(() => getComputedStyle(G.$('err')).display) === 'none', tag + 'no page errors, #err hidden (D)', pd.errs);

@@ -1,9 +1,10 @@
 /* Heavy Gold — online play (90_online.js) over Supabase Realtime: broadcast + presence on public channels, the publishable key,
    no new server (src/gold/GOLD.md, "Wave 5" and "Online hooks").
-   - 🌐 "Online": a gold-edged icon button (.ib), first in #titleLinks, shown only online (G.net.on, inside Telegram). PLAY stays the
-     one primary button: it starts at once and works offline; online waits up to 15 s for others. The lobby screen: a one-word title,
-     the countdown, the seats (flag + name, the bots as one count), one status line, START NOW for the host (2+ players), and icon
-     buttons Invite / Leave (the owner, 2026-11-23: "too much text"). The HUD chip: "🌐 N".
+   - 🌐 "Online": an icon button (.ib, a gold word and a gold dot), first in #titleLinks, shown only online (G.net.on, inside Telegram). PLAY stays the
+     one primary button: it starts at once and works offline; online waits up to 15 s for others. The lobby is an iOS sheet (GOLD.md
+     "Design"): .sheetH "Online" with the round ✕ (Leave), a status .chip (the countdown), the seats as an inset .list (flag + name,
+     a "You" pill, the bots as one row), START NOW (.pri) for the host (2+ players) and Invite (.sec) (the owner, 2026-11-23: "too
+     much text"). The HUD chip (glass .chip): "🌐 N", red while the host is silent.
    - Matching: the lobby channel 'hg-lobby' (presence). Only the host of a forming room tracks there ({r: code, n, o, e}); a newcomer reads
      the presence state, joins the fullest open room, or opens his own. Two rooms opened at the same moment merge (the smaller, or the
      higher code, moves). A room is 'hg-r-<code>' (presence: one key per player); the host is the lowest presence key that is alive
@@ -309,7 +310,7 @@
   }
   const evOn = () => { const S = G.S; return !!(R && S && S === R.S && S.online && !S.client); };
   G.on('rob', (L, H, take, loss) => { if (evOn()) R.evq.push(['r', L.id, H.id, take, loss]); });
-  G.on('bank', (p, amt) => { if (evOn()) R.evq.push(['b', p.id, amt]); });
+  G.on('bank', (p, amt, gain) => { if (evOn()) R.evq.push(['b', p.id, amt, gain | 0]); });
   G.on('skill', p => { const S = G.S; if (!R || !S || S !== R.S) return;
     if (S.client) { if (p === S.me) { R.skN++; R.mySkT = now(); sendInput(true); } return; }
     if (S.online) R.evq.push(['k', p.id]); });
@@ -325,7 +326,7 @@
     R.known = cur;
     const t = S.t, rem = v => Math.max(0, Math.round((v - t) * 10));
     const m = { hk: R.key, ep: R.ep, sq: R.sq, t: Math.round(t * 100) / 100, mi: S.minted, vn: Math.round(S.vNext * 100) / 100,
-      p: S.ps.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), p.carry, p.bank, p.robs, p.lost, p.best, rem(p.imm), rem(p.inv), Math.round(p.bankT * 20), (p.tag === 'left' ? 1 : 0) | (p.dash > t ? 2 : 0)]),
+      p: S.ps.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), p.carry, p.bank, p.robs, p.lost, p.best, rem(p.imm), rem(p.inv), Math.round(p.bankT * 20), (p.tag === 'left' ? 1 : 0) | (p.dash > t ? 2 : 0), p.score || 0, Math.round((p.mult || 1) * 100)]),
       v: S.vaults.map(v => [Math.round(v.x), Math.round(v.y), v.nx == null ? -1 : Math.round(v.nx), v.ny == null ? -1 : Math.round(v.ny)]),
       d: S.decoys.map(d => [d.owner.id, Math.round(d.x), Math.round(d.y), Math.round(d.vx), Math.round(d.vy), d.carry, rem(d.until)]),
       e: R.evq.splice(0, 80) };
@@ -365,7 +366,7 @@
     const me = S.me; let hc = null;   // my carry in the host's eyes; my own pickups he has not confirmed yet are added to it below
     if (Array.isArray(m.p)) for (const a of m.p) {
       if (!Array.isArray(a)) continue; const p = S.ps[a[0] | 0]; if (!p) continue;
-      p.carry = Math.max(0, a[5] | 0); p.bank = Math.max(0, a[6] | 0); p.robs = a[7] | 0; p.lost = a[8] | 0; p.best = a[9] | 0;
+      p.carry = Math.max(0, a[5] | 0); p.bank = Math.max(0, a[6] | 0); p.robs = a[7] | 0; p.lost = a[8] | 0; p.best = a[9] | 0; p.score = Math.max(0, a[14] | 0); p.mult = Math.min(3, Math.max(1, num(a[15] || 100) / 100));
       const im = S.t + num(a[10]) / 10, iv = S.t + num(a[11]) / 10; p.bankT = num(a[12]) / 20;
       if (p === me) { hc = p.carry; const fresh = now() - (R.mySkT || -1e9) < 800; me.imm = fresh ? Math.max(me.imm, im) : im; me.inv = fresh ? Math.max(me.inv, iv) : iv; continue; }
       p.imm = im; p.inv = iv;
@@ -401,8 +402,8 @@
       if (L === me) { G.toast('+' + take + ' from ' + who(H)); G.haptic('light'); }
       if (H === me) { G.toast('−' + loss + ' · ' + who(L) + ' robbed you'); G.haptic('heavy'); }
       G.emit('rob', L, H, take, loss); }
-    else if (e[0] === 'b') { const p = P(e[1]), amt = e[2] | 0; if (!p) return; G.fx({ kind: 'text', x: p.x, y: p.y - 40, s: 'banked ' + amt, c: '#e8b84a', life: 1.2 });
-      if (p === me) { G.toast('🏦 +' + amt); G.haptic('medium'); me.bankT = 0; } G.emit('bank', p, amt); }
+    else if (e[0] === 'b') { const p = P(e[1]), amt = e[2] | 0, gain = e[3] | 0; if (!p) return; G.fx({ kind: 'text', x: p.x, y: p.y - 40, s: 'banked ' + amt, c: '#e8b84a', life: 1.2 });
+      if (p === me) { G.toast('🏦 +' + (gain || amt)); G.haptic('medium'); me.bankT = 0; } G.emit('bank', p, amt); }
     else if (e[0] === 'k') { const p = P(e[1]); if (!p || p === me) return; const g = G.GODS[p.god] || {}; G.fx({ kind: 'ring', x: p.x, y: p.y, r: p.god === 'thor' ? 170 : 50, c: g.c || '#fff', life: 0.6 }); G.emit('skill', p); }
     else if (e[0] === 't') { const p = P(e[1]), q = P(e[2]), loss = e[3] | 0; if (!p || !q) return; txt(q, '-' + loss, '#9fb2ff'); if (q === me) { G.toast('⚡ −' + loss + ' · ' + who(p)); G.haptic('heavy'); } }
     else if (e[0] === 'm') { const p = P(e[1]); if (p === me) { me.cd = S.t + 1; G.toast('No richer rival near'); } }
@@ -493,7 +494,7 @@
   /* ---- invite a friend ---- */
   function invite() {
     if (!R) return;
-    const url = 'https://t.me/HoldorTDBot/play?startapp=room_' + R.code, text = 'Join my Heavy Gold room';
+    const url = 'https://t.me/HoldorTDBot/play?startapp=room_' + R.code, text = 'Join my FLEECED room';
     hold();
     try { if (G.TG && G.TG.openTelegramLink) { G.TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text)); return; } } catch (e) {}
     if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
@@ -512,37 +513,38 @@
   wrapRpc();
 
   /* ================= UI ================= */
+  /* an iOS dark sheet (GOLD.md "Design"): .sheetH "Online" with the round ✕ (Leave), a status .chip (the countdown), the seats as an
+     inset .list (flag, name, a "You" pill; the bots as one row), START NOW (.pri, the host with 2+ players) and Invite (.sec) */
   const css = document.createElement('style');
   css.textContent = [
-    '#hgOnline{order:-1;border-color:var(--gold,#e8b84a);background:rgba(232,184,74,.1)}#hgOnline span{color:var(--gold,#e8b84a)}#hgOnline[hidden]{display:none}',
-    '#hgOn{background:var(--bg,#070c16);z-index:20}',
-    '.onB{flex:1 1 auto;min-height:0;width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"h" "st" "ls" "ft";gap:10px}',
-    '.onH{grid-area:h;margin:0;font:900 22px/1.2 Georgia,serif;letter-spacing:.1em;color:var(--gold,#e8b84a);text-align:center}',
-    '.onSt{grid-area:st;text-align:center;font:15px/1.35 Georgia,serif;color:#cfd6e2}.onSt b{display:block;font:900 40px/1.1 Georgia,serif;color:var(--ink,#f3e7c4)}',
-    '.onLs{grid-area:ls;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:flex;flex-direction:column;gap:4px;padding:2px}',
-    '.onP{display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.05);font:15px/1.2 Georgia,serif}',
-    '.onP .f{font-size:20px;flex:none;width:26px;text-align:center}.onP .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.onP .y{font:700 11px Georgia,serif;color:#1c1207;background:var(--gold,#e8b84a);border-radius:6px;padding:1px 6px}',
-    '.onP.bot{background:rgba(255,255,255,.03);color:var(--ink,#f3e7c4)}',
-    '.onF{grid-area:ft;display:flex;flex-direction:column;align-items:center;gap:8px}.onF [hidden]{display:none!important}',
-    '.onRow{display:flex;gap:6px;justify-content:center}',
-    '@media (orientation:portrait){.onB{grid-template-rows:auto auto auto auto;align-content:center}.onLs{max-height:52vh}}',
-    '#onChip{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:none;padding:3px 9px;border-radius:999px;border:1px solid rgba(91,227,138,.6);background:rgba(7,12,22,.66);color:#cfe9d8;font:700 11px/1.2 Georgia,serif;letter-spacing:.06em;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}',
-    '#onChip.on{display:block}#onChip.bad{border-color:#ff8a7a;color:#ffc2b8}',
-    '@media (orientation:landscape) and (max-height:540px){.onB{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h ls" "st ls" "ft ls";gap:6px 18px}',
-    '.onH{font-size:19px}.onSt b{font-size:32px}.onP{min-height:30px;padding:3px 8px}.onF{justify-content:flex-end}.onF .pri{width:100%}}',
-    '@media (orientation:landscape) and (max-height:380px){.onSt{font-size:13px}.onSt b{font-size:26px}.onF{gap:6px}.onF .pri{min-height:48px}.onP{min-height:27px;font-size:14px}}'
+    '#hgOnline{order:-1}#hgOnline span{color:var(--gold);font-weight:600}#hgOnline::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--gold)}#hgOnline[hidden]{display:none}',   /* a plain tile: the gold word and a gold dot, no edge (a gold edge is .ib.on, a toggle) */
+    '#hgOn{z-index:20}',
+    '.onB{flex:1 1 auto;min-height:0;width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"h" "st" "ls" "ft";gap:14px}',
+    '.onB>.sheetH{grid-area:h}',
+    '#onSt{grid-area:st;justify-self:center;font:600 15px var(--f);font-variant-numeric:tabular-nums}#onSt::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}#onSt.bad::before{background:var(--red)}',
+    '#onList{grid-area:ls;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;align-self:start;max-height:100%}',
+    '#onList>.onP{gap:12px}#onList>.onP+.onP::before{left:56px}.onP .f{font-size:22px;flex:none;width:28px;text-align:center;line-height:1}.onP .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}',
+    '.onP .y{flex:none;font:600 12px var(--f);color:var(--gold);background:rgba(245,196,81,.16);border-radius:999px;padding:3px 9px}',
+    '#onList>.onP.bot{color:var(--muted)}#onList>.onP.bot .n{font-weight:400}',
+    '.onF{grid-area:ft;display:flex;flex-direction:column;align-items:center;gap:10px}.onF [hidden]{display:none!important}',
+    '.onF .pri,.onF .sec{width:100%}#onInvite{display:flex;align-items:center;justify-content:center;gap:8px}#onInvite i{font-style:normal;font-size:18px}',
+    '@media (orientation:portrait){.onB{align-content:start}}',   /* the header at the top, the seats in the middle, START NOW / Invite at the bottom near the thumb */
+    '#onChip{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));display:none;pointer-events:none;font:600 13px var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}',
+    '#onChip.on{display:inline-flex}#onChip.bad{color:var(--red)}',   /* one sign: the 🌐; the bad state (the host silent) only tints it red */
+    '@media (orientation:landscape) and (max-height:540px){.onB{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h h" "st ls" "ft ls";gap:10px 20px}',
+    '.onB>.sheetH h2{font-size:24px}#onSt{justify-self:start}.onF{justify-content:flex-end}#onList>.onP{min-height:44px;padding-top:4px;padding-bottom:4px}.onF .pri{min-height:48px}.onF .sec{min-height:44px}}',
+    '@media (orientation:landscape) and (max-height:380px){.onF{gap:8px}.onB{gap:8px 20px}}'
   ].join('\n');
   document.head.appendChild(css);
   const scr = el('div', 'scr'); scr.id = 'hgOn';
-  const box = el('div', 'onB'), hH = el('h2', 'onH', 'ONLINE'), st = el('div', 'onSt'), ls = el('div', 'onLs'), ft = el('div', 'onF');
+  const box = el('div', 'onB'), head = el('div', 'sheetH'), hH = el('h2', 'onH', 'Online'), st = el('div', 'chip'), ls = el('div', 'list'), ft = el('div', 'onF');
   st.id = 'onSt'; ls.id = 'onList';
   const ib = (icon, word) => { const b = el('button', 'ib'); b.type = 'button'; const w = el('span', null, word); b.append(el('i', null, icon), w); b.word = w; return b; };
-  /* one primary at most: START NOW (the host, 2+ players) or TRY AGAIN (an error); Invite and Leave are icon buttons */
+  /* one primary at most: START NOW (the host, 2+ players) or TRY AGAIN (an error); Invite is a grey .sec, Leave is the header's ✕ */
   const bStart = el('button', 'pri', 'START NOW'); bStart.id = 'onStart'; bStart.type = 'button';
-  const row = el('div', 'onRow links');
-  const bInv = ib('📤', 'Invite'); bInv.id = 'onInvite';
-  const bLeave = ib('✕', 'Leave'); bLeave.id = 'onLeave';
-  row.append(bInv, bLeave); ft.append(bStart, row); box.append(hH, st, ls, ft); scr.appendChild(box); document.body.appendChild(scr);
+  const bInv = el('button', 'sec'); bInv.type = 'button'; bInv.id = 'onInvite'; bInv.append(el('i', null, '📤'), el('span', null, 'Invite'));
+  const bLeave = el('button', 'xbtn'); bLeave.type = 'button'; bLeave.id = 'onLeave'; bLeave.setAttribute('aria-label', 'Leave');
+  head.append(hH, bLeave); ft.append(bStart, bInv); box.append(head, st, ls, ft); scr.appendChild(box); document.body.appendChild(scr);
   bInv.addEventListener('click', invite);
   bStart.addEventListener('click', () => { if (O.phase === 'err') { O.phase = 'off'; play(); } else if (R && isHost() && !R.started && members().length >= 2) startRound(); });
   bLeave.addEventListener('click', leave);
@@ -551,13 +553,13 @@
   function paint() {
     if (!scr.classList.contains('on')) return;
     const ph = O.phase, ms = R && R.ch && R.ch.joined ? members() : [];
-    st.textContent = ''; ls.textContent = '';
-    bStart.hidden = true; bStart.textContent = 'START NOW'; bInv.hidden = false; bLeave.word.textContent = 'Leave';
-    if (ph === 'err') { st.append(O.err || 'Server unreachable'); bStart.hidden = false; bStart.textContent = 'TRY AGAIN'; bInv.hidden = true; bLeave.word.textContent = 'Back'; return; }
-    if (ph === 'conn' || ph === 'lobby' || !R || !R.ch.joined) { st.append(wsUp ? 'Finding a room…' : (tries ? 'Reconnecting…' : 'Connecting…')); bInv.hidden = true; return; }
+    st.textContent = ''; ls.textContent = ''; ls.hidden = false; st.classList.remove('bad');
+    bStart.hidden = true; bStart.textContent = 'START NOW'; bInv.hidden = false; bLeave.setAttribute('aria-label', 'Leave');
+    if (ph === 'err') { st.append(O.err || 'Server unreachable'); st.classList.add('bad'); ls.hidden = true; bStart.hidden = false; bStart.textContent = 'TRY AGAIN'; bInv.hidden = true; bLeave.setAttribute('aria-label', 'Back'); return; }
+    if (ph === 'conn' || ph === 'lobby' || !R || !R.ch.joined) { st.append(wsUp ? 'Finding a room…' : (tries ? 'Reconnecting…' : 'Connecting…')); ls.hidden = true; bInv.hidden = true; return; }
     const left = Math.max(0, Math.ceil((R.deadline - now()) / 1000));
-    const b = el('b', null, R.deadline ? left + ' s' : '…'); st.append(b); if (!R.deadline || !left) st.append(R.deadline ? 'Starting…' : 'Waiting for host');   // the seats below say who and how many
-    for (const m of ms) { const r = el('div', 'onP' + (m.k === R.key ? ' me' : '')); r.dataset.u = m.u; r.append(el('span', 'f', flag(m.c)), el('span', 'n', m.n)); if (m.k === R.key) r.appendChild(el('span', 'y', 'YOU')); ls.appendChild(r); }
+    st.append(R.deadline && left ? left + ' s' : R.deadline ? 'Starting…' : 'Waiting for host');   // the seats below say who and how many
+    for (const m of ms) { const mine = m.k === R.key, r = el('div', 'onP' + (mine ? ' mine' : '')); r.dataset.u = m.u; r.append(el('span', 'f', flag(m.c)), el('span', 'n', m.n)); if (mine) r.appendChild(el('span', 'y', 'You')); ls.appendChild(r); }
     const nb = Math.max(0, (G.BOTS + 1) - Math.min(ms.length, O.MAX));
     if (nb) { const r = el('div', 'onP bot'); r.append(el('span', 'f', '🤖'), el('span', 'n', '× ' + nb)); ls.appendChild(r); }
     bStart.hidden = !(isHost() && ms.length >= 2);
@@ -571,7 +573,7 @@
   const links = G.$('titleLinks'); if (links) links.appendChild(tb);
   const vis = () => { tb.hidden = !online(); };
   /* the HUD chip during an online round */
-  const ch_ = el('div'); ch_.id = 'onChip'; const hx = G.$('hudExtra'); if (hx) hx.appendChild(ch_);
+  const ch_ = el('div', 'chip'); ch_.id = 'onChip'; const hx = G.$('hudExtra'); if (hx) hx.appendChild(ch_);
   let chipTxt = '';
   function chip() {
     const S = G.S, on = !!(R && R.started && S && S === R.S && !S.over);

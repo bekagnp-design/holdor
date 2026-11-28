@@ -10,8 +10,8 @@
 // r.mode = 'online' with r.map; then a room starts at once when it is full (MAX), and a lone player plays with 7 bots. No page errors.
 // Hardening: the title links row at 844x390 / 640x360; console-edited skill numbers clamped on the host; a console teleport capped;
 // gold conserved on a client's page while it picks up coins; one rejoin after phx_error + a socket drop; no phantom skill after a
-// hand-over; a bot's robbery toast says "(bot)". Less text (the owner, 2026-11-23): the title icon, the lobby (ONLINE, the countdown,
-// the seats, 🤖 × N, START NOW, 📤 Invite, ✕ Leave; short text, no scroll), the chip "🌐 N", the core's toast texts.
+// hand-over; a bot's robbery toast says "(bot)". Less text (the owner, 2026-11-23): the title icon, the lobby (an iOS sheet: Online + the ✕ Leave, the
+// countdown chip, the seats list, 🤖 × N, START NOW, 📤 Invite; short text, no scroll), the chip "🌐 N", the core's toast texts.
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http'); const crypto = require('crypto');
 const EXE = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const FILE = path.resolve(process.env.GOLD_HTML || path.join(__dirname, '..', '..', 'beta', 'index.html'));
@@ -187,7 +187,7 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     /* with every module: Online must be in view as soon as the core's short-landscape title fits (it does not yet: INFO, not FAIL) */
     if (f6.alone.core <= 1) ok(f6.all.on && f6.all.play, '640x360: PLAY and the Online icon in view on the title with every module', f6.all);
     else if (!f6.all.on) console.log('INFO 640x360: with every module the Online icon is off screen (the core title already scrolls ' + f6.alone.core + ' px alone)');
-    await I6.pg.screenshot({ path: path.join(SHOTS, 'online_title_640.png') }); await I6.pg.screenshot({ path: path.join(AFTER, 'dc_card-online_title_640.png') }); await I6.ctx.close();
+    await I6.pg.screenshot({ path: path.join(SHOTS, 'online_title_640.png') }); await I6.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_title_640.png') }); await I6.ctx.close();
 
     const A = await mkPage(b, { name: 'Ann', cc: 'GE', w: 390, h: 844, url: URL_, god: 'thor', cfg: { WAIT: 60 } }); pages.push(A);
     const tb = await box(A.pg, '#hgOnline'), pb = await box(A.pg, '#play');
@@ -197,7 +197,7 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     ok(tb && tb.shown && tb.h >= 48 && tb.w >= 52 && f3.ib && first === 'hgOnline' && pri === 1 && pb.shown, 'in Telegram the 🌐 Online icon shows first in #titleLinks, >= 52 px; PLAY stays the one primary button', { tb, first, pri });
     ok(f3.alone.scroll <= 1 && f3.alone.on && f3.alone.play, '390x844: the title with the core and Online fits with no scroll, PLAY and Online in view', f3);
     if (f3.all.scroll > 1 || !f3.all.on) console.log('INFO 390x844: with every module the title scrolls ' + f3.all.scroll + ' px (the other modules\' links)');
-    await A.pg.screenshot({ path: path.join(SHOTS, 'online_title_390.png') }); await A.pg.screenshot({ path: path.join(AFTER, 'dc_card-online_title_390.png') });
+    await A.pg.screenshot({ path: path.join(SHOTS, 'online_title_390.png') }); await A.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_title_390.png') });
 
     /* -- Ann opens a room -- */
     await A.pg.locator('#hgOnline').tap();
@@ -205,14 +205,21 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const code = await A.pg.evaluate(() => G.online.room);
     ok(/^[0-9a-z]{6}$/.test(code), 'a room code', code);
     const wA = await A.pg.evaluate(() => ({ list: [...document.querySelectorAll('#onList .onP')].map(e => e.textContent), st: document.getElementById('onSt').textContent, start: getComputedStyle(document.getElementById('onStart')).display }));
-    ok(wA.list[0] === '🇬🇪AnnYOU' && wA.list[1] === '🤖× 7' && /^\d+ s$/.test(wA.st) && wA.start === 'none', 'the wait screen: her flag, name and YOU, "🤖 × 7", the countdown alone (no "1 / 8 players": the seats say it); no START NOW alone', wA);
+    ok(wA.list[0] === '🇬🇪AnnYou' && wA.list[1] === '🤖× 7' && /^\d+ s$/.test(wA.st) && wA.start === 'none', 'the wait screen: her flag, name and a "You" pill, "🤖 × 7", the countdown alone (no "1 / 8 players": the seats say it); no START NOW alone', wA);
+    /* the iOS sheet (GOLD.md "Design"): .sheetH + the round .xbtn (Leave), a status .chip, the seats in an inset .list, no serif, no boxes */
+    const ios = await A.pg.evaluate(() => { const q = s => document.querySelector(s), cs = s => getComputedStyle(q(s));
+      const fonts = ['#hgOn .sheetH h2', '#onSt', '#onList .onP .n', '#onInvite', '#onStart', '#hgOnline span'].map(s => cs(s).fontFamily);
+      return { serif: fonts.some(f => /Georgia|Times|(^|,)\s*serif/i.test(f)), title: q('#hgOn .sheetH h2').textContent, x: q('#onLeave').classList.contains('xbtn') && !!q('#onLeave').closest('.sheetH') && q('#onLeave').getAttribute('aria-label') === 'Leave',
+        chip: q('#onSt').classList.contains('chip'), list: q('#onList').classList.contains('list'), mine: q('#onList .onP').classList.contains('mine'), inv: q('#onInvite').classList.contains('sec'),
+        borders: [...document.querySelectorAll('#hgOn *')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).borderTopWidth) >= 1).map(e => e.id || e.className) }; });
+    ok(!ios.serif && ios.title === 'Online' && ios.x && ios.chip && ios.list && ios.mine && ios.inv && !ios.borders.length, 'the lobby is an iOS sheet: "Online" + the round ✕ (Leave), a status chip, the seats as an inset list (her row tinted), Invite a grey .sec; no serif, no border boxes', ios);
     await A.pg.locator('#onInvite').tap(); await sleep(150);
     const links = await A.pg.evaluate(() => window.__links.slice());
     ok(links.length === 1 && links[0].indexOf('https://t.me/share/url?url=' + encodeURIComponent('https://t.me/HoldorTDBot/play?startapp=room_' + code)) === 0, '📤 Invite opens the Telegram share with t.me/HoldorTDBot/play?startapp=room_<code>', links[0]);
 
     /* -- Bob finds it through the lobby; Cat comes by the friend link; a hostile raw client joins too -- */
     const B = await mkPage(b, { name: 'Bob', cc: 'FR', w: 844, h: 390, url: URL_, god: 'hermes' }); pages.push(B);
-    await B.pg.screenshot({ path: path.join(SHOTS, 'online_title_844.png') }); await B.pg.screenshot({ path: path.join(AFTER, 'dc_card-online_title_844.png') });
+    await B.pg.screenshot({ path: path.join(SHOTS, 'online_title_844.png') }); await B.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_title_844.png') });
     const pl8 = await box(B.pg, '#play'), f8 = await titleFit(B.pg);
     ok(inView(pl8) && f8.all.on && f8.all.play, '844x390: PLAY and the Online icon in view on the title with every module', { pl8, f8 });
     ok(f8.alone.scroll <= f8.alone.core && f8.alone.on && f8.alone.play && (f8.alone.core > 1 || f8.alone.scroll <= 1), '844x390: the Online icon adds no height to the title (PLAY and Online in view)', f8);
@@ -235,13 +242,13 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const bc0 = await B.pg.evaluate(() => ({ start: getComputedStyle(document.getElementById('onStart')).display, n: document.querySelectorAll('#onList .onP:not(.bot)').length }));
     ok(bc0.start === 'none' && bc0.n === 4, 'Bob (not the host) sees the same 4 players and no START NOW', bc0);
     for (const P of [A, B, C]) {
-      await P.pg.screenshot({ path: path.join(SHOTS, 'online_wait_' + P.w + '.png') }); await P.pg.screenshot({ path: path.join(AFTER, 'dc_card-online_lobby_' + P.w + '.png') });
+      await P.pg.screenshot({ path: path.join(SHOTS, 'online_wait_' + P.w + '.png') }); await P.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_lobby_' + P.w + '.png') });
       const inv = await box(P.pg, '#onInvite'), lv = await box(P.pg, '#onLeave'), st = await box(P.pg, '#onSt'), sn = await box(P.pg, '#onStart');
-      const W = await P.pg.evaluate(() => { const s = document.getElementById('hgOn'), q = id => { const e = document.getElementById(id); return { ib: e.classList.contains('ib'), text: e.textContent }; };
-        return { scroll: s.scrollHeight - s.clientHeight, title: document.querySelector('#hgOn .onH').textContent, inv: q('onInvite'), lv: q('onLeave'), pri: [...s.querySelectorAll('.pri')].filter(e => e.offsetParent).length }; });
-      ok(inView(inv) && inv.h >= 48 && inv.w >= 52 && inView(lv) && lv.h >= 48 && inView(st) && (P !== A || (inView(sn) && sn.h >= 44)) && W.scroll <= 1, P.w + 'x' + P.h + ': the wait screen fits with no scroll (Invite, Leave >= 52 px icons, the countdown, START NOW for the host)', { inv, lv, sn, W });
+      const W = await P.pg.evaluate(() => { const s = document.getElementById('hgOn'), q = id => { const e = document.getElementById(id); return { sec: e.classList.contains('sec'), x: e.classList.contains('xbtn'), text: e.textContent, aria: e.getAttribute('aria-label') }; };
+        return { scroll: s.scrollHeight - s.clientHeight, title: document.querySelector('#hgOn .sheetH h2').textContent, inv: q('onInvite'), lv: q('onLeave'), pri: [...s.querySelectorAll('.pri')].filter(e => e.offsetParent).length }; });
+      ok(inView(inv) && inv.h >= 44 && inv.w >= 52 && inView(lv) && lv.h >= 44 && lv.w >= 44 && inView(st) && (P !== A || (inView(sn) && sn.h >= 44)) && W.scroll <= 1, P.w + 'x' + P.h + ': the wait screen fits with no scroll (Invite, the ✕ Leave >= 44 px, the countdown chip, START NOW for the host)', { inv, lv, sn, W });
       const lt = await longText(P.pg, '#hgOn', 20);
-      ok(W.title === 'ONLINE' && W.inv.ib && W.inv.text === '📤Invite' && W.lv.ib && W.lv.text === '✕Leave' && W.pri <= 1 && !lt.length, P.w + 'x' + P.h + ': the lobby text: ONLINE, 📤 Invite, ✕ Leave, at most one primary, no text longer than 20 characters', { W, lt });
+      ok(W.title === 'Online' && W.inv.sec && W.inv.text === '📤Invite' && W.lv.x && W.lv.text === '' && W.lv.aria === 'Leave' && W.pri <= 1 && !lt.length, P.w + 'x' + P.h + ': the lobby text: Online, 📤 Invite, the ✕ (Leave), at most one primary, no text longer than 20 characters', { W, lt });
     }
 
     /* -- the round -- */
@@ -256,7 +263,8 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     await sleep(600);
     const hud = await B.pg.evaluate(() => ({ tr: document.getElementById('hTR').innerHTML, chip: document.getElementById('onChip').textContent, imgs: document.querySelectorAll('#hTR img, #hud img').length }));
     const hb = await B.pg.evaluate(() => { const bots = G.S.ps.filter(p => p.bot).map(p => p.name); return [...document.getElementById('hTR').children].map(e => e.textContent).every(t => !bots.some(n => t.includes(n + ' ')) || t.includes('(bot)')); });
-    ok(hb && hud.tr.indexOf('<img') < 0 && hud.chip === '🌐 4' && !hud.imgs, 'the HUD board marks bots "(bot)", escapes names; the chip says 🌐 4', hud);
+    const chipS = await B.pg.evaluate(() => { const e = document.getElementById('onChip'), c = getComputedStyle(e); return { chip: e.classList.contains('chip'), blur: /blur/.test(c.backdropFilter || c.webkitBackdropFilter || ''), font: c.fontFamily, r: parseFloat(c.borderTopLeftRadius) }; });
+    ok(hb && hud.tr.indexOf('<img') < 0 && hud.chip === '🌐 4' && !hud.imgs && chipS.chip && chipS.blur && chipS.r >= 14 && !/Georgia/.test(chipS.font), 'the HUD board marks bots "(bot)", escapes names; the chip (glass pill) says 🌐 4', { hud, chipS });
     for (const P of [A, B, C]) await P.pg.evaluate(() => { for (const p of G.S.ps) { p.inv = 0; } });
 
     /* -- the others see Bob move (Bob has edited his own numbers in the console meanwhile: window.G is public) -- */
@@ -279,7 +287,8 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
       const f = () => { const d = G.total() - G.S.minted, dt = performance.now() - t0; n++; if (d) { off++; if (Math.abs(d) > Math.abs(worst)) worst = d; }
         if (dt < 150) early = Math.max(early, me.carry - c0); if (dt < 1500) requestAnimationFrame(f); else res({ n, off, worst, early, v: c.v, dist: Math.round(bd) }); };
       requestAnimationFrame(f); }));
-    ok(!gc.none && gc.n > 20 && gc.off === 0 && gc.early >= gc.v, 'Bob steps on a coin: his carry grows at once, and on his page coins + carries + banks = minted in every frame', gc);
+    /* at least 10 frames: headless rAF drops to about 13 fps when two suites share the CPU (20 frames in 1.5 s seen) */
+    ok(!gc.none && gc.n >= 10 && gc.off === 0 && gc.early >= gc.v, 'Bob steps on a coin: his carry grows at once, and on his page coins + carries + banks = minted in every frame', gc);
 
     /* -- a robbery between two real players: Bob (light) touches Cat (heavy) -- */
     const P0 = await A.pg.evaluate(() => {
@@ -327,7 +336,8 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     }
     await sleep(700);
     const kA = await hero(A.pg, 'Bob'), kB = await hero(B.pg, 'Bob'), tl = await B.pg.evaluate(() => document.getElementById('hTL').textContent);
-    ok(banked && kA.bank >= 18 && kA.carry === 0 && kB.bank === kA.bank && kB.carry === 0 && tl.indexOf('🏦 ' + kA.bank) >= 0, 'Bob stands in a vault: the host banks his gold; his page and HUD show the same bank', { host: kA, bob: kB, hud: tl });
+    const bScA = await A.pg.evaluate(() => G.S.ps.find(p => p.name === 'Bob').score), bScB = await B.pg.evaluate(() => G.S.me.score);
+    ok(banked && kA.bank >= 18 && kA.carry === 0 && kB.bank === kA.bank && kB.carry === 0 && bScA === bScB && bScA >= kA.bank && tl.indexOf('🏦 ' + bScB) >= 0, 'Bob stands in a vault: the host banks his gold; his page and HUD show the same bank and score', { host: kA, bob: kB, hud: tl, bScA, bScB });
     const tB2 = await B.pg.evaluate(() => window.__toasts.slice());
     ok(tB2.some(t => /^🏦 \+\d+$/.test(t)) && !tB2.some(t => /Banked|gold/.test(t)), 'the bank toast is the core\'s "🏦 +N"', tB2);
     const g2 = await gold(A.pg);
@@ -359,16 +369,17 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const m1 = srv.st, sec = (Date.now() - t0) / 1000, ev = ((m1.in - m0.in) + (m1.out - m0.out)) / sec;
     const rate = { eventsPerS: +ev.toFixed(1), states: +(((m1.byTopic['hg-r'] || {}).sent - (m0.byTopic['hg-r'] || {}).sent) / sec).toFixed(1), inputs: +(((m1.byTopic['hg-u'] || {}).sent - (m0.byTopic['hg-u'] || {}).sent) / sec).toFixed(1) };
     ok(rate.eventsPerS < 60 && rate.states >= 3 && rate.states <= 5.5 && rate.inputs >= 6 && rate.inputs <= 11.5, '4 seated players (2 moving): ~4 states/s, ~5 inputs/s per moving player, well under Free\'s 100 messages/s', rate);
-    for (const P of [A, B, C]) { await P.pg.screenshot({ path: path.join(SHOTS, 'online_play_' + P.w + '.png') }); await P.pg.screenshot({ path: path.join(AFTER, 'dc_card-online_hud_' + P.w + '.png') }); }
+    for (const P of [A, B, C]) { await P.pg.screenshot({ path: path.join(SHOTS, 'online_play_' + P.w + '.png') }); await P.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_hud_' + P.w + '.png') }); }
 
     /* -- Cat's connection drops: she reconnects, rejoins the room and goes on in the same round -- */
     const uidC = await C.pg.evaluate(() => G.online.uid), upC = 'realtime:hg-u-' + code + '-' + uidC, S0 = await C.pg.evaluate(() => { window.__S0 = G.S; return G.S.t; });
     // Cat's room channel crashes on the server (phx_error) and her socket drops 300 ms later
     const crashAt = Date.now(), dups0 = srv.st.dups, cs = srv.crash('realtime:hg-r-' + code, uidC); await sleep(300); const kicked = srv.dropConns(cs);
     let rejoined = false; for (let i = 0; i < 80 && !rejoined; i++) { await sleep(100); rejoined = srv.joined(upC) > 0 && Object.keys(srv.presence('realtime:hg-r-' + code)).some(k => k.endsWith(uidC)); }
-    const c0 = await hero(A.pg, 'Cat'); await C.pg.keyboard.down('a'); await sleep(900); await C.pg.keyboard.up('a'); await sleep(400); const c1 = await hero(A.pg, 'Cat');
+    /* she walks toward the middle of the map (the rate check above walked her left for 3 s: she may stand at the left wall) */
+    const c0 = await hero(A.pg, 'Cat'), kC = c0.x < 2000 ? 'd' : 'a'; await C.pg.keyboard.down(kC); await sleep(900); await C.pg.keyboard.up(kC); await sleep(400); const c1 = await hero(A.pg, 'Cat');
     const same = await C.pg.evaluate(() => G.S === window.__S0 && !G.S.over && G.S.client && G.online.phase === 'play');
-    ok(kicked === 1 && rejoined && same && c0.x - c1.x > 80 && c1.tag === '', 'Cat\'s socket drops: she reconnects, rejoins room and channel, and the host moves her again in the same round', { kicked, rejoined, same, x: [Math.round(c0.x), Math.round(c1.x)], tag: c1.tag });
+    ok(kicked === 1 && rejoined && same && Math.abs(c1.x - c0.x) > 80 && (kC === 'd') === (c1.x > c0.x) && c1.tag === '', 'Cat\'s socket drops: she reconnects, rejoins room and channel, and the host moves her again in the same round', { kicked, rejoined, same, key: kC, x: [Math.round(c0.x), Math.round(c1.x)], tag: c1.tag });
     const jC = srv.st.joinLog.filter(j => j.topic === 'realtime:hg-r-' + code && j.key.endsWith(uidC) && j.at >= crashAt).map(j => j.at - crashAt);
     ok(jC.length === 1 && srv.st.dups === dups0 && Date.now() - crashAt > 2500, 'the channel error and the drop give exactly one rejoin: no duplicate join, no rejoin loop (a stale phx_close is ignored)', { joinsAtMs: jC, dups: srv.st.dups - dups0 });
 
@@ -415,7 +426,7 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const subB = B.M.submits, subC = C.M.submits;
     ok(subB.length === 1 && subC.length === 1 && subB[0].mode === 'online' && subC[0].mode === 'online' && subB[0].map === sA.map && subC[0].map === sA.map && subB[0].banked === eB.res.bank && subC[0].banked === eC.res.bank && subC[0].heroes === 8,
       'both submit their own round: hg_round_submit r.mode = online, r.map = today\'s map, their own bank', { B: subB[0], C: subC[0] });
-    for (const P of [B, C]) { await P.pg.screenshot({ path: path.join(SHOTS, 'online_end_' + P.w + '.png') }); await P.pg.screenshot({ path: path.join(AFTER, 'dc_card-online_end-online_' + P.w + '.png') }); }
+    for (const P of [B, C]) { await P.pg.screenshot({ path: path.join(SHOTS, 'online_end_' + P.w + '.png') }); await P.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_end-online_' + P.w + '.png') }); }
     const ids = await Promise.all([B, C].map(P => P.pg.evaluate(ids => { const h = document.body.innerText + document.body.innerHTML; return ids.every(i => h.indexOf(String(i)) < 0); }, Object.values(TGIDS))));
     ok(ids.every(x => x), 'no Telegram id anywhere on the pages');
     await sleep(2200);
@@ -440,8 +451,16 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
       q.carry += 120; S.minted += 120; q.ai.t = 1e9; q.ai.dx = q.ai.dy = 0; q.x = far.x; q.y = far.y; q.vx = q.vy = 0; G.step(90);
       window.__still = setInterval(() => { for (const p of G.S.ps) if (p.bot) { p.ai.t = 1e9; p.ai.dx = p.ai.dy = 0; } }, 50); });   // the bots stand still so both pages can be compared
     await sleep(1500);
-    const th = await D.pg.evaluate(() => ({ strikes: G.dayGod.strikes.filter(s => s.hit).length, total: G.total(), minted: G.S.minted, carries: G.S.ps.map(p => p.carry) }));
-    const te = await E.pg.evaluate(() => ({ carries: G.S.ps.map(p => p.carry), orphan: G.S.coins.filter(c => c.id == null).length, t: G.S.t }));
+    /* a bot that stands in a vault still banks (or one picks a coin) between the two reads: read again until the client has the
+       host's latest state (up to 3 s), so a change in flight is not taken for a mismatch */
+    let th, te;
+    for (let i = 0; i < 15; i++) {
+      th = await D.pg.evaluate(() => ({ strikes: G.dayGod.strikes.filter(s => s.hit).length, total: G.total(), minted: G.S.minted, carries: G.S.ps.map(p => p.carry) }));
+      await sleep(150);
+      te = await E.pg.evaluate(() => ({ carries: G.S.ps.map(p => p.carry), orphan: G.S.coins.filter(c => c.id == null).length, t: G.S.t }));
+      if (JSON.stringify(th.carries) === JSON.stringify(te.carries)) break;
+      await sleep(50);
+    }
     ok(th.strikes >= 1 && th.total === th.minted && JSON.stringify(th.carries) === JSON.stringify(te.carries) && !te.orphan, 'Thor\'s day online: the host\'s lightning strikes, gold conserved; the client shows the host\'s carries and coins only', { th, te });
     /* -- a bot robs a real player: the player's toast names it "(bot)" -- */
     const spot = await D.pg.evaluate(() => { const S = G.S, e = S.ps.find(p => p.name === 'Eve'); if (!S.vaults.some(v => G.dist(v, e) < v.r + 100)) return null;

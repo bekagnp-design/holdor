@@ -3,7 +3,7 @@
    - Only events of the human hero, or ones on his screen, make a sound; frequent sounds are throttled.
    - The halving, the vault-move warning and the last 20 s are read from G.S (S.t crossing the times, the next vault spot
      appearing), not from the toast text.
-   - A 🔊 / 🔇 "Sound" icon button (.ib, .on while the sound is on) in #titleLinks, before the core's Rules icon;
+   - A 🔊 / 🔇 "Sound" icon button (.ib, .on while the sound is on: a state class only, no gold ring; off dims the icon) in #titleLinks, before the core's Rules icon;
      saved in localStorage 'hg_sound' ('on' | 'off').
    - G.sfx = { play(name, vol), muted (get/set), log: [] (the names played, for tests), names, ready }. */
 (() => {
@@ -128,6 +128,7 @@
   }
   const links = document.getElementById('titleLinks');
   if (links) {
+    const st = document.createElement('style'); st.textContent = '#hgSound i{transition:opacity .2s}#hgSound:not(.on) i{opacity:.5}#hgSound.ib.on{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}'; document.head.appendChild(st);   // .on marks the state only: no gold ring (it read as "selected" beside the picked god and PLAY); off: the icon dims
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ib'; btn.id = 'hgSound'; btn.innerHTML = '<i></i><span>Sound</span>'; label();
     const help = document.getElementById('helpB'); if (help && help.parentNode === links) links.insertBefore(btn, help); else links.appendChild(btn);   // Rules stays the last icon
     btn.addEventListener('click', () => { setMuted(!muted); if (!muted) { ensure(); play('ui'); } });

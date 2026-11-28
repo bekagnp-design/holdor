@@ -36,6 +36,24 @@ Every screen must read in one glance. These rules hold for the core and for ever
   `#endLinks` (the core's `#share` "Invite" and `#change` "God" icons; modules may append), `.coin`, `.tiles` / `.tile`, `.ib`.
   The first 3 rounds show two tips (`hg_tips` in localStorage), later rounds none.
 
+## Design (the owner, 2026-11-28: "a refined, super modern iPhone look")
+- **Font:** `var(--f)` (SF Pro on Apple, Inter / Roboto / system-ui elsewhere). No serif anywhere (no Georgia), canvas text too
+  (`-apple-system, system-ui, sans-serif`). Weights: 400 body, 500-600 labels, 700-800 titles and numbers. Numbers are tabular.
+- **Colours (tokens on :root):** `--bg` #000, `--card` #1c1c1e, `--card2` #2c2c2e, `--fill` / `--fill2` (grey tints for controls),
+  `--sep` hairlines, `--ink` #fff, `--muted` 60 % white, `--dim` 30 % white, `--gold` #f5c451 (the only accent), `--green`, `--red`,
+  `--blue`. Never invent a new grey; never use the old beige ink.
+- **Surfaces:** `.scr` is frosted black; cards are `--card` with radius `--r2` (16 px) and a 0.5 px inner highlight; HUD pieces,
+  chips and toasts are glass (`--glass` + `backdrop-filter: var(--blur)`), pills radius 999 px.
+- **Components (core CSS, reuse them):** `.pri` (the one gold primary), `.sec` (grey filled), `.ib` (icon tile),
+  `.seg` (iOS segmented control: `<div class="seg"><button class="on">Week</button>…</div>`), `.list` (inset grouped list:
+  rows ≥ 48 px, hairline separators inset 16 px, `.mine` row tinted gold), `.sheetH` (a sheet header: `<h2>` 28 px bold +
+  `.xbtn` round close), `.chip` (glass pill), `.tile` (a stat tile), `.coin`.
+- **Type scale:** large title 28-40 px / 700-800 / -0.02em; headline 17 px / 600; body 15-16 px / 400; caption 11-13 px / 500.
+  Sentence case for labels; the primary button may stay upper case.
+- **Motion:** `:active` scale .97; 150-250 ms transitions; nothing blinks.
+- A module screen = `.scr` + `.sheetH` + its content as `.seg` / `.list` / tiles + at most one `.pri`. No borders drawn as boxes
+  (use fills and hairlines), no text shadows on UI (only over the game canvas), no emoji as decoration beyond one per control.
+
 ## window.G
 - State: `G.S` (round state: `t, ps[], me, coins[], vaults[], minted, over`; a hero has `name, god, bot, x, y, carry, bank, robs, lost, cd, imm, inv`),
   `G.god` (the picked god), `G.GODS` (`{n, c, sk, d, cd}` by key), `G.WORLD`, `G.ROUND`, `G.HALVE_T`, `G.BANK_T`, `G.ROB`, `G.BOTS`, `G.W` / `G.H` (viewport).
@@ -200,3 +218,18 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   - With N real players a round costs about 4N + 10(N−1) messages a second: 18 for 2 players, 46 for 4, and about 88 for 8 with the slower inputs.
   - A round of 2 costs about 2,700 messages, so 2 M a month is about 740 such rounds.
   - A player alone sends nothing during the round.
+
+## The owner's decisions, 2026-11-28 (legends + home screen)
+- **Legends (option B):** every country gets a legend from its own mythology or folklore; the player's own country's legend is
+  free, the others unlock with levels. Only mythology and folk heroes nobody worships today (no deities of living religions).
+  Each legend: a portrait, a 2-line original story, one skill born from the myth and fitted to the robbery rules.
+- **Art style:** Georgian cloisonné enamel (მინანქარი): gold outlines, jewel colours on black. **Drawn in code by Claude**
+  (vector / canvas, $0), replaceable by AI art later if the game takes off.
+- **Home screen:** the chosen hero big in the centre (swipe or ‹ › to change), name + skill + level under it, PLAY (+ PLAY ONLINE),
+  an iOS tab bar at the bottom (Home, Boards, Chat, Ladder, Profile). Replaces the 2×2 god grid and the icon row.
+- **The game is FLEECED** (2026-11-28; "Heavy Gold" is taken on itch.io by a game with the same weight idea). Brand kit and the first
+  posts: `docs/marketing/fleeced/`. Channels first: Telegram channels, TikTok / Reels / Shorts, Georgian Facebook / Instagram.
+- **Greed multiplier (the owner's pick, inspired by Aviator's cash-out tension, with no money involved):** gold you carry gains
+  ×0.1 per second unbanked, up to ×3; banking locks in carry × multiplier as **score**; being robbed resets the multiplier to ×1.
+  Gold itself stays conserved (`G.total() === minted`); only the score is multiplied. The server needs a g3 change: the score cap
+  becomes minted × 3 (and banked × rank ≤ minted × 3). Until g3 is applied the client sends the plain gold.
