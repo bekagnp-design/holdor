@@ -1,15 +1,17 @@
 /* Heavy Gold — share card (80_card.js), wave 5 of src/gold/GOLD.md.
    - The round: the biggest take of a 'rob' where the thief is G.S.me (the victim's name, whether he is a bot, the take).
-   - On 'end': a 1080×1920 story card on an offscreen canvas: the arena's stone ground, the god's circle with his sign (G.sym),
-     the player's name, his flag, "#rank of N", the banked gold big in gold over a drawn vault (🏦), the best robbery
-     ("Robbed Odin (bot) +45", nothing when there was none), "Map #N · <the day god's rule>", t.me/HoldorTDBot/play. The 📤 "Share" icon button (.ib)
+   - On 'end': a 1080×1920 story card on an offscreen canvas (GOLD.md "Design": true black, the system font, one gold accent):
+     a "HEAVY GOLD" wordmark, the god's disc with his sign (G.sym),
+     the player's name, his flag, one grouped card with "#rank of N", the banked gold big in gold over a drawn vault (🏦), the best robbery
+     ("Robbed Odin (bot) +45", nothing when there was none), "Map #N · <the day god's rule>", t.me/HoldorTDBot/play in a gold pill. The 📤 "Share" icon button (.ib)
      takes the core's 📤 "Invite" slot in #endLinks: it replaces #share and takes its id (the card screen's Send / Copy do that
      button's job, with the card's URL).
    - A round with 0 banked and no robbery makes no card: the core's 📤 Invite stays in its slot.
-   - "Share" opens the card screen (the card big, one primary action, the rest as icon buttons with one word, a status line of
+   - "Share" opens the card sheet (.sheetH "Share" with the round ✕ close, the card big with rounded corners, a share row of round icons
+     with one word each, one primary action, a status line of
      at most 4 words; the owner, 2026-11-23: "too much text"):
        in Telegram the PNG goes up once per card with hg_card_put(token, base64), 30 s for the call (at most G.card.limit bytes; a plainer card
-       without the stone texture is tried when the first one is too big), then TG.shareToStory(url, {text, widget_link}) where
+       without the glows is tried when the first one is too big), then TG.shareToStory(url, {text, widget_link}) where
        stories exist (Bot API 7.8+, not on desktop): STORY; "Send" opens t.me/share/url with the card's URL in the text;
        outside Telegram, or when the upload fails: "Save" (TG.downloadFile when the card has a URL and Telegram is 8.0+,
        otherwise an <a download> of the PNG) and "Copy".
@@ -20,7 +22,8 @@
 (function () {
   const G = window.G; if (!G || !G.on) return;
   const W = 1080, H = 1920, GAME = 'https://t.me/HoldorTDBot/play', GAME_T = 't.me/HoldorTDBot/play', TAU = Math.PI * 2;
-  const SERIF = 'Georgia,"Times New Roman",serif', INK = '#f3e7c4', MUTED = '#9aa7ba', GOLD = '#e8b84a';
+  const SANS = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif';
+  const INK = '#ffffff', MUTED = 'rgba(235,235,245,.6)', GOLD = '#f5c451', GOLD2 = '#e0a526', CARD = '#1c1c1e', SEP = 'rgba(84,84,88,.6)';
   const num = v => { const n = Number(v); return isFinite(n) ? Math.round(n) : 0; };
   const fmt = v => num(v).toLocaleString('en-US');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -54,13 +57,13 @@
   }
   const robName = b => b.name + (b.bot ? ' (bot)' : '');
 
-  /* ---------- drawing ---------- */
-  const font = (w, s, it) => (it ? 'italic ' : '') + w + ' ' + s + 'px ' + SERIF;
+  /* ---------- drawing (GOLD.md "Design": true black, the system font, one gold accent, a grouped card, no frame boxes) ---------- */
+  const font = (w, s) => w + ' ' + s + 'px ' + SANS;
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   /* the largest font (down to min) that fits maxW, then an ellipsis if it still does not */
-  function fit(c, s, wt, size, min, maxW, it) {
-    let z = size; c.font = font(wt, z, it);
-    while (z > min && c.measureText(s).width > maxW) { z -= 2; c.font = font(wt, z, it); }
+  function fit(c, s, wt, size, min, maxW) {
+    let z = size; c.font = font(wt, z);
+    while (z > min && c.measureText(s).width > maxW) { z -= 2; c.font = font(wt, z); }
     if (c.measureText(s).width <= maxW) return s;
     const cp = [...s]; while (cp.length > 1 && c.measureText(cp.join('') + '…').width > maxW) cp.pop();
     return cp.join('') + '…';
@@ -75,91 +78,66 @@
     const ws = parts.map(p => c.measureText(p[0]).width), tw = ws.reduce((a, b) => a + b, 0);
     const al = c.textAlign; c.textAlign = 'left'; let cx = x - tw / 2; parts.forEach((p, i) => { c.fillStyle = p[1]; c.fillText(p[0], cx, y); cx += ws[i]; }); c.textAlign = al;
   }
-  /* the arena's ground, as in the game: pebbles and cracks from a hash of each tile */
-  function stone(c, seed) {
-    const T = 240;
-    for (let ix = 0; ix < Math.ceil(W / T); ix++) for (let iy = 0; iy < Math.ceil(H / T); iy++) {
-      let h = (ix * 73856093) ^ (iy * 19349663) ^ Math.imul(seed | 0, 83492791);
-      const hr = () => { h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-      for (let n = 0; n < 6; n++) { const px = ix * T + hr() * T, py = iy * T + hr() * T, pr = 5 + hr() * 16; c.fillStyle = hr() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(px, py, pr * 1.4, pr, hr() * 3, 0, TAU); c.fill(); }
-      if (hr() < 0.45) { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 3; c.beginPath(); let x = ix * T + hr() * T, y = iy * T + hr() * T; c.moveTo(x, y);
-        for (let m = 0; m < 4; m++) { x += (hr() - 0.5) * 120; y += (hr() - 0.5) * 120; c.lineTo(x, y); } c.stroke(); }
-    }
-  }
-  const COINS = [[168, 1196, 30], [912, 1262, 26], [226, 1352, 17], [872, 1150, 15], [128, 1290, 12], [958, 1366, 12]];
-  function coin(c, x, y, r) {
-    c.fillStyle = GOLD; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = '#8a6420'; c.lineWidth = Math.max(2, r * 0.12); c.stroke();
-    c.strokeStyle = 'rgba(255,240,190,.5)'; c.lineWidth = Math.max(1.5, r * 0.08); c.beginPath(); c.arc(x, y, r * 0.66, 0, TAU); c.stroke();
-  }
   /* glows in flat steps, never canvas gradients or shadow blur: Chromium dithers gradients, and dither noise (or the hundred
-     contour lines of a smooth ramp) is what a PNG packs worst: 1.8 MB with gradients, a few hundred KB like this.
-     A glow: n rings, each a little smaller and as transparent as the total alpha / n; the vignette is the same from outside in. */
+     contour lines of a smooth ramp) is what a PNG packs worst. A glow: n rings, each a little smaller, as transparent as alpha / n. */
   function halo(c, x, y, r0, r1, rgb, a, n) { c.fillStyle = 'rgba(' + rgb + ',' + (a / n).toFixed(4) + ')'; for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x, y, r1 - (r1 - r0) * i / n, 0, TAU); c.fill(); } }
-  function vignette(c, x, y, r0, r1, rgb, a, n) { c.fillStyle = 'rgba(' + rgb + ',' + (a / n).toFixed(4) + ')'; for (let i = 0; i < n; i++) { c.beginPath(); c.rect(0, 0, W, H); c.arc(x, y, r1 - (r1 - r0) * i / n, 0, TAU, true); c.fill('evenodd'); } }
-  const rgbOf = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const n = m ? parseInt(m[1], 16) : 0xe8b84a; return (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255); };
+  const rgbOf = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const n = m ? parseInt(m[1], 16) : 0xf5c451; return (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255); };
   function crown(c, x, y, w, h) {   // the base centred at (x, y)
-    c.save(); c.fillStyle = GOLD; c.strokeStyle = '#4a3208'; c.lineWidth = 5; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - h * 0.62); c.lineTo(x - w / 4, y - h * 0.3); c.lineTo(x, y - h); c.lineTo(x + w / 4, y - h * 0.3); c.lineTo(x + w / 2, y - h * 0.62); c.lineTo(x + w / 2, y); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#ee6a4c'; for (const [dx, dy] of [[-w / 2, -h * 0.62], [0, -h], [w / 2, -h * 0.62]]) { c.beginPath(); c.arc(x + dx, y + dy, h * 0.11, 0, TAU); c.fill(); }
+    c.save(); c.fillStyle = GOLD; c.strokeStyle = '#000'; c.lineWidth = 8; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - h * 0.62); c.lineTo(x - w / 4, y - h * 0.3); c.lineTo(x, y - h); c.lineTo(x + w / 4, y - h * 0.3); c.lineTo(x + w / 2, y - h * 0.62); c.lineTo(x + w / 2, y); c.closePath(); c.stroke(); c.fill();
     c.restore();
   }
   /* the vault, drawn (the 🏦 of the HUD; an emoji glyph is not in every canvas font): a pediment, three columns, a step; base at y */
-  function vault(c, x, y, s) {
-    c.save(); c.fillStyle = '#cfd6e2'; const w = s, h = s * 0.8, top = y - h;
+  function vault(c, x, y, s, col) {
+    c.save(); c.fillStyle = col; const w = s, h = s * 0.8, top = y - h;
     c.beginPath(); c.moveTo(x - w / 2, top + h * 0.3); c.lineTo(x, top); c.lineTo(x + w / 2, top + h * 0.3); c.closePath(); c.fill();
     const cw = w * 0.14; for (const k of [-1, 0, 1]) c.fillRect(x + k * w * 0.32 - cw / 2, top + h * 0.38, cw, h * 0.44);
     c.fillRect(x - w / 2, y - h * 0.12, w, h * 0.12); c.restore();
   }
+  /* top to bottom: the wordmark, the god's disc, the name and flag, one grouped card (the rank, the banked gold, the vault, the best
+     robbery), the map line, the link in a gold pill. "lite" (a card over the upload limit) drops the glows. */
   function draw(d, lite) {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), lines = [], M = 28, CX = W / 2, MAXW = W - 2 * M - 120;
+    const c = cv.getContext('2d'), lines = [], CX = W / 2, MAXW = W - 2 * 96;
     stats.renders++;
-    // the ground, a vignette, a gold frame
-    c.fillStyle = '#070c16'; c.fillRect(0, 0, W, H);
-    rr(c, M, M, W - 2 * M, H - 2 * M, 44); c.fillStyle = '#141a22'; c.fill();
-    if (!lite) { c.save(); rr(c, M, M, W - 2 * M, H - 2 * M, 44); c.clip(); stone(c, d.map); c.restore(); }
-    vignette(c, CX, H * 0.48, 820, 1240, '4,7,14', 0.66, 4);
-    halo(c, CX, 490, 150, 290, rgbOf(d.gcol), 0.42, 8);
-    halo(c, CX, 1262, 160, 390, '232,184,74', 0.15, 4);
-    for (const [x, y, r] of COINS) halo(c, x, y, r, r * 2.3, '255,214,110', 0.36, 3);
-    c.lineWidth = 5; c.strokeStyle = 'rgba(232,184,74,.6)'; rr(c, M, M, W - 2 * M, H - 2 * M, 44); c.stroke();
-    c.lineWidth = 2; c.strokeStyle = 'rgba(232,184,74,.2)'; rr(c, M + 18, M + 18, W - 2 * M - 36, H - 2 * M - 36, 30); c.stroke();
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    if (!lite) { halo(c, CX, 470, 170, 620, '245,196,81', 0.14, 18); halo(c, CX, 490, 150, 300, rgbOf(d.gcol), 0.34, 14); }
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    // the title
-    c.font = font(900, 76); c.fillStyle = GOLD; spaced(c, 'HEAVY GOLD', CX, 214, 12); lines.push('HEAVY GOLD');
-    if (d.crown) { const tag = 'CHAMPION'; c.font = font(800, 32); c.fillStyle = GOLD; spaced(c, tag, CX, 270, 8); lines.push(tag); }
-    // the god's circle with his sign
+    // the wordmark
+    c.font = font(800, 44); c.fillStyle = GOLD; spaced(c, 'HEAVY GOLD', CX, 190, 14); lines.push('HEAVY GOLD');
+    if (d.crown) { const tag = 'CHAMPION', y = 262; c.font = font(700, 30); const tw = c.measureText(tag).width + 7 * 7 + 64;
+      rr(c, CX - tw / 2, y - 40, tw, 56, 28); c.fillStyle = 'rgba(245,196,81,.16)'; c.fill(); c.fillStyle = GOLD; spaced(c, tag, CX, y, 7); lines.push(tag); }
+    // the god's disc with his sign
     const gx = CX, gy = 490, gr = 150;
-    c.lineWidth = 4; c.strokeStyle = 'rgba(232,184,74,.75)'; c.beginPath(); c.arc(gx, gy, gr + 16, 0, TAU); c.stroke();
-    c.fillStyle = d.gcol; c.beginPath(); c.arc(gx, gy, gr, 0, TAU); c.fill(); c.lineWidth = 9; c.strokeStyle = '#ffffff'; c.stroke();
+    c.fillStyle = d.gcol; c.beginPath(); c.arc(gx, gy, gr, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(gx, gy, gr + 14, 0, TAU); c.stroke();
     try { if (typeof G.sym === 'function') G.sym(c, d.god, gx, gy, gr * 0.78); } catch (e) {}
-    if (d.crown) crown(c, gx, gy - gr + 26, 190, 92);
-    c.textAlign = 'center';
-    if (d.gname) { const s = d.gname.toUpperCase(); c.font = font(800, 40); c.fillStyle = d.gcol; spaced(c, s, CX, 724, 10); lines.push(s); }
+    if (d.crown) crown(c, gx, gy - gr + 22, 170, 84);
+    if (d.gname) { const s = d.gname.toUpperCase(); c.font = font(700, 34); c.fillStyle = d.gcol; spaced(c, s, CX, 716, 9); lines.push(s); }
     // the player
-    if (d.name) { const s = fit(c, d.name, 800, 86, 54, MAXW); c.fillStyle = INK; c.fillText(s, CX, 832); lines.push(s); }
-    if (d.country) { const s = fit(c, d.flag || d.cname || d.country, 400, d.flag ? 64 : 46, 30, MAXW); c.fillStyle = '#cfd6e2'; c.fillText(s, CX, 912); lines.push(s); }
-    // the rank
-    if (d.rank > 0 && d.of > 0) { const s = '#' + d.rank + ' of ' + d.of; c.font = font(900, 124); c.fillStyle = d.rank === 1 ? GOLD : INK; c.fillText(s, CX, 1036); lines.push(s); }
-    // the banked gold, big
-    for (const [x, y, r] of COINS) coin(c, x, y, r);
-    { const s = fmt(d.bank), t = fit(c, s, 900, 250, 120, W - 2 * M - 300);
-      c.lineWidth = 22; c.lineJoin = 'round'; c.strokeStyle = 'rgba(232,184,74,.14)'; c.strokeText(t, CX, 1336);   // a flat halo round the digits
-      c.lineWidth = 9; c.strokeStyle = '#2a1d06'; c.strokeText(t, CX, 1336);
-      c.fillStyle = '#c8922e'; c.fillText(t, CX, 1336);                                                          // two flat tones: struck gold
-      c.save(); c.beginPath(); c.rect(0, 0, W, 1262); c.clip(); c.fillStyle = '#f4cf6a'; c.fillText(t, CX, 1336); c.restore(); lines.push(t);
-      vault(c, CX, 1430, 74); lines.push('🏦'); }
-    // the best robbery
+    if (d.name) { const s = fit(c, d.name, 800, 84, 52, MAXW); c.fillStyle = INK; c.fillText(s, CX, 816); lines.push(s); }
+    if (d.country) { const s = fit(c, d.flag || d.cname || d.country, 500, d.flag ? 60 : 42, 30, MAXW); c.fillStyle = MUTED; c.fillText(s, CX, 892); lines.push(s); }
+    // one grouped card: the rank, the banked gold big, the vault, the best robbery
+    const cx0 = 72, cy0 = 960, cw = W - 144, ch = 610;
+    rr(c, cx0, cy0, cw, ch, 56); c.fillStyle = CARD; c.fill();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.08)'; rr(c, cx0 + 1, cy0 + 1, cw - 2, ch - 2, 55); c.stroke();
+    if (d.rank > 0 && d.of > 0) { const s = '#' + d.rank + ' of ' + d.of; c.font = font(700, 60); c.fillStyle = d.rank === 1 ? GOLD : MUTED; c.fillText(s, CX, 1060); lines.push(s); }
+    { const s = fmt(d.bank), t = fit(c, s, 800, 240, 120, cw - 120);
+      c.fillStyle = GOLD2; c.fillText(t, CX, 1336);                                                       // two flat tones: struck gold
+      c.save(); c.beginPath(); c.rect(0, 0, W, 1250); c.clip(); c.fillStyle = GOLD; c.fillText(t, CX, 1336); c.restore(); lines.push(t);
+      vault(c, CX, 1424, 66, GOLD); lines.push('🏦'); }
     if (d.best && d.best.take > 0) {
-      const tail = ' +' + fmt(d.best.take); let nm = robName(d.best); c.font = font(700, 52);
+      const tail = ' +' + fmt(d.best.take); let nm = robName(d.best); c.font = font(600, 44); const RW = cw - 96;
       const wOf = n => c.measureText('Robbed ' + n + tail).width;
-      if (wOf(nm) > MAXW) { const cp = [...d.best.name], bt = d.best.bot ? ' (bot)' : ''; while (cp.length > 1 && wOf(cp.join('') + '…' + bt) > MAXW) cp.pop(); nm = cp.join('') + '…' + bt; }
-      runs(c, [['Robbed ', '#cfd6e2'], [nm, INK], [tail, '#ffd36a']], CX, 1506); lines.push('Robbed ' + nm + tail);
+      if (wOf(nm) > RW) { const cp = [...d.best.name], bt = d.best.bot ? ' (bot)' : ''; while (cp.length > 1 && wOf(cp.join('') + '…' + bt) > RW) cp.pop(); nm = cp.join('') + '…' + bt; }
+      c.fillStyle = SEP; c.fillRect(cx0 + 48, 1464, cw - 96, 2);                                         // a hairline above the robbery
+      runs(c, [['Robbed ', MUTED], [nm, INK], [tail, GOLD]], CX, 1528); lines.push('Robbed ' + nm + tail);
     }   // no robbery: nothing drawn
     // the map of the day and the day god's rule
-    { const a = 'Map #' + d.map, b = d.rule ? ' · ' + d.rule : ''; c.font = font(700, 42); runs(c, [[a, '#cfd6e2'], [b, d.rcol || INK]], CX, 1578); lines.push(a + b); }
-    // where to play
-    c.font = font(700, 52); c.fillStyle = INK; c.fillText(GAME_T, CX, 1730); lines.push(GAME_T);
+    { const a = 'Map #' + d.map, b = d.rule ? ' · ' + d.rule : ''; c.font = font(600, 40); runs(c, [[a, MUTED], [b, d.rcol || INK]], CX, 1652); lines.push(a + b); }
+    // where to play: a gold pill
+    { c.font = font(700, 42); const tw = c.measureText(GAME_T).width + 96, y = 1716;
+      rr(c, CX - tw / 2, y, tw, 92, 46); c.fillStyle = GOLD; c.fill(); c.fillStyle = '#1a1100'; c.fillText(GAME_T, CX, y + 61); lines.push(GAME_T); }
     return { cv, lines, lite: !!lite };
   }
   /* the card for the current round, drawn again only when its data changed (a profile that synced late, a later robbery) */
@@ -225,21 +203,25 @@
     return keep({ ok: fits && b64.length > 0, err: !fits ? 'too_big' : b64 ? '' : 'canvas', blob, b64, size: blob.size, lite: cur.lite, sig, limit: lim });
   }
 
-  /* ---------- styles ---------- */
+  /* ---------- styles (an iOS dark sheet: .sheetH + .xbtn, the card with rounded corners and a shadow, a share row of round icons) ---------- */
   const css = document.createElement('style');
   css.textContent = [
-    '.hgCardScr{background:var(--bg,#070c16);z-index:20}',
-    '.hgCd{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,640px)}',
-    '.hgCd.land{flex-direction:row;justify-content:center;gap:20px}',
-    '.hgCdPv{flex:none;border-radius:14px;overflow:hidden;background:#141a22;box-shadow:0 14px 34px rgba(0,0,0,.7)}',
+    '.hgCardScr{z-index:20}',
+    '.hgCdH{width:min(100%,640px)}.hgCd.land .hgCdH{width:100%}',
+    '.hgCd{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(100%,640px)}',
+    '.hgCd.land{flex-direction:row;justify-content:center;align-items:center;gap:24px}',
+    '.hgCdPv{flex:none;border-radius:var(--r3,22px);overflow:hidden;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.14)}',
     '.hgCdPv img,.hgCdPv canvas{display:block;width:100%;height:100%}.hgCdPv [hidden]{display:none}',
-    '.hgCdSide{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(100%,360px);min-width:0}',
-    '.hgCd.land .hgCdSide{flex:0 1 360px}',
-    '.hgCdMsg{font:15px/1.35 Georgia,serif;color:#cfd6e2;text-align:center;max-width:100%;overflow-wrap:anywhere;min-height:20px;user-select:text;-webkit-user-select:text}',
-    '.hgCdBtns{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}',
+    '.hgCdSide{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,360px);min-width:0}',
+    '.hgCd.land .hgCdSide{flex:0 1 340px;align-self:stretch;justify-content:center}',
+    '.hgCdMsg{font:500 13px/1.35 var(--f);color:var(--muted);text-align:center;max-width:100%;overflow-wrap:anywhere;min-height:18px;user-select:text;-webkit-user-select:text}',
+    '.hgCdRow{display:flex;gap:18px;justify-content:center;width:100%}.hgCdRow:empty{display:none}',
+    '.hgSh{min-width:64px;min-height:44px;border:0;padding:0;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:500 12px var(--f)}',
+    '.hgSh i{font-style:normal;font-size:24px;line-height:1;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--fill);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08);transition:transform .15s}',
+    '.hgSh:active i{transform:scale(.94);background:var(--fill2)}.hgSh span{color:var(--muted)}',
+    '.hgCdBtns{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}',
     '.hgCdPri{width:100%}.hgCdPri:empty{display:none}.hgCdSide .pri{width:100%}',
-    '.hgCdRow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;width:100%}',
-    '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:6px}.hgCdMsg{font-size:14px}}'
+    '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -263,15 +245,17 @@
   });
 
   /* ---------- the card screen ---------- */
+  /* a sheet: the header (title + the round ✕), the card, a status line, the share row (round icons, one word each), one primary */
   const scr = el('div', 'scr hgCardScr'); scr.id = 'hgCard';
-  const box = el('div', 'hgCd'), pv = el('div', 'hgCdPv'), img = el('img'), big = el('canvas'), side = el('div', 'hgCdSide');
+  const hdr = el('div', 'sheetH hgCdH'), box = el('div', 'hgCd'), pv = el('div', 'hgCdPv'), img = el('img'), big = el('canvas'), side = el('div', 'hgCdSide');
   img.id = 'hgCardImg'; img.alt = 'Your Heavy Gold card'; img.hidden = true; big.id = 'hgCardBig';
   const msgEl = el('div', 'hgCdMsg'); msgEl.id = 'hgCardMsg'; msgEl.setAttribute('role', 'status');
   const btns = el('div', 'hgCdBtns'); btns.id = 'hgCardBtns';
-  const priBox = el('div', 'hgCdPri'), rowEl = el('div', 'hgCdRow links');
-  const closeB = ib('✕', 'Close'); closeB.id = 'hgCardClose';
-  btns.append(priBox, rowEl);
-  pv.append(img, big); side.append(msgEl, btns); box.append(pv, side); scr.appendChild(box); document.body.appendChild(scr);
+  const priBox = el('div', 'hgCdPri'), rowEl = el('div', 'hgCdRow');
+  const closeB = el('button', 'xbtn'); closeB.type = 'button'; closeB.id = 'hgCardClose'; closeB.setAttribute('aria-label', 'Close');
+  hdr.append(el('h2', null, 'Share'), closeB);
+  btns.append(rowEl, priBox);
+  pv.append(img, big); side.append(msgEl, btns); box.append(pv, side); scr.append(hdr, box); document.body.appendChild(scr);
   closeB.addEventListener('click', () => close());
   G.on('title', () => close());
   const isOpen = () => scr.classList.contains('on');
@@ -291,15 +275,17 @@
     const c = big.getContext('2d'); c.imageSmoothingEnabled = true; try { c.imageSmoothingQuality = 'high'; } catch (e) {} c.drawImage(card.cv, 0, 0, bw, bh);
   }
   /* the card as large as the screen allows: beside the buttons in a wide window, above them in a tall one */
-  const SIDE_H = 20 + 56 + 56 + 8 * 3;   // the message, a primary and one row of icon buttons
+  const SIDE_H = 18 + 74 + 54 + 14 * 2;   // the message, the share row and a primary
   function fitScr() {
     if (!isOpen()) return;
     const cs = getComputedStyle(scr), px = v => parseFloat(v) || 0;
     const aw = scr.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight), ah = scr.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom);
     const land = aw > ah * 1.15; box.classList.toggle('land', land);
+    /* a wide window: the header sits on top of the side column, so the card takes the full height; a tall one: above the card */
+    if (land && hdr.parentNode !== side) side.prepend(hdr); else if (!land && hdr.parentNode !== scr) scr.prepend(hdr);
     let h;
-    if (land) { h = ah; const maxW = Math.max(110, aw - 20 - Math.min(360, aw * 0.5)); if (h * 9 / 16 > maxW) h = maxW * 16 / 9; }
-    else { h = Math.min(640, ah - Math.max(side.offsetHeight, SIDE_H) - 12); if (h * 9 / 16 > aw) h = aw * 16 / 9; }   // room for the longest set of buttons: no jump
+    if (land) { h = ah; const maxW = Math.max(110, aw - 24 - Math.min(340, aw * 0.5)); if (h * 9 / 16 > maxW) h = maxW * 16 / 9; }
+    else { h = Math.min(640, ah - hdr.offsetHeight - 12 - Math.max(side.offsetHeight, SIDE_H) - 14); if (h * 9 / 16 > aw) h = aw * 16 / 9; }   // room for the longest set of buttons: no jump
     h = Math.max(96, Math.floor(h)); const w = Math.floor(h * 9 / 16);
     pv.style.width = w + 'px'; pv.style.height = h + 'px';
     paintBig(w, h);
@@ -308,20 +294,19 @@
   /* status lines: at most 4 words */
   const FAIL = { rate: 'Hourly limit · save it', too_big: 'Too big · save it', bad_png: 'Refused · save it', auth: 'Session ended · save it',
     canvas: 'No image', offline: 'Offline · save it', net: 'Upload failed · save it' };
-  /* the actions: the primary one big (icon + word), the others icon buttons with one word, then Close */
+  /* the actions: the primary one big (icon + word), the others round icons with one word in the share row; Close is the header's ✕ */
   const ACT = { story: ['📸', 'Story', 'hgCardStory', () => story()], chat: ['✈️', 'Send', 'hgCardChat', () => chat()],
     save: ['💾', 'Save', 'hgCardSave', () => save()], copy: ['🔗', 'Copy', 'hgCardCopy', () => copy()] };
   function paint() {
     priBox.textContent = ''; rowEl.textContent = '';
     const pri = k => { const a = ACT[k], b = el('button', 'pri', a[0] + ' ' + a[1].toUpperCase()); b.type = 'button'; b.id = a[2]; b.addEventListener('click', a[3]); priBox.appendChild(b); };
-    const sec = k => { const a = ACT[k], b = ib(a[0], a[1]); b.id = a[2]; b.addEventListener('click', a[3]); rowEl.appendChild(b); };
+    const sec = k => { const a = ACT[k], b = el('button', 'hgSh'); b.type = 'button'; b.append(el('i', null, a[0]), el('span', null, a[1])); b.id = a[2]; b.addEventListener('click', a[3]); rowEl.appendChild(b); };
     let m = '';
     if (st === 'busy' || st === 'idle') m = busyMsg || 'Making card…';
     else if (st === 'story') { pri('story'); sec('chat'); sec('save'); }
     else if (st === 'chat') { pri('chat'); sec('save'); sec('copy'); }
     else if (st === 'fail') { m = FAIL[err] || FAIL.net; if (err === 'canvas') { pri('copy'); sec('chat'); } else { pri('save'); sec('chat'); sec('copy'); } }
     else if (st === 'local') { m = P && !P.ok && P.err === 'canvas' ? FAIL.canvas : ''; pri('save'); sec('copy'); }
-    rowEl.appendChild(closeB);
     msgEl.textContent = m;
     fitScr();
   }
