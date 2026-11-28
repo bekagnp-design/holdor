@@ -1054,3 +1054,11 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
 - Owner: "too much text". The core and every module follow the UI rules of `src/gold/GOLD.md`: icons and numbers, 1–3 word labels, icon buttons (`.ib`), a Rules screen behind `?`, short toasts, HUD with 💰/🏦, the skill button shows the god's sign, the end screen = rank + 🏦 + three tiles.
 - Wave 5 client: chat (world + country), country ladder with weekly duels, champion's crown, share card (Stories), online play over Supabase Realtime. 10_net: per-call timeout, re-login on `{error:'auth'}`.
 - Backend g2 (`backend/holdor_g2.sql`, Edge Function `hg-card`) is tested locally on top of the fixed g1 (g1 130, g2 155 checks). **Neither g1 nor g2 is applied to Supabase yet** (the confirmation prompt timed out); until then boards, chat, ladder and cards answer "not counted / server error".
+
+## FLEECED test 6 (2026-11-28)
+- The game is renamed **FLEECED** (the Golden Fleece of Colchis; "fleeced" = robbed). Brand kit and first posts: `docs/marketing/fleeced/`.
+- iOS design system (SF font, black + grouped cards, frosted glass, segmented controls, inset lists, sheet headers) in the core and every module.
+- Home: the chosen god big in the middle as an enamel medallion, a scrolling picker, an iOS tab bar.
+- Greed multiplier: carried gold x0.1/s up to x3, banking locks carry x mult in as score; a robbery resets it. Boards rank by score.
+- Legends wave 1: Dali, Robin Hood, Koroglu, Sun Wukong, Anansi, Kitsune, Anubis, Perun; your country's legends are free, one more every 3 rounds.
+- How to play: five looping pictures. Supabase: g1, g2 (+ Edge Function hg-card) and g3 (score, 12 heroes) applied.
