@@ -23,7 +23,7 @@
   const G = window.G; if (!G || !G.on) return;
   const W = 1080, H = 1920, GAME = 'https://t.me/HoldorTDBot/play', GAME_T = 't.me/HoldorTDBot/play', TAU = Math.PI * 2;
   const SANS = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif';
-  const INK = '#ffffff', MUTED = 'rgba(235,235,245,.6)', GOLD = '#f5c451', GOLD2 = '#e0a526', CARD = '#1c1c1e', SEP = 'rgba(84,84,88,.6)';
+  const INK = '#ffffff', MUTED = 'rgba(235,235,245,.6)', GOLD = '#f5c451', CARD = '#1c1c1e', SEP = 'rgba(84,84,88,.6)';
   const num = v => { const n = Number(v); return isFinite(n) ? Math.round(n) : 0; };
   const fmt = v => num(v).toLocaleString('en-US');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -101,7 +101,7 @@
     const c = cv.getContext('2d'), lines = [], CX = W / 2, MAXW = W - 2 * 96;
     stats.renders++;
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-    if (!lite) { halo(c, CX, 470, 170, 620, '245,196,81', 0.14, 18); halo(c, CX, 490, 150, 300, rgbOf(d.gcol), 0.34, 14); }
+    if (!lite) { halo(c, CX, 490, 150, 240, rgbOf(d.gcol), 0.26, 12); }   // one soft glow, about 1.6× the disc, fading to nothing: no visible edge
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     // the wordmark
     c.font = font(800, 44); c.fillStyle = GOLD; spaced(c, 'HEAVY GOLD', CX, 190, 14); lines.push('HEAVY GOLD');
@@ -113,7 +113,7 @@
     c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(gx, gy, gr + 14, 0, TAU); c.stroke();
     try { if (typeof G.sym === 'function') G.sym(c, d.god, gx, gy, gr * 0.78); } catch (e) {}
     if (d.crown) crown(c, gx, gy - gr + 22, 170, 84);
-    if (d.gname) { const s = d.gname.toUpperCase(); c.font = font(700, 34); c.fillStyle = d.gcol; spaced(c, s, CX, 716, 9); lines.push(s); }
+    if (d.gname) { const s = d.gname.toUpperCase(); c.font = font(700, 34); c.fillStyle = MUTED; spaced(c, s, CX, 716, 9); lines.push(s); }
     // the player
     if (d.name) { const s = fit(c, d.name, 800, 84, 52, MAXW); c.fillStyle = INK; c.fillText(s, CX, 816); lines.push(s); }
     if (d.country) { const s = fit(c, d.flag || d.cname || d.country, 500, d.flag ? 60 : 42, 30, MAXW); c.fillStyle = MUTED; c.fillText(s, CX, 892); lines.push(s); }
@@ -123,8 +123,7 @@
     c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.08)'; rr(c, cx0 + 1, cy0 + 1, cw - 2, ch - 2, 55); c.stroke();
     if (d.rank > 0 && d.of > 0) { const s = '#' + d.rank + ' of ' + d.of; c.font = font(700, 60); c.fillStyle = d.rank === 1 ? GOLD : MUTED; c.fillText(s, CX, 1060); lines.push(s); }
     { const s = fmt(d.bank), t = fit(c, s, 800, 240, 120, cw - 120);
-      c.fillStyle = GOLD2; c.fillText(t, CX, 1336);                                                       // two flat tones: struck gold
-      c.save(); c.beginPath(); c.rect(0, 0, W, 1250); c.clip(); c.fillStyle = GOLD; c.fillText(t, CX, 1336); c.restore(); lines.push(t);
+      c.fillStyle = GOLD; c.fillText(t, CX, 1336); lines.push(t);                                       // one flat gold: the only accent
       vault(c, CX, 1424, 66, GOLD); lines.push('🏦'); }
     if (d.best && d.best.take > 0) {
       const tail = ' +' + fmt(d.best.take); let nm = robName(d.best); c.font = font(600, 44); const RW = cw - 96;
@@ -134,7 +133,7 @@
       runs(c, [['Robbed ', MUTED], [nm, INK], [tail, GOLD]], CX, 1528); lines.push('Robbed ' + nm + tail);
     }   // no robbery: nothing drawn
     // the map of the day and the day god's rule
-    { const a = 'Map #' + d.map, b = d.rule ? ' · ' + d.rule : ''; c.font = font(600, 40); runs(c, [[a, MUTED], [b, d.rcol || INK]], CX, 1652); lines.push(a + b); }
+    { const a = 'Map #' + d.map, b = d.rule ? ' · ' + d.rule : ''; c.font = font(600, 40); runs(c, [[a, MUTED], [b, INK]], CX, 1652); lines.push(a + b); }
     // where to play: a gold pill
     { c.font = font(700, 42); const tw = c.measureText(GAME_T).width + 96, y = 1716;
       rr(c, CX - tw / 2, y, tw, 92, 46); c.fillStyle = GOLD; c.fill(); c.fillStyle = '#1a1100'; c.fillText(GAME_T, CX, y + 61); lines.push(GAME_T); }
@@ -213,7 +212,7 @@
     '.hgCdPv{flex:none;border-radius:var(--r3,22px);overflow:hidden;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.14)}',
     '.hgCdPv img,.hgCdPv canvas{display:block;width:100%;height:100%}.hgCdPv [hidden]{display:none}',
     '.hgCdSide{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,360px);min-width:0}',
-    '.hgCd.land .hgCdSide{flex:0 1 340px;align-self:stretch;justify-content:center}',
+    '.hgCd.land .hgCdSide{flex:0 1 340px;align-self:stretch;justify-content:flex-start}.hgCd.land .hgCdMsg{margin-top:auto}',   /* the header at the top, the actions at the bottom */
     '.hgCdMsg{font:500 13px/1.35 var(--f);color:var(--muted);text-align:center;max-width:100%;overflow-wrap:anywhere;min-height:18px;user-select:text;-webkit-user-select:text}',
     '.hgCdRow{display:flex;gap:18px;justify-content:center;width:100%}.hgCdRow:empty{display:none}',
     '.hgSh{min-width:64px;min-height:44px;border:0;padding:0;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:500 12px var(--f)}',

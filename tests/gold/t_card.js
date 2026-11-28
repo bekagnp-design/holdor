@@ -85,6 +85,7 @@ async function playRound(pg, victimName) {
     const away = (keep, at) => { for (const o of S.ps) if (!keep.includes(o)) { o.x = at.x < 2000 ? 3800 : 200; o.y = at.y < 2000 ? 3800 - o.id * 40 : 200 + o.id * 40; o.vx = o.vy = 0; } };
     const rob = (victim, carry, name) => {
       away([me, victim], sp); setCarry(victim, carry); victim.imm = victim.inv = 0; me.imm = me.inv = 0; S.pairT = {};
+      for (const o of S.ps) if (o !== me) o.cd = S.t + 99;   // a threatened bot (Amirani, Loki) would pop its skill in this very step and dodge: the flaky small=0
       me.x = sp.x; me.y = sp.y; victim.x = sp.x + 20; victim.y = sp.y; me.vx = me.vy = victim.vx = victim.vy = 0;
       const n0 = victim.name; if (name) victim.name = name;
       const c0 = me.carry; G.step(1); victim.name = n0;   // the HUD never sees the odd name (no frame runs inside this call)

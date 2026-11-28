@@ -1,10 +1,10 @@
 /* Heavy Gold — online play (90_online.js) over Supabase Realtime: broadcast + presence on public channels, the publishable key,
    no new server (src/gold/GOLD.md, "Wave 5" and "Online hooks").
-   - 🌐 "Online": a gold-edged icon button (.ib), first in #titleLinks, shown only online (G.net.on, inside Telegram). PLAY stays the
+   - 🌐 "Online": an icon button (.ib, a gold word and a gold dot), first in #titleLinks, shown only online (G.net.on, inside Telegram). PLAY stays the
      one primary button: it starts at once and works offline; online waits up to 15 s for others. The lobby is an iOS sheet (GOLD.md
      "Design"): .sheetH "Online" with the round ✕ (Leave), a status .chip (the countdown), the seats as an inset .list (flag + name,
      a "You" pill, the bots as one row), START NOW (.pri) for the host (2+ players) and Invite (.sec) (the owner, 2026-11-23: "too
-     much text"). The HUD chip (glass .chip, a green dot): "🌐 N".
+     much text"). The HUD chip (glass .chip): "🌐 N", red while the host is silent.
    - Matching: the lobby channel 'hg-lobby' (presence). Only the host of a forming room tracks there ({r: code, n, o, e}); a newcomer reads
      the presence state, joins the fullest open room, or opens his own. Two rooms opened at the same moment merge (the smaller, or the
      higher code, moves). A room is 'hg-r-<code>' (presence: one key per player); the host is the lowest presence key that is alive
@@ -517,21 +517,21 @@
      inset .list (flag, name, a "You" pill; the bots as one row), START NOW (.pri, the host with 2+ players) and Invite (.sec) */
   const css = document.createElement('style');
   css.textContent = [
-    '#hgOnline{order:-1;background:linear-gradient(180deg,rgba(245,196,81,.20),rgba(245,196,81,.07)),var(--card);box-shadow:inset 0 0 0 1px rgba(245,196,81,.55)}#hgOnline span{color:var(--gold);font-weight:600}#hgOnline[hidden]{display:none}',
+    '#hgOnline{order:-1}#hgOnline span{color:var(--gold);font-weight:600}#hgOnline::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--gold)}#hgOnline[hidden]{display:none}',   /* a plain tile: the gold word and a gold dot, no edge (a gold edge is .ib.on, a toggle) */
     '#hgOn{z-index:20}',
     '.onB{flex:1 1 auto;min-height:0;width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"h" "st" "ls" "ft";gap:14px}',
     '.onB>.sheetH{grid-area:h}',
     '#onSt{grid-area:st;justify-self:center;font:600 15px var(--f);font-variant-numeric:tabular-nums}#onSt::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}#onSt.bad::before{background:var(--red)}',
     '#onList{grid-area:ls;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;align-self:start;max-height:100%}',
-    '#onList>.onP{gap:12px}.onP .f{font-size:22px;flex:none;width:28px;text-align:center;line-height:1}.onP .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}',
+    '#onList>.onP{gap:12px}#onList>.onP+.onP::before{left:56px}.onP .f{font-size:22px;flex:none;width:28px;text-align:center;line-height:1}.onP .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}',
     '.onP .y{flex:none;font:600 12px var(--f);color:var(--gold);background:rgba(245,196,81,.16);border-radius:999px;padding:3px 9px}',
     '#onList>.onP.bot{color:var(--muted)}#onList>.onP.bot .n{font-weight:400}',
     '.onF{grid-area:ft;display:flex;flex-direction:column;align-items:center;gap:10px}.onF [hidden]{display:none!important}',
     '.onF .pri,.onF .sec{width:100%}#onInvite{display:flex;align-items:center;justify-content:center;gap:8px}#onInvite i{font-style:normal;font-size:18px}',
-    '@media (orientation:portrait){.onB{grid-template-rows:auto auto auto auto;align-content:center}#onList{max-height:52vh}}',
+    '@media (orientation:portrait){.onB{align-content:start}}',   /* the header at the top, the seats in the middle, START NOW / Invite at the bottom near the thumb */
     '#onChip{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));display:none;pointer-events:none;font:600 13px var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}',
-    '#onChip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}#onChip.on{display:inline-flex}#onChip.bad{color:var(--muted)}#onChip.bad::before{background:var(--red)}',
-    '@media (orientation:landscape) and (max-height:540px){.onB{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h ls" "st ls" "ft ls";gap:10px 20px}',
+    '#onChip.on{display:inline-flex}#onChip.bad{color:var(--red)}',   /* one sign: the 🌐; the bad state (the host silent) only tints it red */
+    '@media (orientation:landscape) and (max-height:540px){.onB{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h h" "st ls" "ft ls";gap:10px 20px}',
     '.onB>.sheetH h2{font-size:24px}#onSt{justify-self:start}.onF{justify-content:flex-end}#onList>.onP{min-height:44px;padding-top:4px;padding-bottom:4px}.onF .pri{min-height:48px}.onF .sec{min-height:44px}}',
     '@media (orientation:landscape) and (max-height:380px){.onF{gap:8px}.onB{gap:8px 20px}}'
   ].join('\n');

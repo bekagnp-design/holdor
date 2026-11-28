@@ -287,7 +287,8 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
       const f = () => { const d = G.total() - G.S.minted, dt = performance.now() - t0; n++; if (d) { off++; if (Math.abs(d) > Math.abs(worst)) worst = d; }
         if (dt < 150) early = Math.max(early, me.carry - c0); if (dt < 1500) requestAnimationFrame(f); else res({ n, off, worst, early, v: c.v, dist: Math.round(bd) }); };
       requestAnimationFrame(f); }));
-    ok(!gc.none && gc.n > 20 && gc.off === 0 && gc.early >= gc.v, 'Bob steps on a coin: his carry grows at once, and on his page coins + carries + banks = minted in every frame', gc);
+    /* at least 10 frames: headless rAF drops to about 13 fps when two suites share the CPU (20 frames in 1.5 s seen) */
+    ok(!gc.none && gc.n >= 10 && gc.off === 0 && gc.early >= gc.v, 'Bob steps on a coin: his carry grows at once, and on his page coins + carries + banks = minted in every frame', gc);
 
     /* -- a robbery between two real players: Bob (light) touches Cat (heavy) -- */
     const P0 = await A.pg.evaluate(() => {
@@ -449,8 +450,16 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
       q.carry += 120; S.minted += 120; q.ai.t = 1e9; q.ai.dx = q.ai.dy = 0; q.x = far.x; q.y = far.y; q.vx = q.vy = 0; G.step(90);
       window.__still = setInterval(() => { for (const p of G.S.ps) if (p.bot) { p.ai.t = 1e9; p.ai.dx = p.ai.dy = 0; } }, 50); });   // the bots stand still so both pages can be compared
     await sleep(1500);
-    const th = await D.pg.evaluate(() => ({ strikes: G.dayGod.strikes.filter(s => s.hit).length, total: G.total(), minted: G.S.minted, carries: G.S.ps.map(p => p.carry) }));
-    const te = await E.pg.evaluate(() => ({ carries: G.S.ps.map(p => p.carry), orphan: G.S.coins.filter(c => c.id == null).length, t: G.S.t }));
+    /* a bot that stands in a vault still banks (or one picks a coin) between the two reads: read again until the client has the
+       host's latest state (up to 3 s), so a change in flight is not taken for a mismatch */
+    let th, te;
+    for (let i = 0; i < 15; i++) {
+      th = await D.pg.evaluate(() => ({ strikes: G.dayGod.strikes.filter(s => s.hit).length, total: G.total(), minted: G.S.minted, carries: G.S.ps.map(p => p.carry) }));
+      await sleep(150);
+      te = await E.pg.evaluate(() => ({ carries: G.S.ps.map(p => p.carry), orphan: G.S.coins.filter(c => c.id == null).length, t: G.S.t }));
+      if (JSON.stringify(th.carries) === JSON.stringify(te.carries)) break;
+      await sleep(50);
+    }
     ok(th.strikes >= 1 && th.total === th.minted && JSON.stringify(th.carries) === JSON.stringify(te.carries) && !te.orphan, 'Thor\'s day online: the host\'s lightning strikes, gold conserved; the client shows the host\'s carries and coins only', { th, te });
     /* -- a bot robs a real player: the player's toast names it "(bot)" -- */
     const spot = await D.pg.evaluate(() => { const S = G.S, e = S.ps.find(p => p.name === 'Eve'); if (!S.vaults.some(v => G.dist(v, e) < v.r + 100)) return null;
