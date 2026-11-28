@@ -326,7 +326,7 @@ async function playRound(pg) {
     const T = await setup(b, { w, h, god: 'thor' }); const { pg } = T; const tag = w + 'x' + h + ': ';
     await pg.waitForFunction(() => !document.getElementById('lgBadge').hidden && !!document.getElementById('hgPod'), null, { timeout: 4000 }).catch(() => {});
     const L = await badge(pg), play = await pg.locator('#play').boundingBox(), wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    const TL = await pg.evaluate(() => { const r = id => { const e = document.getElementById(id); if (!e || !e.offsetParent) return null; const q = e.getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right) }; };
+    const TL = await pg.evaluate(() => { const r = id => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right) }; };
       return { links: r('titleLinks'), btn: r('lgBtn'), chat: r('hgChatBtn') }; });
     ok(L && L.text === '#5' && L.noLine && TL.btn && L.t >= TL.btn.t - 8 && L.r <= TL.btn.r + 12 && L.l >= 0 && L.r <= w && wide <= 0, tag + 'no title line; the badge sits on the ⚔ icon, inside the screen', { L, TL });
     { const F = await fitOwn(pg, 'title', ['titleExtra', 'titleLinks'], ['lgBtn'], ['helpB']);

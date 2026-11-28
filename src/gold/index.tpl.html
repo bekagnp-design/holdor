@@ -32,7 +32,8 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 .god.sel{background:linear-gradient(180deg,rgba(245,196,81,.20),rgba(245,196,81,.06)),var(--card);box-shadow:inset 0 0 0 2px var(--gold),0 8px 28px rgba(245,196,81,.18)}
 .gdesc{font:400 15px/1.3 var(--f);color:var(--muted);text-align:center;min-height:18px}
 /* the home screen (the owner's pick): the chosen god big in the middle, a compact picker under it, an iOS tab bar at the bottom */
-#title{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+#title,.scr{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+#hud.on~#titleLinks{display:none!important}#titleLinks{z-index:28!important}
 #stage{position:relative;display:grid;grid-template-columns:44px auto 44px;align-items:center;justify-items:center;gap:6px}
 #stCv{width:min(46vw,190px);height:min(46vw,190px);touch-action:pan-y;filter:drop-shadow(0 14px 40px rgba(245,196,81,.22))}
 #stName{grid-column:1/4;font:800 30px/1 var(--f);letter-spacing:-.02em;margin-top:2px}
@@ -85,7 +86,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 #help{gap:12px}#helpX{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));min-width:44px;min-height:44px;padding:0;border-radius:50%;z-index:2;background:transparent;box-shadow:none}
 #hCv{margin-top:auto;width:min(100%,420px);aspect-ratio:5/3;border-radius:var(--r3);background:#111216;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),var(--sh);touch-action:manipulation}
 #hCap{font:700 26px/1.15 var(--f);letter-spacing:-.02em;color:var(--ink);text-align:center;min-height:30px}
-#helpOk{margin-bottom:auto}#hDots{display:flex;gap:8px;height:8px}#hDots i{width:8px;height:8px;border-radius:50%;background:var(--dim)}#hDots i.on{background:var(--ink)}
+#helpOk{margin-bottom:auto}#hDots{display:flex;gap:4px;height:28px;align-items:center}#hDots i{width:8px;height:8px;border-radius:50%;background:var(--dim);box-sizing:content-box;padding:10px 6px;background-clip:content-box;cursor:pointer}#hDots i.on{background:var(--ink)}
 @media (max-height:430px) and (min-aspect-ratio:4/3){#help.on{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:20px;row-gap:8px;align-items:center;justify-items:center}#help>*{margin:0!important}#hCv{grid-column:1;grid-row:1/5;width:100%;max-height:calc(100vh - 28px);aspect-ratio:5/3}#hCap{grid-column:2;grid-row:2}#hDots{grid-column:2;grid-row:3;align-self:start}#helpOk{grid-column:2;grid-row:4;align-self:start;width:100%}#helpX{grid-column:auto;grid-row:auto}}
 .tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.tile{min-width:84px;padding:10px 10px 8px;border-radius:var(--r2);background:var(--card);text-align:center;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.06)}.tile b{display:block;font:700 22px/1.1 var(--f);letter-spacing:-.01em;color:var(--ink)}.tile span{font-size:12px;color:var(--muted)}
 .win{font-size:15px;color:var(--muted)}.nb{color:var(--gold);font-weight:700}
@@ -95,7 +96,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   #title>*,#end>*{margin:0!important;width:100%}
   #title>h1{grid-column:1;grid-row:1}#stage{grid-column:1;grid-row:2/6}
   #titleExtra{grid-column:2;grid-row:1}#gods{grid-column:2;grid-row:2}#gdesc{grid-column:2;grid-row:3}#play{grid-column:2;grid-row:4}#best{grid-column:2;grid-row:5}
-  #title{padding-bottom:calc(70px + env(safe-area-inset-bottom))}#stCv{width:min(30vh,150px);height:min(30vh,150px)}#stName{font-size:24px}#titleLinks .ib{min-height:48px}
+  #title,.scr{padding-bottom:calc(70px + env(safe-area-inset-bottom))}#stCv{width:min(30vh,150px);height:min(30vh,150px)}#stName{font-size:24px}#titleLinks .ib{min-height:48px}
   #end>.small{grid-column:1;grid-row:1}#eRank{grid-column:1;grid-row:2}#eGold{grid-column:1;grid-row:3}#eLines{grid-column:1;grid-row:4/8}
   #endExtra{grid-column:2;grid-row:1/3}#again{grid-column:2;grid-row:3}#endLinks{grid-column:2;grid-row:4}
   .pri,.sec{width:100%}
@@ -491,6 +492,12 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   drawGods(); bestLine();
   (BUS.profile = BUS.profile || []).push(() => drawGods());   // the country decides the free legends
   window.addEventListener('load', () => $('titleLinks').appendChild($('helpB')));   // after the modules' links: Rules comes last
+  /* the tab bar stays on every menu (the owner, 2026-11-29): it lives on <body>, hides only while a round runs (#hud.on),
+     and a tab first closes whatever menu is open, so the tab's own screen opens on top of the home screen */
+  { const tb = $('titleLinks'); document.body.appendChild(tb);
+    tb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgChatBtn') return;
+      for (const sc of document.querySelectorAll('.scr.on')) if (sc.id !== 'title') sc.classList.remove('on');
+      if (!S || S.over) { $('title').classList.add('on'); } }, true); }
   /* ---------- How to play: four looping pictures, one short line each ---------- */
   const HELP = (() => {
     const cv = $('hCv'), c = cv.getContext('2d'), W = 300, H = 180, K = 2, T = 4, CAP = ['Grab gold', 'Hold it: up to ×3', 'Bank it in a vault', 'Lighter robs heavier', 'In a vault you are safe'];
@@ -542,8 +549,16 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     const open = () => { idx = 0; $('title').classList.remove('on'); $('help').classList.add('on'); paint(); if (!raf) raf = requestAnimationFrame(frame); };
     const close = () => { $('help').classList.remove('on'); $('title').classList.add('on'); cancelAnimationFrame(raf); raf = 0; };
     const next = () => { if (idx >= CAP.length - 1) close(); else { idx++; paint(); } };
-    $('helpB').addEventListener('click', open); $('helpOk').addEventListener('click', next); $('helpX').addEventListener('click', close); cv.addEventListener('click', next);
-    return { open, close, next, get idx() { return idx; }, slides: CAP.length };
+    const prev = () => { if (idx > 0) { idx--; paint(); } };
+    $('helpB').addEventListener('click', open); $('helpOk').addEventListener('click', next); $('helpX').addEventListener('click', close);
+    /* swipe left = next, swipe right = back (the owner, 2026-11-29); a tap on the picture = next; a dot jumps to its slide */
+    { let sx = null, sy = 0; const hp = $('help');
+      hp.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; sx = e.clientX; sy = e.clientY; });
+      hp.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) { if (idx < CAP.length - 1) next(); } else prev(); }
+        else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.target === cv) next(); }); }
+    $('hDots').addEventListener('click', e => { const d = e.target.closest('i'); if (!d) return; idx = [...$('hDots').children].indexOf(d); paint(); });
+    return { open, close, next, prev, get idx() { return idx; }, slides: CAP.length };
   })();
   /* a module may hold PLAY back (the profile asks for a name and a country first): window.G.beforePlay() === false */
   const go = () => { if (window.G && typeof window.G.beforePlay === 'function' && window.G.beforePlay() === false) return; start(god); };
