@@ -67,22 +67,28 @@ for (const m of ['speed', 'cd', 'dash', 'thorR', 'thorShare', 'lokiT', 'chainT',
 
 /* ---------- styles ---------- */
 const st = document.createElement('style');
+/* iOS dark (GOLD.md "Design"): a small gold capsule "Lv N" and a hairline progress bar on the cards; on the end screen an iOS progress
+   bar (gold on --fill), a caption, and two option cards (the gift's name, then its number in gold); system font, no boxed borders */
 st.textContent = '.god{position:relative}' +
-  '.trn-lv{position:absolute;left:8px;top:6px;font:700 11px/1 Georgia,serif;color:#e8b84a;pointer-events:none;letter-spacing:.02em}' +
-  '.trn-cb{position:absolute;left:8px;top:20px;width:32px;height:3px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;pointer-events:none}' +
-  '.trn-cb>span{display:block;height:100%;background:#e8b84a}.trn-lv[hidden],.trn-cb[hidden]{display:none}' +
-  '.trn-end{width:min(100%,440px);display:flex;flex-direction:column;align-items:stretch;gap:6px}' +
-  '.trn-head{display:flex;align-items:center;gap:10px;font:700 15px/1.2 Georgia,serif;color:#f3e7c4;white-space:nowrap}' +
-  '.trn-head .x{color:#e8b84a;font-weight:900}' +
-  '.trn-bar{flex:1 1 auto;min-width:60px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}' +
-  '.trn-bar>span{display:block;height:100%;background:linear-gradient(90deg,#b8862b,#f0c75e);transition:width .8s ease-out}' +
-  '.trn-up{font:700 14px/1.3 Georgia,serif;color:#e8b84a;text-align:center;white-space:nowrap}' +
-  '.trn-pick{display:flex;flex-direction:column;gap:6px}' +
+  '.trn-lv{position:absolute;left:8px;top:7px;padding:3px 7px;border-radius:999px;background:rgba(245,196,81,.16);color:var(--gold);font:700 10px/1 var(--f);letter-spacing:.01em;pointer-events:none;font-variant-numeric:tabular-nums}' +
+  '.trn-cb{position:absolute;left:8px;top:26px;width:32px;height:3px;border-radius:999px;background:var(--fill);overflow:hidden;pointer-events:none}' +
+  '.trn-cb>span{display:block;height:100%;border-radius:999px;background:var(--gold)}.trn-lv[hidden],.trn-cb[hidden]{display:none}' +
+  '.trn-end{width:min(100%,440px);display:flex;flex-direction:column;align-items:stretch;gap:8px}' +
+  '.trn-head{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--f);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}' +
+  '.trn-head .x{color:var(--gold);font-weight:700}' +
+  '.trn-bar{flex:1 1 auto;min-width:60px;height:6px;border-radius:999px;background:var(--fill);overflow:hidden}' +
+  '.trn-bar>span{display:block;height:100%;border-radius:999px;background:var(--gold);transition:width .8s cubic-bezier(.2,.8,.2,1)}' +
+  '.trn-up{font:600 13px/1.3 var(--f);color:var(--muted);text-align:center;white-space:nowrap}.trn-up.done{color:var(--green)}' +
+  '.trn-pick{display:flex;flex-direction:column;gap:8px}' +
   '.trn-row{display:flex;gap:8px;flex:1 1 auto}' +
-  '.trn-row .sec{width:auto;flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 8px;line-height:1.2}' +
-  '.trn-row .sec b{font-size:15px;white-space:nowrap}.trn-row .sec small{font:700 13px/1.2 Georgia,serif;color:#e8b84a;white-space:nowrap}' +
-  '@media (max-height:430px){.trn-end{width:min(100%,600px);gap:4px}.trn-head{font-size:14px}' +
-  '.trn-pick{flex-direction:row;align-items:center;gap:8px}.trn-pick .trn-up{flex:0 0 auto;text-align:left;font-size:13px}.trn-row .sec{min-height:48px;padding:4px 8px}.trn-row .sec b{font-size:14px}}';
+  '.trn-row .sec{width:auto;flex:1 1 0;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 10px;line-height:1.2;' +
+  'background:var(--card);border-radius:var(--r2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08);transition:transform .15s,background .15s}' +
+  '.trn-row .sec:active{transform:scale(.97);background:var(--card2)}.trn-row .sec:disabled{opacity:.5}' +
+  '.trn-row .sec b{font:600 16px/1.2 var(--f);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}.trn-row .sec small{font:600 13px/1.2 var(--f);color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}' +
+  '@media (max-height:430px){.trn-end{width:min(100%,600px);gap:6px}.trn-head{font-size:14px}' +
+  '.trn-pick{flex-direction:row;align-items:center;gap:8px}.trn-pick .trn-up{flex:0 0 auto;text-align:left;font-size:12px}.trn-row .sec{min-height:48px;padding:4px 8px}.trn-row .sec b{font-size:14px}}' +
+  /* a short landscape window: the cards are one row high (sign | name), so the capsule sits top right and the bar runs along the card's foot */
+  '@media (max-height:430px) and (min-aspect-ratio:4/3){#gods .god .trn-lv{top:5px;right:6px;padding:2px 6px}#gods .god .trn-cb{top:auto;bottom:4px;left:12px;right:12px;width:auto;height:2px}}';
 document.head.appendChild(st);
 
 /* ---------- the title cards ---------- */
@@ -115,14 +121,14 @@ function box() {
 }
 function renderEnd() {
   if (!last) return;
-  const el = box(), g = last.god, GD = G.GODS[g] || { n: g, c: '#e8b84a' }, s = get(g);
+  const el = box(), g = last.god, GD = G.GODS[g] || { n: g }, s = get(g);
   const w = Math.round(frac(s) * 100), w0 = last.fresh ? (s.lvl === last.fromLvl ? Math.round(frac({ xp: last.fromXp, prev: s.prev, next: s.next }) * 100) : 0) : w;
   let h = '<div class="trn-head"><span>' + GD.n + ' Lv ' + s.lvl + '</span><span class="trn-bar"><span style="width:' + w0 + '%"></span></span><span class="x">+' + last.gain + ' XP</span></div>';
   const off = s.offer;
   if (off.length) {
     h += '<div class="trn-pick"><div class="trn-up">🎁 Pick one</div><div class="trn-row">' +
-      off.map(id => '<button class="sec" data-perk="' + id + '" style="border-color:' + GD.c + '"><b>' + PERKS[id].n + '</b><small>' + line(id) + '</small></button>').join('') + '</div></div>';
-  } else if (last.took) h += '<div class="trn-up">✓ ' + PERKS[last.took].n + '</div>';
+      off.map(id => '<button class="sec" data-perk="' + id + '"><b>' + PERKS[id].n + '</b><small>' + line(id) + '</small></button>').join('') + '</div></div>';
+  } else if (last.took) h += '<div class="trn-up done">✓ ' + PERKS[last.took].n + '</div>';
   el.innerHTML = h;
   for (const b of el.querySelectorAll('button[data-perk]')) b.addEventListener('click', () => {
     if (b.disabled) return; for (const o of el.querySelectorAll('button[data-perk]')) o.disabled = true;

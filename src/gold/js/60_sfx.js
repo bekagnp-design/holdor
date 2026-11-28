@@ -128,6 +128,7 @@
   }
   const links = document.getElementById('titleLinks');
   if (links) {
+    const st = document.createElement('style'); st.textContent = '#hgSound i{transition:opacity .2s}#hgSound:not(.on) i{opacity:.5}'; document.head.appendChild(st);   // off: the icon dims (the core's .ib / .ib.on do the rest)
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ib'; btn.id = 'hgSound'; btn.innerHTML = '<i></i><span>Sound</span>'; label();
     const help = document.getElementById('helpB'); if (help && help.parentNode === links) links.insertBefore(btn, help); else links.appendChild(btn);   // Rules stays the last icon
     btn.addEventListener('click', () => { setMuted(!muted); if (!muted) { ensure(); play('ui'); } });

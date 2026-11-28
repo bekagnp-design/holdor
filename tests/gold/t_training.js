@@ -12,7 +12,9 @@ const near = (a, b, e) => Math.abs(a - b) < (e || 1e-6);
 const window_gain = head => (/\+(\d+) XP$/.exec(head || '') || [])[1];   // the "+X XP" at the end of the XP line
 
 /* page helpers (run inside the page) */
-const HOOK = () => { if (!window.__hooked) { window.__hooked = 1; G.on('end', (S, r) => { window.__res = r; }); } };
+/* the day god (40_daygod.js) changes bankT / cd / rob / speed for every hero on some UTC days (Saturday: bank ×0.5); this suite checks training
+   alone, so every page (and every reload) pins the day to 'none' */
+const HOOK = () => { if (G.setDayGod) G.setDayGod('none'); if (!window.__hooked) { window.__hooked = 1; G.on('end', (S, r) => { window.__res = r; }); } };
 const BANK_COINS = () => {   // pick up every coin on the map (coin → carry, gold conserved) and bank it in a vault
   const S = G.S, me = S.me, v = S.vaults[0]; for (const c of S.coins) me.carry += c.v; S.coins.length = 0; const carried = me.carry;
   for (let i = 0; i < 150 && me.carry > 0; i++) { for (const o of S.ps) if (o !== me && Math.hypot(o.x - v.x, o.y - v.y) < 500) { o.x = v.x + (v.x < 2000 ? 1500 : -1500); o.y = v.y; } me.x = v.x; me.y = v.y; me.vx = me.vy = 0; G.step(1); }

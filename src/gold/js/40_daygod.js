@@ -26,7 +26,7 @@
   ];   /* UI (the owner: "too much text"): the title chip = icon + the god's day (2 words); the HUD chip = icon + the effect (≤ 2 words,
           Thor: the seconds to the next strike); desc ≤ 4 words, shown only in the chip's pop with the next god */
   DAYS.forEach((d, i) => { d.dow = i; });
-  const NONE = { key: 'none', name: '', rule: '', ic: '', day: '', col: '#8d9bb0', hud: '', desc: '', dow: -1 };
+  const NONE = { key: 'none', name: '', rule: '', ic: '', day: '', col: 'rgba(235,235,245,.6)', hud: '', desc: '', dow: -1 };
   const BY = {}; for (const d of DAYS) BY[d.key] = d; BY.none = NONE;
   const LIGHT = 340, ROB = 0.5, CD = 0.7, BANK = 0.5, SPEED = 1.12, COIN = 1.5;
   const STRIKE_T = 30, STRIKE_MIN = 10, STRIKE_SHARE = 0.25, BOLT_LIFE = 0.6, DARK = '4,7,18';
@@ -124,7 +124,7 @@
       const a = fade(Math.hypot(x - me.x, y - me.y)); if (a <= 0) continue; const sx = x * k + ox, sy = y * k + oy, r = v.r * k;
       if (sx < -r || sx > W + r || sy < -r || sy > H + r) continue;
       ctx.strokeStyle = 'rgba(232,184,74,' + (nx ? 0.25 : 0.42) * a + ')'; ctx.lineWidth = 2; ctx.setLineDash(nx ? [4, 10] : [10, 8]); ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-      if (!nx) { ctx.fillStyle = 'rgba(243,231,196,' + 0.4 * a + ')'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px Georgia'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); } }
+      if (!nx) { ctx.fillStyle = 'rgba(255,255,255,' + 0.4 * a + ')'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); } }
     for (const c of S.coins) { const a = fade(Math.hypot(c.x - me.x, c.y - me.y)); if (a <= 0) continue; const sx = c.x * k + ox, sy = c.y * k + oy; if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
       const r = (c.v >= 8 ? 8 : c.v >= 4 ? 6.5 : 5) * k + 1, tw = a * (0.8 + 0.2 * Math.sin(S.t * 3 + c.x * 0.013 + c.y * 0.007));
       const cg = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3); cg.addColorStop(0, 'rgba(255,214,110,' + 0.6 * tw + ')'); cg.addColorStop(0.35, 'rgba(255,200,90,' + 0.22 * tw + ')'); cg.addColorStop(1, 'rgba(255,200,90,0)');
@@ -153,16 +153,22 @@
   }
 
   /* ---------- UI: a title chip (a tap: the effect + the next god), a HUD chip; nothing on the end screen ---------- */
+  /* iOS dark (GOLD.md "Design"): glass pills in the system font, the god's colour only as a soft tint behind his icon, no boxed borders, nothing blinks */
   const css = document.createElement('style');
-  css.textContent = '.dg-ban{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border:1.5px solid var(--dg);border-radius:999px;background:rgba(255,255,255,.04);'
-    + 'color:var(--ink);font:700 15px/1 Georgia,serif;white-space:nowrap;cursor:pointer;flex:0 0 auto;width:auto!important;max-width:100%;justify-self:center}'
-    + '.dg-ban i,#dgChip i{font-style:normal;font-size:17px;line-height:1}#dgChip i{font-size:13px}'
-    + '#dgPop{position:fixed;left:16px;top:0;z-index:30;pointer-events:none;font:700 15px/1.25 Georgia,serif;color:var(--ink);text-shadow:0 2px 6px #000;text-align:center;width:max-content;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:2px;'
-    + 'background:rgba(7,12,22,.94);border:1px solid var(--dg);padding:7px 14px;border-radius:10px;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}#dgPop.on{opacity:1;visibility:visible}'
-    + '#dgPop small{font:700 12px/1.2 Georgia,serif;color:#b9c3d3}'
-    + '#dgChip{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:none;align-items:center;gap:5px;padding:3px 9px 3px 7px;border-radius:999px;'
-    + 'border:1px solid var(--dg);background:rgba(7,12,22,.66);color:var(--ink);font:700 11px/1.1 Georgia,serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}'
-    + '#dgChip.on{display:flex}#dgChip.hot{box-shadow:0 0 12px var(--dg)}#dgChip.hot i{animation:dgp .5s infinite alternate}@keyframes dgp{to{opacity:.25}}';
+  css.textContent = '.dg-ban{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px 0 6px;border:0;border-radius:999px;'
+    + 'background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);'
+    + 'color:var(--ink);font:600 15px/1 var(--f);letter-spacing:-.01em;white-space:nowrap;cursor:pointer;flex:0 0 auto;width:auto!important;max-width:100%;justify-self:center;transition:transform .15s}'
+    + '.dg-ban:active{transform:scale(.97)}'
+    + '.dg-ban i{font-style:normal;font-size:16px;line-height:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 22%,transparent)}'
+    + '.dg-ban span::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:translateY(-3px) rotate(45deg)}'
+    + '#dgPop{position:fixed;left:16px;top:0;z-index:30;pointer-events:none;font:600 15px/1.3 var(--f);letter-spacing:-.01em;color:var(--ink);text-align:center;width:max-content;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:2px;'
+    + 'background:rgba(44,44,46,.97);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--sh),inset 0 0 0 .5px rgba(255,255,255,.14);padding:10px 16px;border-radius:var(--r2);'
+    + 'opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .2s,visibility .2s,transform .2s}#dgPop.on{opacity:1;visibility:visible;transform:none}'
+    + '#dgPop small{font:500 13px/1.25 var(--f);color:var(--muted)}'
+    + '#dgChip{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:none;align-items:center;gap:5px;min-height:26px;padding:0 10px 0 4px;border-radius:999px;'
+    + 'background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:var(--ink);font:600 12px/1 var(--f);white-space:nowrap;pointer-events:none;transition:box-shadow .2s,color .2s}'
+    + '#dgChip i{font-style:normal;font-size:11px;line-height:1;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 24%,transparent)}'
+    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--dg),0 0 14px color-mix(in srgb,var(--dg) 45%,transparent)}';
   document.head.appendChild(css);
 
   /* a tap's pop, just under the chip (above it if there is no room), inside the 16 px gutters: the effect, then the next god
