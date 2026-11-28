@@ -396,7 +396,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     for (const p of S.ps) p.mult = p.carry > 0 ? Math.min(MULT_MAX, (p.mult || 1) + MULT_RATE * dt) : 1;
     if (!C) for (const p of S.ps) {
       const v = S.vaults.find(v => dist(v, p) < v.r);
-      if (v && p.carry > 0) { p.bankT += dt; if (p.bankT >= mod('bankT', p, BANK_T)) { const amt = p.carry, m = p.mult || 1, gain = Math.round(amt * m); p.bank += amt; p.score = (p.score || 0) + gain; emit('bank', p, amt, gain); fx({ kind: 'text', x: p.x, y: p.y - 40, s: '+' + gain + (m >= 1.05 ? ' ×' + m.toFixed(1) : ''), c: '#f5c451', life: 1.4 });
+      if (v && p.carry > 0) { p.bankT += dt; if (p.bankT >= mod('bankT', p, BANK_T)) { const amt = p.carry, m = p.mult || 1, gain = Math.floor(amt * m); p.bank += amt; p.score = (p.score || 0) + gain; emit('bank', p, amt, gain); fx({ kind: 'text', x: p.x, y: p.y - 40, s: '+' + gain + (m >= 1.05 ? ' ×' + m.toFixed(1) : ''), c: '#f5c451', life: 1.4 });
         if (p === me) { toast('🏦 +' + gain + (m >= 1.05 ? '  ×' + m.toFixed(1) : '')); haptic('medium'); } p.carry = 0; p.bankT = 0; p.mult = 1; } }
       else p.bankT = 0;
     }

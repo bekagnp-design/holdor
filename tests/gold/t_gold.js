@@ -81,7 +81,7 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'OK   ' : 'FAIL ') + m
       me.carry += 40; S.minted += 40; me.x = v.x + 900 > G.WORLD - 60 ? v.x - 900 : v.x + 900; me.imm = 0; G.step(30); me.mult = 2.5; const mBefore = me.mult;
       const th = S.ps[1]; th.x = me.x + 5; th.y = me.y; S.minted -= th.carry; th.carry = 0; S.pairT = {}; G.step(2); const mRob = me.mult, robbed = me.lost > 0;
       return { m10: +m10.toFixed(2), mMax: +mMax.toFixed(2), c0, m0: +m0.toFixed(2), sc, bk, multAfter, ok1, mBefore: +mBefore.toFixed(2), mRob: +mRob.toFixed(2), robbed, conserved: G.total() === S.minted }; });
-    ok(Math.abs(gm.m10 - 2) < 0.05 && gm.mMax === 3 && gm.sc === Math.round(gm.c0 * gm.m0) && gm.bk >= gm.c0 && gm.multAfter === 1 && gm.ok1, 'greed: x0.1 a second up to x3; banking adds carry x mult to the score, gold unchanged', gm);
+    ok(Math.abs(gm.m10 - 2) < 0.05 && gm.mMax === 3 && gm.sc === Math.floor(gm.c0 * gm.m0) && gm.bk >= gm.c0 && gm.multAfter === 1 && gm.ok1, 'greed: x0.1 a second up to x3; banking adds carry x mult to the score, gold unchanged', gm);
     ok(gm.mBefore > 1.4 && (!gm.robbed || gm.mRob <= 1.01) && gm.conserved, 'greed: a robbery resets the multiplier to x1; gold conserved', gm);
     await pg.evaluate(() => G.finish());
     ok(e.on && /#\d+ of 8/.test(e.rank), 'the end screen shows the rank', e);
