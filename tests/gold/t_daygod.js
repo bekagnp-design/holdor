@@ -1,7 +1,7 @@
 // tests/gold/t_daygod.js — the day god (src/gold/js/40_daygod.js): today's god follows the UTC weekday; each of the 7 rules, forced with
 // G.setDayGod, does what it says, measured through G.step (robbery share, cooldown, lightning at 30 s on the richest, coin worth, banking
 // time, speed, the Moon night overlay read back from the canvas); 'none' is neutral; gold is conserved on every day; the title chip (icon + rule,
-// a tap pops the effect + the next god right at the chip), the HUD chip (icon + the effect, ≤ 2 words) show, stay short and overlap nothing at 390×844, 844×390 and 640×360;
+// a tap unfolds the chip in place: the effect + the next god), the HUD chip (icon + the effect, ≤ 2 words) show, stay short and overlap nothing at 390×844, 844×390 and 640×360;
 // the chip adds no title scroll; the end screen carries no day line; no page errors. Screenshots: .shots/gold_day_*.png
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const EXE = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
@@ -200,13 +200,13 @@ function helpers() {
     // a real tap pops the effect and the next god in one short line
     await p.evaluate(() => G.setDayGod('mani')); await p.locator('#dgBanner').tap(); await p.waitForTimeout(350);
     const pop = await p.evaluate(() => { const e = G.$('dgPop'), r = e && e.getBoundingClientRect(), box = q => { const o = q && q.getBoundingClientRect(); return o && { x: o.x, y: o.y, width: o.width, height: o.height }; };
-      return e && { a: e.firstChild.textContent, b: e.lastChild.textContent, op: +getComputedStyle(e).opacity, x: r.x, w: r.width, y: r.y, h: r.height, ban: box(G.$('dgBanner')),
+      return e && { a: e.firstChild.textContent, ic: e.dataset.ic, b: e.lastChild.textContent, op: +getComputedStyle(e).opacity, x: r.x, w: r.width, y: r.y, h: r.height, ban: box(G.$('dgBanner')),
         cover: [['h1', box(document.querySelector('#title h1') || document.querySelector('h1'))], ['god', box(document.querySelector('#gods .god.sel'))], ['gdesc', box(G.$('gdesc'))], ['play', box(G.$('play'))]] }; });
     const pr = pop && { x: pop.x, y: pop.y, width: pop.w, height: pop.h }, hit = pop ? pop.cover.filter(([, o]) => o && o.width && R(o, pr)).map(o => o[0]) : ['?'];
     const nextTo = pop && (((Math.abs(pop.y - (pop.ban.y + pop.ban.height)) <= 8 || Math.abs(pop.y + pop.h - pop.ban.y) <= 8) && pop.x + pop.w > pop.ban.x && pop.x < pop.ban.x + pop.ban.width)
       || ((Math.abs(pop.x - (pop.ban.x + pop.ban.width)) <= 10 || Math.abs(pop.x + pop.w - pop.ban.x) <= 10) && pop.y + pop.h > pop.ban.y && pop.y < pop.ban.y + pop.ban.height)
       || (Math.abs(pop.x + pop.w / 2 - (pop.ban.x + pop.ban.width / 2)) <= 2 && Math.abs(pop.y + pop.h / 2 - (pop.ban.y + pop.ban.height / 2)) <= 2));   // under / above, beside, or on the chip
-    ok(pop && pop.a === '🌙 Darkness' && /^Next: Tyr · \d+ (h|m)$/.test(pop.b) && pop.op > 0.5, tag + ': a tap on the chip pops "🌙 Darkness" / "Next: Tyr · 7 h"', pop && [pop.a, pop.b, pop.op]);
+    ok(pop && pop.a === 'Darkness' && pop.ic === '🌙' && /^Next: Tyr · \d+ (h|m)$/.test(pop.b) && pop.op > 0.5, tag + ': a tap unfolds the chip: 🌙 "Darkness" / "Next: Tyr · 7 h"', pop && [pop.ic, pop.a, pop.b, pop.op]);
     ok(pop && nextTo && pop.x >= 16 - 0.5 && pop.x + pop.w <= w - 16 + 0.5 && pop.y >= 0 && pop.y + pop.h <= h && !hit.length, tag + ': the pop sits right at the chip, inside the 16 px gutters, over neither the title, the picked god, its line nor PLAY', pop && { pop: [Math.round(pop.x), Math.round(pop.y), Math.round(pop.w), Math.round(pop.h)], ban: pop.ban, hit });
     await p.screenshot({ path: path.join(SHOTS, 'gold_day_pop_' + w + '.png') });
     await p.evaluate(() => G.setDayGod('thor')); await p.screenshot({ path: path.join(SHOTS, 'gold_day_title_' + w + '.png') });
