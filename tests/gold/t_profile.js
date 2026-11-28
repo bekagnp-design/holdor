@@ -109,9 +109,10 @@ async function fits(pg, w, h, label) {
     await pg.screenshot({ path: path.join(SHOTS, 'gold_profile_390.png') });
     await fits(pg, 390, 844, 'portrait');
     const st0 = await shortTexts(pg);
-    ok(await msg(pg) === '' && st0.all.join('|') === 'YOU|✕|Suggested|All|SAVE' && !st0.long.length, 'the screen says YOU (✕ to go back), no rule hint, no country chip before a pick; SAVE the only big button; every text ≤ 40 characters', st0);
-    const bk = await pg.evaluate(() => { const b = document.getElementById('hgBack').getBoundingClientRect(), h = document.querySelector('#hgProf h2').getBoundingClientRect(); return { w: b.width, h: b.height, row: Math.abs((b.top + b.bottom) / 2 - (h.top + h.bottom) / 2) < 8, big: document.querySelectorAll('#hgProf .pri').length }; });
-    ok(bk.w >= 52 && bk.h >= 52 && bk.row && bk.big === 1, 'Back is a ✕ icon (≥ 52 px) next to the title; one primary button', bk);
+    ok(await msg(pg) === '' && st0.all.join('|') === 'Profile||Suggested|All|SAVE' && !st0.long.length, 'the sheet says Profile (a round ✕ with no text), no rule hint, no country row before a pick; SAVE the only big button; every text ≤ 40 characters', st0);
+    const bk = await pg.evaluate(() => { const e = document.getElementById('hgBack'), b = e.getBoundingClientRect(), h = document.querySelector('#hgProf h2').getBoundingClientRect(), f = getComputedStyle(document.getElementById('hgName')).fontFamily + getComputedStyle(document.querySelector('#hgProf h2')).fontFamily;
+      return { w: b.width, h: b.height, x: e.classList.contains('xbtn') && !!e.closest('.sheetH'), right: b.right > h.right, row: Math.abs((b.top + b.bottom) / 2 - (h.top + h.bottom) / 2) < 8, big: document.querySelectorAll('#hgProf .pri').length, serif: /georgia|serif/i.test(f.replace(/sans-serif/gi, '')), list: !!document.getElementById('hgName').closest('.list') }; });
+    ok(bk.x && bk.w >= 44 && bk.h >= 44 && bk.row && bk.right && bk.big === 1 && !bk.serif && bk.list, 'iOS sheet: .sheetH title with the round ✕ (.xbtn ≥ 44 px) on its right; the name field in an inset .list; no serif; one primary button', bk);
     // validation
     await pg.locator('#hgName').fill('ab'); await pg.locator('#hgSave').tap(); await pg.waitForTimeout(100);
     ok(await msg(pg) === '3–16 letters, digits, _ -', 'a 2-letter name: the rule shows as the error "3–16 letters, digits, _ -"', await msg(pg));
@@ -129,9 +130,9 @@ async function fits(pg, w, h, label) {
     ok(sr2.join() === 'CI', 'the search knows other names too ("ivory" finds Côte d’Ivoire)', sr2);
     await pg.locator('#hgSearch').fill('geor'); await pg.waitForTimeout(80);
     await pg.locator('#hgList .hgC:not(.hgSug)[data-cc="GE"]').tap(); await pg.waitForTimeout(80);
-    const selT = await pg.locator('#hgSel').textContent();
+    const selT = await pg.evaluate(() => document.querySelector('#hgSel .f').textContent + ' ' + document.querySelector('#hgSel .n').textContent);
     const fo = await pg.evaluate(() => ({ list: !!document.getElementById('hgList').offsetParent, search: !!document.getElementById('hgSearch').offsetParent, chip: !!document.getElementById('hgSel').offsetParent, h: document.getElementById('hgSel').getBoundingClientRect().height }));
-    ok(selT === '\u{1F1EC}\u{1F1EA} Georgia 🔍' && await msg(pg) !== 'Pick a country' && fo.chip && !fo.list && !fo.search && fo.h >= 44, 'a tap on Georgia selects it: the list folds to one chip "🇬🇪 Georgia 🔍" (≥ 44 px), no repeated country', { selT, fo });
+    ok(selT === '\u{1F1EC}\u{1F1EA} Georgia' && await msg(pg) !== 'Pick a country' && fo.chip && !fo.list && !fo.search && fo.h >= 44, 'a tap on Georgia selects it: the list folds to one Country row "🇬🇪 Georgia" (≥ 44 px), no repeated country', { selT, fo });
     await pg.locator('#hgSel').tap(); await pg.waitForTimeout(80);
     const un = await pg.evaluate(() => ({ list: !!document.getElementById('hgList').offsetParent, chip: !!document.getElementById('hgSel').offsetParent, sel: [...document.querySelectorAll('#hgList .hgC.sel')].map(b => b.dataset.cc), q: document.getElementById('hgSearch').value }));
     ok(un.list && !un.chip && un.sel.indexOf('GE') >= 0 && un.q === '', 'a tap on the chip opens the search and the list again (Georgia marked, the chip hidden)', un);
@@ -164,8 +165,8 @@ async function fits(pg, w, h, label) {
     await pg.reload(); await pg.waitForFunction(() => window.G && G.profileUI); await pg.waitForTimeout(300);
     await pg.locator('#hgMe').tap(); await pg.waitForTimeout(200);
     const ed = await pg.evaluate(() => ({ val: document.getElementById('hgName').value, sel: [...document.querySelectorAll('#hgList .hgC.sel')].map(b => b.dataset.cc) }));
-    const edc = await pg.locator('#hgSel').textContent();
-    ok(await vis(pg, '#hgProf') && ed.val === 'Jaja Nino' && ed.sel.indexOf('GE') >= 0 && edc === '\u{1F1EC}\u{1F1EA} Georgia 🔍', 'the flag + name button opens the screen with the saved name and the country chip', { ed, edc });
+    const edc = await pg.evaluate(() => document.querySelector('#hgSel .f').textContent + ' ' + document.querySelector('#hgSel .n').textContent);
+    ok(await vis(pg, '#hgProf') && ed.val === 'Jaja Nino' && ed.sel.indexOf('GE') >= 0 && edc === '\u{1F1EC}\u{1F1EA} Georgia', 'the flag + name button opens the screen with the saved name and the Country row', { ed, edc });
     await fits(pg, 390, 844, 'portrait, folded');
     await pg.screenshot({ path: path.join(SHOTS, 'gold_profile_folded_390.png') });
     await pg.locator('#hgBack').tap(); await pg.waitForTimeout(80);
@@ -244,7 +245,7 @@ async function fits(pg, w, h, label) {
     await pg.screenshot({ path: path.join(SHOTS, 'gold_profile_' + w + '.png') });
     await fits(pg, w, h, 'landscape');
     const st = await shortTexts(pg);
-    ok(!st.long.length && st.all.join('|') === 'YOU|✕|SAVE', w + 'x' + h + ': the profile screen is short texts only (YOU, ✕, SAVE)', st);
+    ok(!st.long.length && st.all.join('|') === 'Profile||SAVE', w + 'x' + h + ': the profile screen is short texts only (Profile, ✕, SAVE)', st);
     await pg.locator('#hgName').fill('Local Hero'); await pg.locator('#hgSearch').fill('ital'); await pg.locator('#hgList .hgC[data-cc="IT"]').tap(); await pg.locator('#hgSave').tap(); await pg.waitForTimeout(300);
     const s = await pg.evaluate(() => ({ p: Object.assign({}, G.profile), ls: JSON.parse(localStorage.getItem('hg_profile') || 'null'), round: !!G.S }));
     ok(s.p.name === 'Local Hero' && s.p.country === 'IT' && s.ls && s.ls.country === 'IT' && s.round, w + 'x' + h + ' offline: SAVE keeps the profile locally and the round starts', s);

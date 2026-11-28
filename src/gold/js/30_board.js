@@ -1,13 +1,17 @@
 /* Heavy Gold — boards (30_board.js): the round submit, the weekly / all-time boards, the title podium (src/gold/GOLD.md, UI rules).
    - On `end`, online and with a profile: hg_round_submit(token, r), r = {god, banked, rank, heroes, robs, lost, minted, day}.
-     #endExtra gets one short line (#hgWeek in #hgEnd): "🏆 #3 · 240 🪙" (this week's rank and total, the server's answer), "Connecting…"
+     #endExtra gets one short line (#hgWeek in #hgEnd): "🏆 #3 · 240" (this week's rank and total, the server's answer), "Connecting…"
      while it waits, "Offline · not counted" without a login, "Not counted · server" when the login worked but the call failed (e.g. a
      missing hg_* function), "Not counted · no name" without a profile, "Not counted · too soon" etc. for a refusal. Nothing else.
-   - #titleExtra: the podium, one compact row #1 #2 #3 (🥇 or 👑 on #1 only; flag + name, the gold under it), headed "LAST WEEK" from hg_board(token, 'last');
-     "THIS WEEK" from 'week' when last week has no rounds; nothing when neither has rounds or the game is offline.
+   - #titleExtra: the podium, one row of three glass cards #1 #2 #3 (flag + name, then 🥇/🥈/🥉 and the gold; 👑 replaces #1's medal;
+     #1 tinted gold), headed "Last week" from hg_board(token, 'last'); "This week" from 'week' when last week has no rounds; nothing when
+     neither has rounds or the game is offline. The end line is a glass .chip.
    - Icon buttons: 🏆 "Boards" in #titleLinks (#hgTitleBoard) and in #endLinks (#hgEndBoard).
-   - The board screen (#hgBoard): BOARDS 🪙 + the player count, tabs Week / Last week / All × Players / Countries, rows rank · flag · name ·
-     gold (my row marked; my own row pinned under the list when I am outside the top 20), CLOSE.
+   - The board screen (#hgBoard, GOLD.md "Design"): .sheetH "Boards" + the player count (a line person glyph, no emoji) + the round ✕
+     (.xbtn #hgClose; a module's header link such as the ladder's sits before it as a round glyph like the ✕), two .seg controls (in the
+     header row on a landscape phone) Week / Last week / All × Players / Countries,
+     rows in a .list: rank · flag · name · gold right-aligned (my row tinted; my own row pinned under the list when I am outside the top 20),
+     an empty / offline state as one muted line with a line symbol.
    - Only server data is shown (never a Telegram id: only name, country, total, rounds, players, gold, crown are read).
    - Crowns (g2): a row with crown: true (the champion, last week's #1) gets 👑 right before the flag / name, on the board and the podium.
    - G.emit('submitted', answer, r) once hg_round_submit has answered (answer = the server's JSON, or null), for the ladder.
@@ -25,48 +29,72 @@
   const hasProfile = () => !!(G.profile && G.profile.name && G.profile.country);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const ib = (id, icon, word) => { const b = el('button', 'ib'); b.id = id; b.type = 'button'; b.append(el('i', null, icon), el('span', null, word)); return b; };
-  const MEDAL = ['', '🥇', '', ''];   // #1 only: bigger and gold already, left to right
+  const MEDAL = ['', '🥇', '🥈', '🥉'];   // the podium cards, left to right (a crown replaces #1's medal)
 
   /* ---- styles ---- */
+  /* GOLD.md "Design": an iOS dark sheet from the core's tokens and classes (.sheetH + .xbtn, .seg, .list, .chip); no boxes, no serif */
   const css = document.createElement('style');
   css.textContent = [
-    '.hgScr{background:var(--bg,#070c16);z-index:20}',
-    '.hgB{flex:1 1 auto;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;gap:8px}',
-    '.hgBtop{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}',
-    '.hgBtop h2{margin:0;font:900 20px/1.2 Georgia,serif;letter-spacing:.08em;color:var(--gold,#e8b84a)}.hgU{font-size:18px;line-height:1}',
-    '.hgTot{font:700 13px/1.3 Georgia,serif;color:var(--muted,#8d9bb0);margin-right:auto}',
-    '.hgTabs{display:flex;gap:8px;flex-wrap:wrap}.hgTabs[hidden]{display:none}',
-    '.hgSeg{display:flex;flex:1 1 220px;border:2px solid rgba(255,255,255,.18);border-radius:12px;overflow:hidden}#hgKind{flex:1 1 160px}',
-    '.hgSeg button{flex:1 1 0;min-height:44px;min-width:44px;border:0;background:transparent;color:var(--ink,#f3e7c4);font:700 14px Georgia,serif;cursor:pointer;padding:0 6px;white-space:nowrap}',
-    '.hgSeg button+button{border-left:2px solid rgba(255,255,255,.12)}.hgSeg button.on{background:rgba(232,184,74,.22);color:var(--gold,#e8b84a)}',
-    '.hgBody.nt{flex:0 0 auto;min-height:0}',
-    '.hgBody{flex:1 1 auto;min-height:64px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;border-radius:12px;background:rgba(255,255,255,.03)}',
-    '.hgRow{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 10px;font:15px/1.25 Georgia,serif;border-bottom:1px solid rgba(255,255,255,.06)}',
-    '.hgRow.c{grid-template-columns:30px 26px minmax(0,1fr) auto auto}',
-    '.hgRow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hgRow .v{text-align:right;font-weight:700;color:var(--gold,#e8b84a);font-variant-numeric:tabular-nums}',
-    '.hgRow .k{color:var(--muted,#8d9bb0);font-size:13px}.hgRow .fl{font-size:18px;line-height:1}.hgRow .pp{font-size:12px;color:var(--muted,#8d9bb0);white-space:nowrap}',
-    '.hgRow.me{background:rgba(232,184,74,.18);color:var(--gold,#e8b84a);font-weight:700}.hgRow.me .k{color:var(--gold,#e8b84a)}',
-    '.hgPin{border:2px solid var(--gold,#e8b84a);border-radius:12px;overflow:hidden;flex:none}.hgPin[hidden]{display:none}.hgPin .hgRow{border:0}',
-    '.hgNote{padding:18px 12px;text-align:center;font:15px/1.4 Georgia,serif;color:#cfd6e2;display:flex;flex-direction:column;align-items:center;gap:10px}',
-    '.hgNote .sec{width:auto;padding:0 22px}',
-    '.hgB>.pri{align-self:center;flex:none}',
-    /* the podium: one compact row; the medal, the crown, the flag and the name on one line, the gold under it */
-    '.hgPod{width:100%;display:flex;flex-direction:column;align-items:center;gap:1px}.hgPod[hidden]{display:none}',
-    '.hgPodH{font:700 10px/1.2 Georgia,serif;letter-spacing:.16em;color:var(--muted,#8d9bb0);text-align:center}',
-    '.hgPodRow{display:flex;justify-content:center;align-items:flex-end;gap:12px;width:100%}',
-    '.hgPl{flex:0 1 auto;min-width:0;max-width:30%;display:flex;flex-direction:column;align-items:center;text-align:center}',
-    '.hgPl .nm{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;white-space:nowrap;font:800 15px/1.25 Georgia,serif;color:#e4e9f1}',
-    '.hgPl .ln{display:flex;align-items:center;gap:4px;max-width:100%;min-width:0}.hgPl .rk{flex:none;font-size:15px;line-height:1}',
-    '.hgPl .nm .n{overflow:hidden;text-overflow:ellipsis;min-width:0}.hgPl .nm .f{flex:none}.hgPl .nm{min-width:0}',
-    '.hgPl .g{font:700 12px/1.2 Georgia,serif;color:var(--gold,#e8b84a);font-variant-numeric:tabular-nums}',
-    '.hgPl.p1 .nm{font-size:19px;color:#e8b84a}.hgPl.p1 .g{font-size:13px}.hgPl.p1{max-width:40%;flex-shrink:.6}.hgPl.p1.crown .rk{display:none}',
-    '.hgPl.me .nm .n{text-decoration:underline;text-underline-offset:3px}',
-    '.hgCr{flex:none;font-style:normal}.hgRow .n .hgCr{margin-right:.25em}.hgPl .nm .hgCr{font-size:.8em}',
-    '@media (max-height:430px){.hgPl .nm{font-size:13px}.hgPl.p1 .nm{font-size:16px}.hgPl .g,.hgPl.p1 .g{font-size:11px}.hgPodRow{gap:8px}}',
-    /* the end screen: one line */
+    '.hgScr{z-index:20}',
+    '.hgB{flex:1 1 auto;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;gap:12px}',
+    /* the header (a grid): "Boards" + the player count on one baseline, (the ladder module's ⚔ link), the round ✕ last;
+       the two .seg controls under it in portrait, between the count and the icons in a landscape phone */
+    '#hgBoard .hgBtop{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"h t l x" "s s s s";align-items:center;gap:10px 10px}',
+    '#hgBoard .hgBtop h2{grid-area:h;align-self:baseline;line-height:44px}',   /* a 44 px line box: the title sits centred with the round buttons, the count on its baseline */
+    '.hgTot{grid-area:t;align-self:baseline;min-width:0;display:flex;align-items:baseline;gap:4px;font:500 15px var(--f);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.hgTot:empty{display:none}',
+    '.hgPp{flex:none;width:13px;height:13px;align-self:center;opacity:.9}',
+    '.hgBtop .xbtn{grid-area:x}',
+    /* a link another module puts in the header (the ladder) draws like the ✕: a round glyph button (its 52 px hit box kept; the label
+       stays in the DOM for screen readers and its tests, visually hidden) */
+    '#hgBoard .hgBtop>.ib{grid-area:l;margin:-4px;background:transparent;box-shadow:none;min-width:52px;min-height:52px;padding:0;display:grid;place-items:center;position:relative}',
+    '#hgBoard .hgBtop>.ib i{width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font:normal 15px/1 var(--f);color:var(--gold)}',
+    '#hgBoard .hgBtop>.ib span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#hgBoard .hgBtop>.ib:active i{background:var(--fill2)}',
+    '.hgTabs{grid-area:s;min-width:0;display:flex;gap:8px;flex-wrap:wrap}.hgTabs[hidden]{display:none}',
+    '.hgTabs .seg{flex:1 1 220px;min-width:0}.hgTabs #hgKind{flex:1 1 160px}',
+    /* native-weight segmented controls: a 36 px track and a 32 px thumb drawn inside 44 px tap targets */
+    '.hgTabs .seg{position:relative;isolation:isolate;background:transparent;padding:0 2px}',
+    '.hgTabs .seg::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;border-radius:9px;background:var(--fill);z-index:-1}',
+    '.hgTabs .seg>button{position:relative;isolation:isolate;min-height:44px;min-width:44px;padding:0 6px;background:transparent!important;box-shadow:none!important;font-size:13px;overflow:hidden;text-overflow:ellipsis}',
+    '.hgTabs .seg>button::after{content:"";position:absolute;left:0;right:0;top:6px;bottom:6px;border-radius:7px;background:transparent;z-index:-1;transition:background .2s}',
+    '.hgTabs .seg>button.on::after{background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.25)}',
+    /* the rows: an inset grouped list; rank, flag, name, gold right-aligned and tabular; my row tinted gold */
+    '#hgBody{flex:0 1 auto;min-height:64px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}',
+    '#hgBody.nt{flex:0 0 auto;min-height:0}',
+    '.hgB .hgRow{display:grid;grid-template-columns:28px 24px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;padding:6px 16px;font:400 16px/1.25 var(--f);color:var(--ink)}',
+    '.hgB .hgRow.c{grid-template-columns:28px 24px minmax(0,1fr) 52px minmax(76px,auto)}',
+    '.hgRow .k{font:600 15px var(--f);color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    '.hgRow[data-rank="1"] .k,.hgRow[data-rank="2"] .k,.hgRow[data-rank="3"] .k{color:var(--gold)}',
+    '.hgRow .fl{font-size:20px;line-height:1;text-align:center}',
+    '.hgRow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.hgRow .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    '.hgRow .pp{display:flex;align-items:center;justify-content:flex-end;gap:3px;font:500 13px var(--f);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}',
+    '.hgB .hgRow.me .n,.hgB .hgRow.me .v{color:var(--gold);font-weight:600}',
+    '#hgPin{flex:none}#hgPin[hidden]{display:none}.hgB #hgPin .hgRow{grid-template-columns:minmax(28px,auto) 24px minmax(0,1fr) auto}#hgPin .k{font-size:13px}',
+    /* an empty / offline / error state: one muted line with a symbol (and Retry when it helps) */
+    '.hgNote{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;font:400 15px var(--f);color:var(--muted);text-align:center}',
+    '.hgB .hgNote{min-height:56px}.hgNote>div{display:flex;align-items:center;gap:8px}.hgNote svg{flex:none;width:20px;height:20px;opacity:.8}',
+    '.hgNote .sec{width:auto;min-height:44px;padding:0 20px;font-size:15px}',
+    /* the podium on the title: three cards in a row; medal + gold under the flag and the name; #1 tinted gold */
+    '.hgPod{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:6px}.hgPod[hidden]{display:none}',
+    '.hgPodH{font:600 13px/1.2 var(--f);color:var(--muted);text-align:center}',
+    '.hgPodRow{display:flex;justify-content:center;align-items:stretch;gap:8px;width:100%}',
+    '.hgPl{flex:1 1 0;min-width:0;max-width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 6px;border-radius:var(--r1);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);text-align:center}',
+    '.hgPl .ln{display:flex;align-items:center;justify-content:center;max-width:100%;min-width:0}',
+    '.hgPl .nm{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0;white-space:nowrap;font:600 14px/1.25 var(--f);color:var(--ink)}',
+    '.hgPl .nm .n{overflow:hidden;text-overflow:ellipsis;min-width:0}.hgPl .nm .f{flex:none;font-size:1em}',
+    '.hgPl .ln2{display:flex;align-items:center;justify-content:center;gap:4px}.hgPl .rk{flex:none;font-size:13px;line-height:1}',
+    '.hgPl .g{font:600 13px/1.2 var(--f);color:var(--muted);font-variant-numeric:tabular-nums}',
+    '.hgPl.p1{background:linear-gradient(180deg,rgba(245,196,81,.22),rgba(245,196,81,.08)),var(--glass);box-shadow:inset 0 0 0 .5px rgba(245,196,81,.45)}',
+    '.hgPl.p1 .nm{font-size:15px;font-weight:700;color:var(--gold)}.hgPl.p1 .g{color:var(--ink)}',
+    /* my own card: gold name text only (the gold tint and outline belong to #1) */
+    '.hgPl.me:not(.p1) .nm{color:var(--gold)}',
+    '.hgCr{flex:none;font-style:normal}.hgRow .n .hgCr{margin-right:.3em}.hgPl .nm .hgCr{font-size:.85em}.hgPl.crown .rk{display:none}',
+    '@media (max-height:430px){.hgPl{padding:5px 6px}.hgPl .nm{font-size:13px}.hgPl.p1 .nm{font-size:14px}.hgPl .g{font-size:12px}.hgPodRow{gap:6px}.hgPod{gap:4px}}',
+    /* the end screen: one glass chip */
     '.hgEnd{display:flex;justify-content:center;width:100%;min-width:0}',
-    '.hgWeek{text-align:center;font:700 15px/1.3 Georgia,serif;color:var(--ink,#f3e7c4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.hgWeek.soft{font-weight:400;color:#cfd6e2}',
-    '@media (orientation:landscape) and (max-height:540px){.hgBtop h2{font-size:18px}.hgB{gap:6px}.hgRow{padding:5px 10px}.hgTabs{flex-wrap:nowrap}.hgSeg,#hgKind{flex:1 1 0}}'
+    '.hgWeek{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.hgWeek:empty{display:none}.hgWeek.soft{color:var(--muted);font-weight:500}',
+    '@media (orientation:landscape) and (max-height:540px){.hgBtop h2{font-size:24px}.hgB{gap:8px;width:min(100%,680px)}.hgB .hgRow{min-height:44px;padding:4px 16px}' +
+      '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -106,7 +134,7 @@
     if (tEx && tEx.firstChild !== pod) tEx.insertBefore(pod, tEx.firstChild);
     pod.textContent = '';
     pod.dataset.scope = scope;
-    pod.appendChild(el('div', 'hgPodH', scope === 'last' ? 'LAST WEEK' : 'THIS WEEK'));
+    pod.appendChild(el('div', 'hgPodH', scope === 'last' ? 'Last week' : 'This week'));
     const row = el('div', 'hgPodRow');
     for (const p of rows) {
       const b = el('div', 'hgPl p' + p.rank + (p.mine ? ' me' : '') + (p.crown ? ' crown' : '')); b.dataset.rank = p.rank;
@@ -114,8 +142,8 @@
       if (p.crown) nm.appendChild(crown());
       if (p.flag) nm.appendChild(el('span', 'f', p.flag));
       nm.appendChild(el('span', 'n', p.name));
-      const ln = el('div', 'ln'); if (MEDAL[p.rank]) ln.appendChild(el('span', 'rk', MEDAL[p.rank])); ln.appendChild(nm); b.appendChild(ln);
-      b.appendChild(el('div', 'g', fmt(p.total)));
+      const ln = el('div', 'ln'); ln.appendChild(nm); b.appendChild(ln);
+      const ln2 = el('div', 'ln2'); if (MEDAL[p.rank]) ln2.appendChild(el('span', 'rk', MEDAL[p.rank])); ln2.appendChild(el('span', 'g', fmt(p.total))); b.appendChild(ln2);
       row.appendChild(b);
     }
     pod.appendChild(row); pod.hidden = false;
@@ -124,7 +152,7 @@
 
   /* ---- the end screen: one line ---- */
   const endBox = el('div', 'hgEnd'); endBox.id = 'hgEnd';
-  const weekEl = el('div', 'hgWeek'); weekEl.id = 'hgWeek';
+  const weekEl = el('div', 'chip hgWeek'); weekEl.id = 'hgWeek';
   endBox.appendChild(weekEl);
   const eEx = G.$('endExtra'); if (eEx) eEx.appendChild(endBox);
   const OFF = 'Offline · not counted', SRV = 'Not counted · server';
@@ -147,7 +175,7 @@
     const x = await G.net.rpc('hg_round_submit', { token: null, r });
     try { G.emit('submitted', x, r); } catch (e) {}   // the server has answered (x: its answer, or null): the ladder's end line asks now
     if (my !== endSeq) return;
-    if (x && x.ok && x.week) { const w = x.week; line('🏆 #' + fmt(w.rank) + ' · ' + fmt(w.total) + ' 🪙'); delete cache.week; delete cache.all; }
+    if (x && x.ok && x.week) { const w = x.week; line('🏆 #' + fmt(w.rank) + ' · ' + fmt(w.total)); delete cache.week; delete cache.all; }
     else if (x && x.error) line(ERR[x.error] || 'Not counted', true);
     else line(online() ? SRV : OFF, true);   // logged in but no answer (a missing hg_* function, a 5xx, a timeout): not "offline"
     if (scr.classList.contains('on')) { render(); fetchScope(true); }
@@ -156,23 +184,39 @@
   /* ---- the board screen ---- */
   const scr = el('div', 'scr hgScr'); scr.id = 'hgBoard';
   const box = el('div', 'hgB');
-  const top = el('div', 'hgBtop'); const h2 = el('h2', null, 'BOARDS'); const unit = el('span', 'hgU', '🪙'); unit.title = 'Gold'; const tot = el('div', 'hgTot'); tot.id = 'hgTot'; top.append(h2, unit, tot);
+  const top = el('div', 'sheetH hgBtop'); const h2 = el('h2', null, 'Boards'); const tot = el('div', 'hgTot'); tot.id = 'hgTot';
+  const closeB = el('button', 'xbtn'); closeB.id = 'hgClose'; closeB.type = 'button'; closeB.setAttribute('aria-label', 'Close');
+  top.append(h2, tot, closeB);   // the .seg controls join the header grid below (their own row in portrait)
   const tabs = el('div', 'hgTabs'); tabs.id = 'hgTabs';
-  const seg = (id, items) => { const s = el('div', 'hgSeg'); s.id = id; for (const [k, t] of items) { const b = el('button', null, t); b.type = 'button'; b.dataset.k = k; s.appendChild(b); } return s; };
+  const seg = (id, items) => { const s = el('div', 'seg'); s.id = id; s.setAttribute('role', 'tablist'); for (const [k, t] of items) { const b = el('button', null, t); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); s.appendChild(b); } return s; };
   const segScope = seg('hgScope', [['week', 'Week'], ['last', 'Last week'], ['all', 'All']]), segKind = seg('hgKind', [['players', 'Players'], ['countries', 'Countries']]);
-  tabs.append(segScope, segKind);
-  const body = el('div', 'hgBody'); body.id = 'hgBody';
-  const pin = el('div', 'hgPin'); pin.id = 'hgPin'; pin.hidden = true;
-  const closeB = el('button', 'pri', 'CLOSE'); closeB.id = 'hgClose'; closeB.type = 'button';
-  box.append(top, tabs, body, pin, closeB); scr.appendChild(box); document.body.appendChild(scr);
+  tabs.append(segScope, segKind); top.insertBefore(tabs, closeB);
+  const body = el('div', 'list hgBody'); body.id = 'hgBody';
+  const pin = el('div', 'list hgPin'); pin.id = 'hgPin'; pin.hidden = true;
+  box.append(top, body, pin); scr.appendChild(box); document.body.appendChild(scr);
   let scope = 'week', kind = 'players', state = {};   // state[scope] = 'loading' | 'error'
   segScope.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scope = b.dataset.k; render(); fetchScope(); });
   segKind.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; render(); });
   closeB.addEventListener('click', () => close());
 
   const cell = (cls, text) => el('span', cls, text);
+  /* a line person glyph in currentColor (the 👤 emoji draws blue, off the palette) before a player count */
+  const person = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'hgPp'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0Z" fill="currentColor"/>'; return s; };
+  const count = (e, n, label) => { e.textContent = ''; e.append(person(), fmt(n)); e.setAttribute('aria-label', fmt(n) + ' ' + label); return e; };
+  /* SF-like line symbols (inline SVG: no text, so a note's textContent stays the words) */
+  const SYM = {
+    empty: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4M12 13v4m-4 3h8"/>',
+    off: '<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.5-2.6M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 4.1-2.6M22 9.5A15 15 0 0 0 11 5.1"/><circle cx="12" cy="20" r=".6"/>',
+    tg: '<path d="M21 4 3 11l6 2 2 6 3-4 5 4 2-15ZM9 13l9-6"/>',
+    err: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5m0 3.2v.3"/>',
+    wait: '<path d="M12 3a9 9 0 1 0 9 9"/>'
+  };
+  const symOf = t => /^No rounds/.test(t) ? 'empty' : /Telegram/.test(t) ? 'tg' : /^Offline/.test(t) ? 'off' : /error/i.test(t) ? 'err' : 'wait';
   function note(text, retry) {
-    const n = el('div', 'hgNote'); n.appendChild(el('div', null, text));
+    const n = el('div', 'hgNote'), line = el('div');
+    line.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SYM[symOf(text)] + '</svg>';
+    line.append(text); n.appendChild(line);
     if (retry) { const b = el('button', 'sec', '↻ Retry'); b.type = 'button'; b.id = 'hgRetry'; b.addEventListener('click', () => { delete state[scope]; open(true); }); n.appendChild(b); }
     body.appendChild(n);
   }
@@ -184,8 +228,8 @@
   }
   function render() { paint(); body.classList.toggle('nt', !body.querySelector('.hgRow')); }
   function paint() {
-    for (const b of segScope.children) b.classList.toggle('on', b.dataset.k === scope);
-    for (const b of segKind.children) b.classList.toggle('on', b.dataset.k === kind);
+    for (const b of segScope.children) { b.classList.toggle('on', b.dataset.k === scope); b.setAttribute('aria-selected', String(b.dataset.k === scope)); }
+    for (const b of segKind.children) { b.classList.toggle('on', b.dataset.k === kind); b.setAttribute('aria-selected', String(b.dataset.k === kind)); }
     body.textContent = ''; pin.hidden = true; pin.textContent = ''; tot.textContent = '';
     if (!online()) {
       tabs.hidden = true;
@@ -198,7 +242,7 @@
     const c = cache[scope];
     if (!c) { if (state[scope] === 'error') note('Server error', true); else note('Loading…'); return; }
     const d = c.d, t = d.totals || {};
-    tot.textContent = '👤 ' + fmt(t.players);
+    count(tot, t.players, 'players');
     if (kind === 'players') {
       const ps = players(d);
       if (!ps.length) note('No rounds yet');
@@ -213,8 +257,8 @@
       if (!cs.length) { note('No rounds yet'); return; }
       const mine = hasProfile() ? G.profile.country : '';
       cs.forEach((c, i) => {
-        const r = el('div', 'hgRow c' + (c.country && c.country === mine ? ' me' : '')); r.dataset.cc = c.country;
-        r.append(cell('k', String(i + 1)), cell('fl', flag(c.country)), cell('n', cname(c.country)), cell('pp', '👤 ' + fmt(c.players)), cell('v', fmt(c.gold)));
+        const r = el('div', 'hgRow c' + (c.country && c.country === mine ? ' me' : '')); r.dataset.cc = c.country; r.dataset.rank = i + 1;
+        r.append(cell('k', String(i + 1)), cell('fl', flag(c.country)), cell('n', cname(c.country)), count(cell('pp'), c.players, 'players'), cell('v', fmt(c.gold)));
         body.appendChild(r);
       });
     }
