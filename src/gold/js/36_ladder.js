@@ -2,9 +2,9 @@
    Server: hg_ladder(token) → {week_start, week_end, iso_week, ladder:[{pos, country, real, bots, score, rounds, opp, opp_score, side, crown}],
            mine:{country, pos, opp, score, opp_score, side, ends_at} | null, last:[{week, a, b, a_score, b_score, winner}]}.
    - GOLD.md "UI rules" (the owner: "too much text"): icons and numbers, 1–3 word labels, no rule paragraphs.
-   - The ladder screen (#lgLadder, GOLD.md "Design": an iOS sheet): a ⚔ "Ladder" icon button (.ib #lgBtn) in #titleLinks, right after
+   - The ladder screen (#lgLadder, GOLD.md "Design": an iOS sheet): a ⚔️ "Ladder" icon button (.ib #lgBtn) in #titleLinks, right after
      the 💬 chat icon, with a badge (#lgBadge) "#5" and a dot for the duel (green he leads, red he trails, gold a tie), and a tinted
-     "⚔ Ladder" capsule in the board screen's header (#lgFromBoard). The header is a .sheetH: "Ladder", a "⏳ 3 d 4 h" chip and the
+     "⚔️ Ladder" capsule in the board screen's header (#lgFromBoard). The header is a .sheetH: "Ladder", a "⏳ 3 d 4 h" chip and the
      round ✕ (.xbtn #lgClose). Under it this week's duel as a hero card (#lgMine: your flag, score and place · VS and the margin ·
      the rival's; data-line = "🇬🇪 120 : 98 🇹🇷 +22"), or one line "🇬🇪 #1 · Rest" / "🇬🇪 · Play to join". The countries as inset
      grouped lists, one per pair (.list.lgDuel): #pos, flag, name (👑 for #1), "👤 2" (real players), the score right-aligned and
@@ -13,7 +13,7 @@
      into view. Last week (#lgLastWeek, a compact list under the list; the left column in landscape): "🇬🇪 95 : 70 🇧🇷 ▲" (winner
      first, ▲ the lower one moved up). A tap on a country opens it: "🤖 bot1 · bot2 · bot3 · 7 rounds" (bots: members that never add gold).
    - The end screen: one line in #endExtra (#lgEnd, after the board module's hg_round_submit has answered: its
-     G.emit('submitted', answer, r); then a fresh hg_ladder): "⚔ 🇬🇪 135 : 98 🇹🇷 +37" (the margin; "=" on a tie). The title shows
+     G.emit('submitted', answer, r); then a fresh hg_ladder): "⚔️ 🇬🇪 135 : 98 🇹🇷 +37" (the margin; "=" on a tie). The title shows
      no line, only the badge. Nothing when offline, when the player's country is not on the ladder, or when it rests (the badge then shows "#pos").
    - The crown: G.profile.crown = the player is the champion, read from the 'last' board (his own row, mine: true, carries crown: true;
      G.board.load shares the podium's request) on every login and again when hg_ladder names a new week; hg_profile_get's crown is
@@ -60,7 +60,7 @@
     '.lgMine .sd{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.lgMine .fl{font-size:34px;line-height:1.05}',
     '.lgMine .sc{font:800 30px/1.05 var(--f);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}.lgMine .sc.lead{color:var(--gold)}',
     '.lgMine .p{font:500 12px/1.2 var(--f);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
-    '.lgMine .mid{display:flex;flex-direction:column;align-items:center;gap:6px}.lgMine .vs{font:800 13px/1 var(--f);letter-spacing:.08em;color:var(--dim)}',
+    '.lgMine .mid{display:flex;flex-direction:column;align-items:center;gap:6px}.lgMine .vs{font:800 13px/1 var(--f);letter-spacing:.08em;color:var(--muted)}',
     '.lgMine .l,.lgLine .l{border-radius:999px;font-weight:700}.lgMine .l{padding:4px 10px;font-size:13px;background:var(--fill);color:var(--muted)}',
     '.lgMine .l.up,.lgLine .l.up{color:var(--green)}.lgMine .l.up{background:rgba(48,209,88,.16)}.lgMine .l.down,.lgLine .l.down{color:var(--red)}.lgMine .l.down{background:rgba(255,69,58,.16)}',
     '.lgMine .l.tie,.lgLine .l.tie{color:var(--gold)}.lgMine .l.tie{background:rgba(245,196,81,.16)}',
@@ -68,11 +68,13 @@
     /* the ladder: one inset list per pair */
     '.lgBody{grid-area:list;min-height:64px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}',
     '.lgDuel{flex:none}',
-    '.lgDuel>.lgRow{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto;grid-template-areas:"k fl nm sc" ". . ex ex";align-items:center;column-gap:10px;width:100%;min-height:52px;padding:7px 16px;border:0;background:transparent;color:var(--ink);font:400 16px/1.25 var(--f);text-align:left;cursor:pointer;touch-action:pan-y;transition:background .15s}',
-    '.lgDuel>.lgRow:active{background:var(--fill2)}',
+    '.lgDuel>.lgRow{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto;grid-template-areas:"k fl nm sc";align-content:center;align-items:center;column-gap:10px;width:100%;min-height:52px;padding:7px 16px;border:0;background:transparent;color:var(--ink);font:400 16px/1.25 var(--f);text-align:left;cursor:pointer;touch-action:pan-y;transition:background .15s}',
+    '.lgDuel>.lgRow.open{grid-template-areas:"k fl nm sc" ". . ex ex"}',
+    '.lgDuel>.lgRow.me{background:rgba(245,196,81,.1)}.lgDuel>.lgRow:active{background:var(--fill2)}',
     '.lgRow .k{grid-area:k;font:600 15px var(--f);color:var(--muted);font-variant-numeric:tabular-nums}.lgRow .fl{grid-area:fl;font-size:22px;line-height:1}',
     '.lgRow .nm{grid-area:nm;display:flex;flex-direction:column;min-width:0;gap:1px}.lgRow .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.lgRow .m{font:400 13px/1.25 var(--f);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgRow .m .rs{color:var(--dim)}',
+    '.lgRow .m{display:flex;align-items:center;gap:3px;font:400 13px/1.25 var(--f);color:var(--muted);overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums}.lgRow .m .rs{color:var(--dim)}',
+    '.lgRow .m svg{flex:none;width:12px;height:12px;fill:currentColor}',
     '.lgRow .sc{grid-area:sc;font:700 18px/1 var(--f);color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lgRow .sc.lead,.lgDuel.rest .lgRow .sc{color:var(--gold)}',
     '.lgRow .ex{grid-area:ex;display:none;font:400 13px/1.35 var(--f);color:var(--muted);padding-top:4px;white-space:normal}.lgRow.open .ex{display:block}',
     '.lgRow.me .k{color:var(--gold)}',
@@ -83,12 +85,14 @@
     /* last week: a compact list */
     '.lgLast{grid-area:last;min-height:0;max-height:30vh;overflow-y:auto;display:flex;flex-direction:column}.lgLast:empty{display:none}',
     '.lgLastH{font:600 13px/1.2 var(--f);color:var(--muted);padding:0 16px 6px}',
-    '.lgLastL{flex:none}.lgLastL>.lgLastR{min-height:36px;padding:6px 16px;justify-content:center;font:500 15px/1.3 var(--f);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}',
+    /* a row: flag · score | : | score · flag · ▲, on a fixed grid so the colons line up from row to row */
+    '.lgLastL{flex:none}.lgLastL>.lgLastR{display:grid;grid-template-columns:22px minmax(0,4.5em) 6px minmax(0,4.5em) 22px 12px;justify-content:center;column-gap:6px;min-height:36px;padding:6px 12px;font:500 15px/1.3 var(--f);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}',
+    '.lgLastR .f{font-size:18px;line-height:1;text-align:center}.lgLastR .a{text-align:right;font-weight:700}.lgLastR .c{text-align:center;color:var(--dim)}.lgLastR .b{color:var(--muted)}.lgLastR .up{color:var(--green);font-size:12px;text-align:right}',
     '.lgNote{margin:auto 0;padding:24px 12px;text-align:center;font:400 15px/1.4 var(--f);color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}.lgNote .sec{width:auto;min-width:140px;padding:0 20px}',
     /* the end line: one short line */
     '.lgLine{font:600 15px/1.3 var(--f);color:var(--ink);text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}',
     '.lgLine .s{font-weight:700;color:var(--gold)}',
-    /* the badge on the title's ⚔ icon: the place and a dot for the duel (green you lead, red you trail, gold a tie) */
+    /* the badge on the title's ⚔️ icon: the place and a dot for the duel (green you lead, red you trail, gold a tie) */
     '#lgBtn{position:relative}.lgBadge{position:absolute;top:-8px;right:-10px;min-width:22px;height:20px;padding:0 5px;border-radius:999px;background:var(--card2);color:var(--ink);font:700 12px/20px var(--f);letter-spacing:0;white-space:nowrap;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:3px;box-shadow:0 0 0 2px var(--bg),inset 0 0 0 .5px rgba(255,255,255,.14);font-variant-numeric:tabular-nums}',
     '.lgBadge.up::after,.lgBadge.down::after,.lgBadge.tie::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}',
     '.lgBadge.up::after{background:var(--green)}.lgBadge.down::after{background:var(--red)}.lgBadge[hidden]{display:none}',
@@ -151,7 +155,7 @@
     return { w: hi, tie: true };
   }
 
-  /* ---- the line: "⚔ 🇬🇪 120 : 98 🇹🇷 +22" (the margin: + the player's country leads, − it trails; "=" a tie, where the higher
+  /* ---- the line: "⚔️ 🇬🇪 120 : 98 🇹🇷 +22" (the margin: + the player's country leads, − it trails; "=" a tie, where the higher
      place holds); null when there is no duel ---- */
   function duel(D) {
     const m = D && D.mine; if (!m || !m.opp || m.side === 'rest' || m.opp_score == null) return null;
@@ -162,14 +166,14 @@
   }
   function parts(D, pre) {
     const d = duel(D); if (!d) return null; const m = d.m;
-    return (pre ? [['⚔ ', null]] : []).concat([[(flag(m.country) || m.country) + ' ', 'a'], [fmtS(m.score, d.n) + ' : ' + fmtS(m.opp_score, d.n), 's'],
+    return (pre ? [['⚔️ ', null]] : []).concat([[(flag(m.country) || m.country) + ' ', 'a'], [fmtS(m.score, d.n) + ' : ' + fmtS(m.opp_score, d.n), 's'],
       [' ' + (flag(m.opp) || m.opp) + ' ', 'a'], [d.mark, 'l ' + d.k]]);
   }
   const text = D => { const p = parts(D, true); return p ? p.map(q => q[0]).join('') : ''; };
   function chunks(box, ps) { for (const [t, c] of ps) { if (c) box.appendChild(el('span', 'q ' + c, t)); else box.appendChild(document.createTextNode(t)); } }
   function fill(box, ps) { box.textContent = ''; chunks(box, ps); }
 
-  /* ---- the badge on the title's ⚔ icon (no text line on the title) ---- */
+  /* ---- the badge on the title's ⚔️ icon (no text line on the title) ---- */
   const badge = el('b', 'lgBadge'); badge.id = 'lgBadge'; badge.hidden = true;
   const bHide = () => { badge.hidden = true; badge.textContent = ''; badge.className = 'lgBadge'; };
   let tSeq = 0;
@@ -263,7 +267,8 @@
   closeB.addEventListener('click', () => close());
   const open1 = new Set();   // the countries opened by a tap (they stay open across a refresh)
   body.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.lgRow'); if (!b) return; const c = b.dataset.cc;
-    if (open1.has(c)) open1.delete(c); else open1.add(c); detail(b); });
+    if (open1.has(c)) open1.delete(c); else open1.add(c); detail(b);
+    const over = b.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom; if (over > 0) body.scrollTop += Math.ceil(over) + 4; });   // an opened row stays in view
 
   let state = '';   // '' | 'loading' | 'error'
   const left = ms => { if (ms <= 0) return '⏳ now'; const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
@@ -278,7 +283,7 @@
   function row(r, n, ld, rest) {
     const b = el('button', 'lgRow' + (r.country === myCC() ? ' me mine' : '')); b.type = 'button';
     b.dataset.cc = r.country; b.dataset.pos = r.pos;
-    const m = el('span', 'm', '👤 ' + fmt(r.real)); if (rest) { m.append(' · ', el('span', 'rs', 'Rest')); }
+    const m = el('span', 'm'); m.append(person(), fmt(r.real)); if (rest) { m.append(' · ', el('span', 'rs', 'Rest')); }
     const nm = el('span', 'nm'); nm.append(el('span', 'n', (r.crown ? '👑 ' : '') + cname(r.country)), m);
     b._r = r; b.append(el('span', 'k', '#' + r.pos), el('span', 'fl', flag(r.country)), nm, el('span', 'sc' + (ld ? ' lead' : ''), fmtS(r.score, n)), el('span', 'ex'));
     detail(b); return b;
@@ -290,6 +295,12 @@
     if (!on) { ex.textContent = ''; return; }
     const nb = Math.min(r.bots, 5), bots = []; for (let i = 1; i <= nb; i++) bots.push('bot' + i);
     ex.textContent = (nb ? '🤖 ' + bots.join(' · ') + ' · ' : '') + pl(r.rounds, 'round', 'rounds');
+  }
+  /* the members' glyph: a monochrome person in --muted (no blue 👤 emoji in every row) */
+  function person() {
+    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 16 16'); sv.setAttribute('aria-hidden', 'true');
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', '8'); c.setAttribute('cy', '5'); c.setAttribute('r', '3');
+    const pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'); sv.append(c, pa); return sv;
   }
   /* the chip between a pair: "VS", or "=" on a tie (the upper one holds: its score is marked) */
   function vsLine(x) { const v = el('div', 'lgVs'); v.appendChild(el('span', 'x', x.tie ? '=' : 'VS')); return v; }
@@ -335,7 +346,9 @@
       lastEl.appendChild(el('div', 'lgLastH', 'Last week')); const ll = el('div', 'list lgLastL'); lastEl.appendChild(ll);
       for (const x of D.last) {
         const aw = x.winner !== x.b, ws = aw ? x.a_score : x.b_score, ls = aw ? x.b_score : x.a_score, f = c => flag(c) || c, n = dp(ws, ls);
-        ll.appendChild(el('div', 'lgLastR', f(aw ? x.a : x.b) + ' ' + fmtS(ws, n) + ' : ' + fmtS(ls, n) + ' ' + f(aw ? x.b : x.a) + (aw ? '' : ' ▲')));
+        const rw = el('div', 'lgLastR'); rw.setAttribute('aria-label', f(aw ? x.a : x.b) + ' ' + fmtS(ws, n) + ' : ' + fmtS(ls, n) + ' ' + f(aw ? x.b : x.a) + (aw ? '' : ' ▲'));
+        rw.append(el('span', 'f', f(aw ? x.a : x.b)), el('span', 'a', fmtS(ws, n)), el('span', 'c', ':'), el('span', 'b', fmtS(ls, n)), el('span', 'f', f(aw ? x.b : x.a)), el('span', 'up', aw ? '' : '▲'));
+        ll.appendChild(rw);
       }
     }
   }
@@ -351,7 +364,13 @@
   function toMine() {
     const b = body.querySelector('.lgRow.me'); if (!b) return;
     const card = b.closest('.lgDuel') || b;
-    try { body.scrollTop = Math.max(0, card.offsetTop - body.offsetTop - (body.clientHeight - card.offsetHeight) / 2); } catch (e) {}
+    /* the least scroll that shows the player's whole pair, landing on a card's top (no card sliced at the top edge): 0 when it is in
+       view already, else the highest card top from which it still fits, at most its own top */
+    try {
+      const o = body.offsetTop, need = card.offsetTop - o + card.offsetHeight - body.clientHeight;
+      let to = 0; if (need > 0) { to = card.offsetTop - o; for (const c of body.children) { const t = c.offsetTop - o; if (t >= need) { to = Math.min(to, t); break; } } }
+      body.scrollTop = Math.max(0, to);
+    } catch (e) {}
   }
   let tick = 0;
   async function refreshScreen(fresh) {
@@ -373,15 +392,15 @@
   function close() { scr.classList.remove('on'); clearInterval(tick); }
 
   /* ---- the buttons ---- */
-  const ib = id => { const b = el('button', 'ib'); b.id = id; b.type = 'button'; b.setAttribute('aria-label', 'Country ladder'); b.append(el('i', null, '⚔'), el('span', null, 'Ladder')); return b; };
+  const ib = id => { const b = el('button', 'ib'); b.id = id; b.type = 'button'; b.setAttribute('aria-label', 'Country ladder'); b.append(el('i', null, '⚔️'), el('span', null, 'Ladder')); return b; };
   const tBtn = ib('lgBtn'); tBtn.appendChild(badge);
   /* right after the chat icon (35_chat puts it first), so it stays in the first row whatever later modules append */
   const links = $('titleLinks');
   if (links) { const ch = $('hgChatBtn'); if (ch && ch.parentNode === links) links.insertBefore(tBtn, ch.nextSibling); else links.insertBefore(tBtn, links.firstChild); }
   tBtn.addEventListener('click', () => open());
-  /* the board's header (30_board: .hgBtop, or a .sheetH): a tinted "⚔ Ladder" capsule, before its ✕ when there is one */
+  /* the board's header (30_board: .hgBtop, or a .sheetH): a tinted "⚔️ Ladder" capsule, before its ✕ when there is one */
   const bTop = document.querySelector('#hgBoard .hgBtop') || document.querySelector('#hgBoard .sheetH');
-  if (bTop) { const bb = el('button'); bb.id = 'lgFromBoard'; bb.type = 'button'; bb.setAttribute('aria-label', 'Country ladder'); bb.append(el('i', null, '⚔'), el('span', null, 'Ladder'));
+  if (bTop) { const bb = el('button'); bb.id = 'lgFromBoard'; bb.type = 'button'; bb.setAttribute('aria-label', 'Country ladder'); bb.append(el('i', null, '⚔️'), el('span', null, 'Ladder'));
     const x = bTop.querySelector('.xbtn'); if (x && x.parentNode === bTop) bTop.insertBefore(bb, x); else bTop.appendChild(bb); bb.addEventListener('click', () => open()); }
 
   G.on('title', () => titleLine());

@@ -144,8 +144,11 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
         const serif = [...s.querySelectorAll('*')].filter(e => /georgia|serif/i.test(ff(e)) && !/sans-serif/i.test(ff(e))).length;
         const mine = bub('#hgChList .hgCm.me .hgCmb'), other = bub('#hgChList .hgCm:not(.me) .hgCmb'), L = document.getElementById('hgChList').getBoundingClientRect();
         return { seg: document.getElementById('hgChTabs').classList.contains('seg'), x: document.getElementById('hgChX').classList.contains('xbtn'), serif, pri: s.querySelectorAll('.pri').length,
-          right: mine && L.right - mine.right < 12, left: other && other.left - L.left < 12, send: document.getElementById('hgChSend').getBoundingClientRect().width <= 48 }; });
-      ok(IO.seg && IO.x && !IO.serif && IO.pri === 1 && IO.right && IO.left && IO.send, 'iOS look: the tabs are a .seg, ✕ an .xbtn, no serif font, bubbles (yours on the right, others on the left), one round send (.pri)', IO); }
+          right: mine && L.right - mine.right < 12, left: other && other.left - L.left < 12, send: document.getElementById('hgChSend').getBoundingClientRect().width <= 48,
+          gapBelow: Math.round(L.bottom - document.querySelector('#hgChList .hgCm:last-child').getBoundingClientRect().bottom),
+          dots: [...document.querySelectorAll('#hgChList .hgCm:not(.me)')].map(r => Math.round(r.querySelector('.hgCmo').getBoundingClientRect().left - r.querySelector('.hgCmb').getBoundingClientRect().right)) }; });
+      ok(IO.seg && IO.x && !IO.serif && IO.pri === 1 && IO.right && IO.left && IO.send, 'iOS look: the tabs are a .seg, ✕ an .xbtn, no serif font, bubbles (yours on the right, others on the left), one round send (.pri)', IO);
+      ok(IO.gapBelow <= 16 && IO.dots.length && IO.dots.every(d => d >= 0 && d <= 6), 'a short conversation sits on the input (not under the tabs); the ⋯ stands right after its bubble', IO); }
     const ln1 = await longTexts(pg); ok(!ln1.length, 'the chat screen: no visible label longer than 40 characters (message bodies and names aside)', ln1);
     const first = T.lists('world')[n0];
     ok(first && first.body.since === 0, 'opening refreshes the open tab from since 0', first && first.body);
@@ -239,15 +242,21 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     // report with the ⋯
     const marie = (await rowsOf(pg)).find(r => r.b === 'Bonjour');
     await pg.locator('#hgChList .hgCm[data-id="' + marie.id + '"] .hgCmo').tap(); await pg.waitForTimeout(150);
+    { const SC = await pg.evaluate(() => { const c = document.getElementById('hgChScrim'), q = c.getBoundingClientRect(), L = document.getElementById('hgChList').getBoundingClientRect();
+        return { on: !c.hidden, bg: getComputedStyle(c).backgroundColor, covers: q.top <= L.top && q.bottom >= L.bottom, glow: getComputedStyle(document.getElementById('hgChSend')).boxShadow }; });
+      ok(SC.on && /rgba\(0, 0, 0, 0\.\d+\)/.test(SC.bg) && SC.covers && SC.glow === 'none', 'the action sheet dims the chat behind it (a scrim; the send glow off)', SC); }
     const mn = await pg.evaluate(() => ({ on: !document.getElementById('hgChMenu').hidden, q: document.querySelector('#hgChMenu .q').textContent, rep: document.getElementById('hgChReport').textContent, blk: document.getElementById('hgChBlock').textContent }));
-    ok(mn.on && mn.q === '\u{1F1EB}\u{1F1F7} Marie: Bonjour' && mn.rep === '⚑ Report' && mn.blk === '⛔ Block', 'the ⋯ on a message offers Report and Block (the message quoted)', mn);
+    ok(mn.on && mn.q === '\u{1F1EB}\u{1F1F7} Marie: Bonjour' && mn.rep === 'Report' && mn.blk === 'Block', 'the ⋯ on a message offers Report and Block (the message quoted)', mn);
     await pg.locator('#hgChCancel').tap(); await pg.waitForTimeout(100);
-    ok(!(await on(pg, '#hgChMenu')) && !T.n('hg_chat_report').length, 'Cancel closes it, nothing sent', null);
+    ok(!(await on(pg, '#hgChMenu')) && !(await on(pg, '#hgChScrim')) && !T.n('hg_chat_report').length, 'Cancel closes it, nothing sent', null);
+    await pg.locator('#hgChList .hgCm[data-id="' + marie.id + '"] .hgCmo').tap(); await pg.waitForTimeout(150);
+    await pg.mouse.click(195, 120); await pg.waitForTimeout(100);
+    ok(!(await on(pg, '#hgChMenu')) && !T.n('hg_chat_report').length, 'a tap on the dimmed chat closes the sheet too', null);
     await pg.locator('#hgChList .hgCm[data-id="' + marie.id + '"] .hgCmo').tap(); await pg.waitForTimeout(150);
     await pg.locator('#hgChReport').tap(); await pg.waitForTimeout(400);
     const rp = T.n('hg_chat_report').slice(-1)[0], afterRep = await rowsOf(pg);
     ok(rp && rp.body.token === TOKEN && rp.body.id === marie.id, 'Report: hg_chat_report(token, id)', rp && rp.body);
-    ok(!afterRep.some(r => r.id === marie.id) && afterRep.some(r => r.b === 'are you there?') && (await msgLine(pg)).t === '⚑ Reported' &&
+    ok(!afterRep.some(r => r.id === marie.id) && afterRep.some(r => r.b === 'are you there?') && (await msgLine(pg)).t === 'Reported' &&
       (await pg.evaluate(() => JSON.parse(localStorage.getItem('hg_chat_hidden') || '[]'))).indexOf(marie.id) >= 0, 'the reported message is hidden for you at once (and stays hidden: hg_chat_hidden); her other messages stay', afterRep.map(r => r.b));
 
     // block with a long press
@@ -255,10 +264,10 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     const cb = await pg.locator('#hgChList .hgCm[data-id="' + carl.id + '"] .hgCmc').boundingBox();
     await pg.mouse.move(cb.x + 30, cb.y + cb.height / 2); await pg.mouse.down(); await pg.waitForTimeout(750); await pg.mouse.up(); await pg.waitForTimeout(100);
     const mn2 = await pg.evaluate(() => ({ on: !document.getElementById('hgChMenu').hidden, blk: document.getElementById('hgChBlock').textContent }));
-    ok(mn2.on && mn2.blk === '⛔ Block' && /Carl/.test(await pg.evaluate(() => document.querySelector('#hgChMenu .q').textContent)), 'a long press on a message opens the same menu', mn2);
+    ok(mn2.on && mn2.blk === 'Block' && /Carl/.test(await pg.evaluate(() => document.querySelector('#hgChMenu .q').textContent)), 'a long press on a message opens the same menu', mn2);
     await pg.locator('#hgChBlock').tap(); await pg.waitForTimeout(400);
     const bk = T.n('hg_chat_block').slice(-1)[0], afterBlk = await rowsOf(pg);
-    ok(bk && bk.body.name === 'Carl' && bk.body.token === TOKEN && !afterBlk.some(r => r.n === 'Carl') && (await msgLine(pg)).t === '⛔ Blocked', 'Block: hg_chat_block(token, "Carl"), both of his messages go', { body: bk && bk.body, rows: afterBlk.map(r => r.n) });
+    ok(bk && bk.body.name === 'Carl' && bk.body.token === TOKEN && !afterBlk.some(r => r.n === 'Carl') && (await msgLine(pg)).t === 'Blocked', 'Block: hg_chat_block(token, "Carl"), both of his messages go', { body: bk && bk.body, rows: afterBlk.map(r => r.n) });
     const mine = (await rowsOf(pg)).find(r => r.me);
     const mb = await pg.locator('#hgChList .hgCm[data-id="' + mine.id + '"] .hgCmc').boundingBox();
     await pg.mouse.move(mb.x + 30, mb.y + mb.height / 2); await pg.mouse.down(); await pg.waitForTimeout(750); await pg.mouse.up(); await pg.waitForTimeout(100);
@@ -321,8 +330,10 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     const MF = await pg.evaluate(() => { const m = document.getElementById('hgChMenu'), r = m.getBoundingClientRect(); return { on: !m.hidden, b: r.bottom, btns: [...m.querySelectorAll('button')].map(e => { const q = e.getBoundingClientRect(); return [Math.round(q.y), Math.round(q.bottom), Math.round(q.height)]; }) }; });
     ok(MF.on && MF.btns.every(x => x[0] >= 0 && x[1] <= h && x[2] >= 44), tag + ' title: the Report / Block menu fits on screen (buttons ≥ 44 px)', MF);
     { const SH = await pg.evaluate(() => { const m = document.getElementById('hgChMenu').getBoundingClientRect(), l = document.getElementById('hgChList').getBoundingClientRect(), b = [...document.querySelectorAll('#hgChMenu .hgChActs button')].map(e => Math.round(e.getBoundingClientRect().top));
-        return { above: Math.round(m.top - l.top), mb: Math.round(m.bottom), lb: Math.round(l.bottom), row: new Set(b).size, h2: !!document.querySelector('#hgChat h2') }; });
-      ok(SH.above >= 40 && SH.row === 1 && !SH.h2, tag + ' title: the menu is a bottom sheet (the messages stay in view above it, its 3 buttons in one row); no CHAT title (the tabs say it)', SH); }
+        return { above: Math.round(m.top - l.top), mb: Math.round(m.bottom), lb: Math.round(l.bottom), row: new Set(b).size, h2: !!document.querySelector('#hgChat h2'),
+          gap: Math.round(document.getElementById('hgChCancel').getBoundingClientRect().top - document.getElementById('hgChBlock').getBoundingClientRect().bottom) }; });
+      const short = h <= 540 && w > h;
+      ok(SH.above >= 40 && (short ? SH.row === 1 : SH.row === 3 && SH.gap >= 6) && !SH.h2, tag + ' title: the menu is a bottom sheet (the messages stay in view above it; ' + (short ? 'its 3 buttons in one row' : 'Report / Block grouped, Cancel apart below') + '); no CHAT title (the tabs say it)', SH); }
     await pg.locator('#hgChCancel').tap();
     await pg.locator('#hgChTabC').tap(); await pg.waitForTimeout(500); await pg.locator('#hgChTabW').tap(); await pg.waitForTimeout(300);   // both channels seen
     await pg.locator('#hgChX').tap(); await pg.waitForTimeout(150);
@@ -356,11 +367,13 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
       const send = document.getElementById('hgChSend').getBoundingClientRect(), inp = document.getElementById('hgChIn').getBoundingClientRect();
       return { on: s.classList.contains('on'), dock: s.classList.contains('dock'), mode: G.chat.mode, p: { x: q.x, y: q.y, width: q.width, height: q.height, r: q.right, b: q.bottom },
         sk: { x: sk.x, y: sk.y, width: sk.width, height: sk.height }, hero: { x: G.W / 2 - hr, y: G.H / 2 - hr, width: 2 * hr, height: 2 * hr }, rows: s.querySelectorAll('.hgCm').length,
-        send: { b: send.bottom, r: send.right, h: send.height }, inp: { y: inp.y, h: inp.height }, t0: G.S.t, small: [...s.querySelectorAll('button,input')].filter(e => e.offsetParent && !e.closest('[hidden]')).map(e => e.getBoundingClientRect().height).filter(v => v < 44).length }; });
+        send: { b: send.bottom, r: send.right, h: send.height }, inp: { y: inp.y, h: inp.height }, t0: G.S.t, listH: Math.round(document.getElementById('hgChList').getBoundingClientRect().height),
+        names: [...s.querySelectorAll('.hgChTab .n')].filter(e => getComputedStyle(e).display !== 'none').length, tabs: [...s.querySelectorAll('.hgChTab')].map(e => e.getAttribute('aria-label')), small: [...s.querySelectorAll('button,input')].filter(e => e.offsetParent && !e.closest('[hidden]')).map(e => e.getBoundingClientRect().height).filter(v => v < 44).length }; });
     const land = w > h;
     { const ln = await longTexts(pg); ok(!ln.length, tag + ' round: the docked chat: no visible label longer than 40 characters', ln); }
     ok(D.on && D.dock && D.mode === 'dock' && D.rows > 0 && D.send.b <= D.p.b && D.send.r <= D.p.r && D.send.h >= 44 && D.inp.h >= 44 && !D.small, tag + ' round: the chat docks (messages, the input and SEND inside the panel, targets ≥ 44 px)', D);
     ok(!R(D.p, D.hero) && D.p.x >= 0 && D.p.r <= w && D.p.y >= 0 && D.p.b <= h, tag + ' round: the docked panel leaves the hero uncovered', { p: D.p, hero: D.hero });
+    ok(D.listH >= (land ? 75 : 150) && D.names === 0 && D.tabs.join() === 'World,Georgia', tag + ' round: the docked list shows a few messages (≥ ' + (land ? 75 : 150) + ' px); the tabs are flags only (names in aria-label, never "Geor…")', { listH: D.listH, names: D.names, tabs: D.tabs });
     if (land) ok(D.p.x >= w * 0.55 && !R(D.p, D.sk), tag + ' round: landscape: a side panel on the right (≤ 45 % of the width), above the skill button; the left side is free', { left: D.p.x, w, sk: D.sk });
     else ok(D.p.height <= h * 0.5 && D.p.y >= h * 0.5 && !R(D.p, D.sk), tag + ' round: portrait: a bottom sheet at most half the height, left of the skill button; the top half is free', { p: D.p, sk: D.sk });
     { const tr = await pg.evaluate(() => { const q = document.getElementById('hTR').getBoundingClientRect(); return { x: q.x, y: q.y, width: q.width, height: q.height }; });

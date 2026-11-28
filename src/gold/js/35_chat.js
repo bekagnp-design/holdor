@@ -19,7 +19,7 @@
      (since-based) for the unread dot. An answer of a full page (50) after since may have skipped older messages, so it replaces
      what is stored instead of being joined onto it (no silent gap). hg_chat_send(token, channel, body).
      channel = 'world' or 'c:XX' (XX = G.profile.country).
-   - A long press (or the ⋯ on a message from someone else) opens an action sheet over the list (the message quoted) with ⚑ Report (hg_chat_report(token, id): hidden for this player at once)
+   - A long press (or the ⋯ on a message from someone else) opens an action sheet over the dimmed chat (the message quoted) with Report (hg_chat_report(token, id): hidden for this player at once)
      and Block (hg_chat_block(token, name): that name's messages go).
    - Offline (no Telegram): "Open in Telegram", nothing is sent and the round has no chat button.
    - Every user text (names, bodies) goes into the page with textContent; this file never uses innerHTML. Only id, name, country,
@@ -157,19 +157,22 @@
     '.hgChTab .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.hgChTab .f{font-size:16px;line-height:1;flex:none}',
     '.hgChX{grid-area:x}',
     '.hgChWrap{position:relative;flex:1 1 auto;min-height:0;display:flex}',
-    '.hgChList{flex:1 1 auto;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:6px 0 10px;display:flex;flex-direction:column}',
-    /* a message: the caption (flag, name, 👑, time) over the bubble; the ⋯ (report / block) beside someone else\'s */
-    '.hgCm{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:end;padding:8px 0 0;flex:none;-webkit-touch-callout:none}',
+    '.hgChList{flex:1 1 auto;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:6px 2px 10px 0;display:flex;flex-direction:column}',
+    /* a short conversation sits on the input (iMessage), not under the tabs; margin-top:auto keeps the list scrollable */
+    '.hgChList>.hgCm:first-child{margin-top:auto}',
+    /* a message: the caption (flag, name, 👑, time) over the bubble; a dim ⋯ (report / block) right after someone else\'s bubble */
+    '.hgCm{display:block;padding:8px 0 0;flex:none;-webkit-touch-callout:none}',
     '.hgCm.cont{padding-top:2px}.hgCm.cont .hgCmh{display:none}',
-    '.hgCm.me{grid-template-columns:minmax(0,1fr);padding-right:4px}',
+    '.hgCm.me{padding-right:2px}',
     '.hgCmc{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.hgCm.me .hgCmc{align-items:flex-end}',
+    '.hgCml{display:flex;align-items:center;width:100%;min-width:0}.hgCm.me .hgCml{justify-content:flex-end}',
     '.hgCmh{display:flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:0 12px;white-space:nowrap;font:500 12px/1.3 var(--f);color:var(--muted)}',
     '.hgCmh .f{font-size:13px;flex:none}.hgCmh .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}.hgCmh .cr{flex:none;font-size:12px}.hgCmh .t{flex:none;color:var(--dim);font-weight:500}',
     '.hgCm.me .hgCmh .f,.hgCm.me .hgCmh .n,.hgCm.me .hgCmh .cr{display:none}',
-    '.hgCmb{display:block;max-width:min(82%,460px);padding:8px 13px;border-radius:19px 19px 19px 6px;background:var(--card2);color:var(--ink);font:400 16px/1.32 var(--f);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}',
+    '.hgCmb{display:block;flex:0 1 auto;min-width:0;max-width:min(80%,460px);padding:8px 13px;border-radius:19px 19px 19px 6px;background:var(--card2);color:var(--ink);font:400 16px/1.32 var(--f);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}',
     '.hgCm.cont:not(.me) .hgCmb{border-top-left-radius:6px}',
     '.hgCm.me .hgCmb{border-radius:19px 19px 6px 19px;background:linear-gradient(180deg,#ffd76a,#f0b43a);color:#1a1100}.hgCm.me.cont .hgCmb{border-top-right-radius:6px}',
-    '.hgCmo{width:40px;height:44px;margin:0;border:0;background:transparent;color:var(--dim);font:700 18px/1 var(--f);cursor:pointer;padding:0;border-radius:50%}.hgCmo:active{color:var(--ink)}',
+    '.hgCmo{flex:none;width:36px;height:44px;margin:-4px 0 -4px 2px;border:0;background:transparent;color:var(--dim);font:700 17px/1 var(--f);cursor:pointer;padding:0;border-radius:50%}.hgCmo:active{color:var(--ink)}',
     '.hgChNote{margin:auto 0;padding:24px 12px;text-align:center;font:400 15px/1.4 var(--f);color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}',
     '.hgChNote .sec{width:auto;min-width:140px;padding:0 20px}',
     '.hgChNew{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--gold);font:600 14px var(--f);cursor:pointer;white-space:nowrap;box-shadow:var(--sh),inset 0 0 0 .5px rgba(255,255,255,.14)}.hgChNew[hidden]{display:none}',
@@ -179,11 +182,19 @@
     '.hgChIn{flex:1 1 auto;min-width:0;min-height:44px;border-radius:22px;border:0;background:var(--fill);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1);color:var(--ink);font:400 16px var(--f);padding:0 16px;outline:none;user-select:text;-webkit-user-select:text;touch-action:manipulation;transition:box-shadow .15s}',
     '.hgChIn:focus{box-shadow:inset 0 0 0 1px rgba(245,196,81,.55)}.hgChIn::placeholder{color:var(--dim)}',
     '.hgChForm .pri{width:44px;min-width:44px;height:44px;min-height:44px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;font:800 21px/1 var(--f);letter-spacing:0;box-shadow:0 4px 14px rgba(245,180,58,.28),inset 0 1px 0 rgba(255,255,255,.45)}.hgChForm .pri:disabled{opacity:.5}',
-    /* report / block: an iOS action sheet over the list (the message quoted on top, the messages stay in view above it) */
-    '.hgChMenu{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;border-radius:var(--r3);background:var(--card);box-shadow:0 -8px 30px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.12)}.hgChMenu[hidden]{display:none}',
-    '.hgChMenu .q{font:400 13px/1.35 var(--f);color:var(--muted);text-align:center;padding:2px 8px 0;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;word-break:break-word}',
-    '.hgChActs{display:flex;gap:8px;width:100%}.hgChActs .sec{flex:1 1 0;min-width:0;width:auto;min-height:48px;padding:0 8px;border-radius:var(--r1);background:var(--fill);color:var(--red);font:600 16px var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.hgChActs #hgChCancel{color:var(--ink);font-weight:700}',
+    /* report / block: an iOS action sheet over a dimmed chat. Portrait: one group (the message quoted, Report, Block; hairlines),
+       Cancel apart below it in bold. A short landscape window: the three side by side under the quote */
+    '.hgChScrim{position:absolute;inset:0;z-index:4;background:rgba(0,0,0,.45);border-radius:inherit}.hgChScrim[hidden]{display:none}',
+    '#hgChat.menu .hgChForm .pri{box-shadow:none}',
+    '.hgChMenu{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0 0 4px}.hgChMenu[hidden]{display:none}',
+    '.hgChMenu .q{font:400 13px/1.35 var(--f);color:var(--muted);text-align:center;padding:12px 16px;background:var(--card2);border-radius:var(--r2) var(--r2) 0 0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;word-break:break-word}',
+    '.hgChActs{display:flex;flex-direction:column;width:100%}.hgChActs .sec{position:relative;flex:none;width:100%;min-width:0;min-height:52px;padding:0 12px;border:0;border-radius:0;background:var(--card2);box-shadow:none;color:var(--red);font:400 19px var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.hgChActs .sec::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--sep)}',
+    '.hgChActs #hgChBlock{border-radius:0 0 var(--r2) var(--r2)}',
+    '.hgChActs #hgChCancel{margin-top:8px;border-radius:var(--r2);color:var(--ink);font-weight:600}.hgChActs #hgChCancel::before{display:none}',
+    '.hgChActs .sec:active{background:#3a3a3c}',
+    '@media (orientation:landscape) and (max-height:540px){.hgChMenu{gap:6px;padding:8px;border-radius:var(--r2);background:var(--card2);box-shadow:0 -8px 30px rgba(0,0,0,.5)}.hgChMenu .q{padding:2px 8px 0;background:none;-webkit-line-clamp:1}',
+    '.hgChActs{flex-direction:row;gap:6px}.hgChActs .sec,.hgChActs #hgChBlock,.hgChActs #hgChCancel{flex:1 1 0;width:auto;min-height:46px;margin:0;border-radius:var(--r1);background:var(--fill);font-size:16px;font-weight:600}.hgChActs .sec::before{display:none}}',
     '.hgDot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--bg);pointer-events:none;box-sizing:border-box}.hgDot[hidden]{display:none}',
     '.hgChTab .hgDot{position:static;width:8px;height:8px;border:0;flex:none}',
     '#hgChatBtn{position:relative}#hgChatBtn .hgDot{top:5px;right:5px}',
@@ -196,15 +207,26 @@
     '#hgChat.dock .hgCm{padding-top:6px}#hgChat.dock .hgCm.cont{padding-top:2px}#hgChat.dock .hgCmb{font-size:14px;padding:6px 11px;border-radius:16px 16px 16px 5px}#hgChat.dock .hgCm.me .hgCmb{border-radius:16px 16px 5px 16px}',
     '#hgChat.dock .hgCmh{font-size:11px;padding:0 10px}',
     '#hgChat.dock .hgChNote{padding:10px 8px;font-size:14px;gap:8px}',
-    '#hgChat.dock .hgChTabs.seg>.hgChTab{padding:0 6px;gap:4px;font-size:14px}#hgChat.dock .hgChMenu{padding:8px;gap:6px}#hgChat.dock .hgChMenu .q{-webkit-line-clamp:1}',
+    /* docked: flag-only tabs (the name is the aria-label), never "🇬🇪 Geor…" */
+    '#hgChat.dock .hgChTabs.seg>.hgChTab{padding:0 6px;gap:4px;font-size:14px}#hgChat.dock .hgChTab .n{display:none}#hgChat.dock .hgChTab .f{font-size:20px}',
+    '#hgChat.dock .hgChTab{position:relative}#hgChat.dock .hgChTab .hgDot{position:absolute;top:6px;right:6px}',
+    '#hgChat.dock .hgChMenu .q{-webkit-line-clamp:1}',
     /* portrait: the sheet stops left of the skill button (#sk: 88 px, 18 px from the right edge) */
     '@media (orientation:portrait){#hgChat.dock{right:calc(116px + env(safe-area-inset-right))}}',
-    /* landscape: below the live board (#hTR; --hgTop = its bottom + 8 px, measured by placeHud), so the top 4 stay in view */
-    '@media (orientation:landscape){#hgChat.dock{left:auto;top:var(--hgTop,calc(96px + env(safe-area-inset-top)));bottom:calc(122px + env(safe-area-inset-bottom));width:min(40%,360px);height:auto}}',
+    /* landscape: a side panel right of the hero, from under the live board (#hTR; --hgTop = its bottom + 8 px) down to just above
+       the skill button (#sk; --hgBot = the space under its top + 6 px), both measured by placeHud */
+    '@media (orientation:landscape){#hgChat.dock{left:max(58%,calc(100% - 368px - env(safe-area-inset-right)));top:var(--hgTop,calc(96px + env(safe-area-inset-top)));bottom:var(--hgBot,calc(122px + env(safe-area-inset-bottom)));width:auto;height:auto}}',
     /* landscape with the soft keyboard up (the WebView shrinks to the space above it): typing, the panel takes the full height and
        drops the tabs and ✕, so the list, the input and SEND stay visible; they come back when the keyboard goes */
-    '@media (orientation:landscape){#hgChat.dock{padding:6px}#hgChat.dock>.hgCh{gap:4px}#hgChat.dock .hgChTabs.seg{padding:0}}',
-    '@media (orientation:landscape) and (max-height:300px){#hgChat.dock.typing{top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom))}#hgChat.dock.typing .hgChBar{display:none}#hgChat.dock.typing .hgChList{min-height:0}}',
+    /* a short landscape window: no tab row over the list; ✕ and the two flag tabs stand in a 44 px column on the left (✕ on top,
+       the tabs down by the input), so the list gets the panel\'s full height above the input */
+    '@media (orientation:landscape) and (max-height:540px){#hgChat.dock{padding:4px}',
+    '#hgChat.dock>.hgCh{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"bar wrap" "bar msg" "bar form";gap:4px 6px}',
+    '#hgChat.dock .hgChBar{grid-area:bar;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:0;min-height:0}',
+    '#hgChat.dock .hgChX{order:-1}#hgChat.dock .hgChTabs.seg{flex-direction:column;padding:0;gap:0;border-radius:12px}#hgChat.dock .hgChTabs.seg>.hgChTab{flex:none;height:44px;padding:0;border-radius:12px}',
+    '#hgChat.dock .hgChWrap{grid-area:wrap}#hgChat.dock .hgChMsg{grid-area:msg}#hgChat.dock .hgChForm{grid-area:form}#hgChat.dock .hgChList{padding:0 2px 4px 0}}',
+    '@media (orientation:landscape) and (max-height:300px){#hgChat.dock.typing{top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom))}#hgChat.dock.typing .hgChBar{display:none}#hgChat.dock.typing .hgChList{min-height:0}',
+    '#hgChat.dock.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
     '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -217,7 +239,7 @@
   const mkTab = (t, id) => { const b = el('button', 'hgChTab'); b.type = 'button'; b.id = id; b.dataset.tab = t; b.setAttribute('role', 'tab'); return b; };
   const tW = mkTab('world', 'hgChTabW'), tC = mkTab('country', 'hgChTabC');
   const wDot = el('i', 'hgDot'), cDot = el('i', 'hgDot'); wDot.hidden = cDot.hidden = true;
-  tW.append(el('span', 'f', '🌍'), el('span', 'n', 'World'), wDot);
+  tW.append(el('span', 'f', '🌍'), el('span', 'n', 'World'), wDot); tW.setAttribute('aria-label', 'World');
   const tCf = el('span', 'f'), tCn = el('span', 'n'); tC.append(tCf, tCn, cDot);
   tabsEl.append(tW, tC);
   const xB = el('button', 'xbtn hgChX'); xB.type = 'button'; xB.id = 'hgChX'; xB.setAttribute('aria-label', 'Close');
@@ -234,11 +256,12 @@
   form.append(input, sendB);
   const menu = el('div', 'hgChMenu'); menu.id = 'hgChMenu'; menu.hidden = true;
   const mq = el('div', 'q'); const acts = el('div', 'hgChActs');
-  const repB = el('button', 'sec', '⚑ Report'); repB.type = 'button'; repB.id = 'hgChReport';
-  const blkB = el('button', 'sec', '⛔ Block'); blkB.type = 'button'; blkB.id = 'hgChBlock';
+  const repB = el('button', 'sec', 'Report'); repB.type = 'button'; repB.id = 'hgChReport';
+  const blkB = el('button', 'sec', 'Block'); blkB.type = 'button'; blkB.id = 'hgChBlock';
   const canB = el('button', 'sec', 'Cancel'); canB.type = 'button'; canB.id = 'hgChCancel';
   acts.append(repB, blkB, canB); menu.append(mq, acts);
-  box.append(bar, wrap, msgEl, form, menu); scr.appendChild(box); document.body.appendChild(scr);
+  const scrim = el('div', 'hgChScrim'); scrim.id = 'hgChScrim'; scrim.hidden = true;   // dims the chat under the action sheet; a tap closes it
+  box.append(bar, wrap, msgEl, form, menu); scr.append(box, scrim); document.body.appendChild(scr);
 
   /* the core's keys (space / J = skill, WASD) must not see what is typed here; Escape closes */
   input.addEventListener('focus', () => scr.classList.add('typing'));
@@ -263,12 +286,13 @@
   const hx = G.$('hudExtra'); if (hx) hx.appendChild(hb);
   const paintHud = () => { hb.classList.toggle('on', hasTG()); };
   /* right under the live board (#hTR), never down onto the skill button */
-  let hbTop = -1, trTop = -1;
+  let hbTop = -1, trTop = -1, skBot = -1;
   function placeHud() {
     const tr = G.$('hTR'), sk = G.$('sk'); if (!tr || !tr.offsetHeight) return;
     const tb = tr.offsetTop + tr.offsetHeight; if (tb + 8 !== trTop) { trTop = tb + 8; scr.style.setProperty('--hgTop', trTop + 'px'); }
     let t = tb + 10;
-    if (sk && sk.offsetHeight) { const skTop = sk.getBoundingClientRect().top; t = Math.min(t, Math.round(skTop) - 52); }
+    if (sk && sk.offsetHeight) { const skTop = sk.getBoundingClientRect().top; t = Math.min(t, Math.round(skTop) - 52);
+      const bt = Math.max(8, Math.round(innerHeight - skTop + 6)); if (bt !== skBot) { skBot = bt; scr.style.setProperty('--hgBot', bt + 'px'); } }
     t = Math.max(0, Math.round(t)); if (t !== hbTop) { hbTop = t; hb.style.top = t + 'px'; }
   }
 
@@ -282,7 +306,7 @@
   }
   function paintTabs() {
     const c = myCountry();
-    tCf.textContent = c ? flag(c) : '🏳'; tCn.textContent = c ? cname(c) : 'Country';
+    tCf.textContent = c ? flag(c) : '🏳'; tCn.textContent = c ? cname(c) : 'Country'; tC.setAttribute('aria-label', tCn.textContent);
     tW.classList.toggle('on', tab === 'world'); tC.classList.toggle('on', tab === 'country');
     tW.setAttribute('aria-selected', String(tab === 'world')); tC.setAttribute('aria-selected', String(tab === 'country'));
     input.placeholder = 'Message';
@@ -309,8 +333,9 @@
     h.appendChild(el('span', 'n', m.name || '—'));
     if (m.crown) { const cr = el('span', 'cr', '👑'); cr.title = "Last week's champion"; h.appendChild(cr); }
     const t = when(m.at); if (t) h.appendChild(el('span', 't', t));
-    c.append(h, el('span', 'hgCmb', m.body)); r.appendChild(c);
-    if (!m.mine) { const o = el('button', 'hgCmo', '⋯'); o.type = 'button'; o.setAttribute('aria-label', 'Report or block'); r.appendChild(o); }
+    const ln = el('div', 'hgCml'); ln.appendChild(el('span', 'hgCmb', m.body));
+    if (!m.mine) { const o = el('button', 'hgCmo', '⋯'); o.type = 'button'; o.setAttribute('aria-label', 'Report or block'); ln.appendChild(o); }
+    c.append(h, ln); r.appendChild(c);
     return r;
   }
   let shownKey = '', shownCh = '';
@@ -411,15 +436,16 @@
     if (!m || m.mine) return;
     menuMsg = m;
     const f = flag(m.country); mq.textContent = (f ? f + ' ' : '') + (m.name || '—') + ': ' + m.body;
-    menu.hidden = false;
+    menu.hidden = false; scrim.hidden = false; scr.classList.add('menu');
   }
-  function closeMenu() { menu.hidden = true; menuMsg = null; }
+  function closeMenu() { menu.hidden = true; scrim.hidden = true; scr.classList.remove('menu'); menuMsg = null; }
+  scrim.addEventListener('click', closeMenu);
   canB.addEventListener('click', closeMenu);
   repB.addEventListener('click', async () => {
     const m = menuMsg; if (!m) return; closeMenu();
     const r = online() ? await G.net.rpc('hg_chat_report', { token: null, id: m.id }) : null;
     if (r && typeof r === 'object' && r.ok) {
-      hidden.add(m.id); keep(HIDE_K, [...hidden].slice(-300)); shownKey = ''; render(); msg(null, '⚑ Reported', 'good');
+      hidden.add(m.id); keep(HIDE_K, [...hidden].slice(-300)); shownKey = ''; render(); msg(null, 'Reported', 'good');
     } else msg(null, r && r.error ? 'Not reported' : 'Offline');
   });
   blkB.addEventListener('click', async () => {
@@ -428,10 +454,10 @@
     if (r && typeof r === 'object' && r.ok) {
       const lo = m.name.toLowerCase();
       for (const k in store) { const s = store[k], n = s.msgs.length; s.msgs = s.msgs.filter(x => x.mine || x.name.toLowerCase() !== lo); if (s.msgs.length !== n) s.ver++; }
-      shownKey = ''; render(); msg(null, '⛔ Blocked', 'good');
+      shownKey = ''; render(); msg(null, 'Blocked', 'good');
     } else msg(null, r && r.error ? 'Not blocked' : 'Offline');
   });
-  list.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.hgCmo'); if (o && o.parentNode) openMenu(+o.parentNode.dataset.id); });
+  list.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.hgCmo'), r = o && o.closest('.hgCm'); if (r) openMenu(+r.dataset.id); });
   const lpStop = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
   list.addEventListener('pointerdown', e => {
     const r = e.target.closest && e.target.closest('.hgCm'); lpStop();
