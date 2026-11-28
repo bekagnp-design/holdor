@@ -24,7 +24,7 @@ const FINISH = () => { const S = G.S; let g = 0; while (!S.over && g++ < 100) G.
 
 async function page(b, w, h) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('hg_profile')) localStorage.setItem('hg_profile', JSON.stringify({ name: 'Tester', country: 'GE' })); } catch (e) {} });   // the profile module holds PLAY until a profile exists
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('hg_profile')) localStorage.setItem('hg_profile', JSON.stringify({ name: 'Tester', country: 'US' })); } catch (e) {} });   // the profile module holds PLAY until a profile exists
   const pg = await ctx.newPage(); pg.errs = [];
   pg.on('pageerror', e => pg.errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/telegram|ERR_FAILED/i.test(m.text())) pg.errs.push(m.text()); });
   await pg.route(/telegram\.org|supabase\.co/, r => r.abort());
@@ -114,7 +114,7 @@ const ENDBOX = () => {
     await pg.screenshot({ path: path.join(SHOTS, 'train_title2_' + w + '.png'), clip: await pg.locator('#gods').boundingBox() });
     await pg.locator('#play').tap(); await pg.waitForTimeout(200);
     const d = await pg.evaluate(() => { const S = G.S, me = S.me; me.cd = 0; G.useSkill(me); const out = { god: me.god, dash: me.dash - S.t, mod: G.mod('dash', me, 0.3), speed: G.mod('speed', me, 100) / 100 };
-      const bots = S.ps.filter(p => p.bot), bh = bots.find(p => p.god === 'hermes'); bh.cd = 0; G.useSkill(bh); out.botDash = bh.dash - S.t;
+      const bots = S.ps.filter(p => p.bot), bh = bots.find(p => p.god === 'hermes') || Object.assign(bots[0], { god: 'hermes' }); bh.cd = 0; G.useSkill(bh); out.botDash = bh.dash - S.t;
       out.botMods = bots.map(p => [G.mod('speed', p, 100), G.mod('dash', p, 0.3), G.mod('cd', p, 10), G.mod('thorR', p, 170), G.mod('thorShare', p, 0.25), G.mod('lokiT', p, 3), G.mod('chainT', p, 3), G.mod('bankT', p, 1.5), G.mod('rob', p, 0.35)].join());
       return out; });
     const k1 = t3.perks.h_dash, ks = t3.perks.h_speed || 0;

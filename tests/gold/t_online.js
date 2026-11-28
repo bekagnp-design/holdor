@@ -336,7 +336,8 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     }
     await sleep(700);
     const kA = await hero(A.pg, 'Bob'), kB = await hero(B.pg, 'Bob'), tl = await B.pg.evaluate(() => document.getElementById('hTL').textContent);
-    ok(banked && kA.bank >= 18 && kA.carry === 0 && kB.bank === kA.bank && kB.carry === 0 && tl.indexOf('🏦 ' + kA.bank) >= 0, 'Bob stands in a vault: the host banks his gold; his page and HUD show the same bank', { host: kA, bob: kB, hud: tl });
+    const bScA = await A.pg.evaluate(() => G.S.ps.find(p => p.name === 'Bob').score), bScB = await B.pg.evaluate(() => G.S.me.score);
+    ok(banked && kA.bank >= 18 && kA.carry === 0 && kB.bank === kA.bank && kB.carry === 0 && bScA === bScB && bScA >= kA.bank && tl.indexOf('🏦 ' + bScB) >= 0, 'Bob stands in a vault: the host banks his gold; his page and HUD show the same bank and score', { host: kA, bob: kB, hud: tl, bScA, bScB });
     const tB2 = await B.pg.evaluate(() => window.__toasts.slice());
     ok(tB2.some(t => /^🏦 \+\d+$/.test(t)) && !tB2.some(t => /Banked|gold/.test(t)), 'the bank toast is the core\'s "🏦 +N"', tB2);
     const g2 = await gold(A.pg);

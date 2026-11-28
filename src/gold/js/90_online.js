@@ -310,7 +310,7 @@
   }
   const evOn = () => { const S = G.S; return !!(R && S && S === R.S && S.online && !S.client); };
   G.on('rob', (L, H, take, loss) => { if (evOn()) R.evq.push(['r', L.id, H.id, take, loss]); });
-  G.on('bank', (p, amt) => { if (evOn()) R.evq.push(['b', p.id, amt]); });
+  G.on('bank', (p, amt, gain) => { if (evOn()) R.evq.push(['b', p.id, amt, gain | 0]); });
   G.on('skill', p => { const S = G.S; if (!R || !S || S !== R.S) return;
     if (S.client) { if (p === S.me) { R.skN++; R.mySkT = now(); sendInput(true); } return; }
     if (S.online) R.evq.push(['k', p.id]); });
@@ -326,7 +326,7 @@
     R.known = cur;
     const t = S.t, rem = v => Math.max(0, Math.round((v - t) * 10));
     const m = { hk: R.key, ep: R.ep, sq: R.sq, t: Math.round(t * 100) / 100, mi: S.minted, vn: Math.round(S.vNext * 100) / 100,
-      p: S.ps.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), p.carry, p.bank, p.robs, p.lost, p.best, rem(p.imm), rem(p.inv), Math.round(p.bankT * 20), (p.tag === 'left' ? 1 : 0) | (p.dash > t ? 2 : 0)]),
+      p: S.ps.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), p.carry, p.bank, p.robs, p.lost, p.best, rem(p.imm), rem(p.inv), Math.round(p.bankT * 20), (p.tag === 'left' ? 1 : 0) | (p.dash > t ? 2 : 0), p.score || 0, Math.round((p.mult || 1) * 100)]),
       v: S.vaults.map(v => [Math.round(v.x), Math.round(v.y), v.nx == null ? -1 : Math.round(v.nx), v.ny == null ? -1 : Math.round(v.ny)]),
       d: S.decoys.map(d => [d.owner.id, Math.round(d.x), Math.round(d.y), Math.round(d.vx), Math.round(d.vy), d.carry, rem(d.until)]),
       e: R.evq.splice(0, 80) };
@@ -366,7 +366,7 @@
     const me = S.me; let hc = null;   // my carry in the host's eyes; my own pickups he has not confirmed yet are added to it below
     if (Array.isArray(m.p)) for (const a of m.p) {
       if (!Array.isArray(a)) continue; const p = S.ps[a[0] | 0]; if (!p) continue;
-      p.carry = Math.max(0, a[5] | 0); p.bank = Math.max(0, a[6] | 0); p.robs = a[7] | 0; p.lost = a[8] | 0; p.best = a[9] | 0;
+      p.carry = Math.max(0, a[5] | 0); p.bank = Math.max(0, a[6] | 0); p.robs = a[7] | 0; p.lost = a[8] | 0; p.best = a[9] | 0; p.score = Math.max(0, a[14] | 0); p.mult = Math.min(3, Math.max(1, num(a[15] || 100) / 100));
       const im = S.t + num(a[10]) / 10, iv = S.t + num(a[11]) / 10; p.bankT = num(a[12]) / 20;
       if (p === me) { hc = p.carry; const fresh = now() - (R.mySkT || -1e9) < 800; me.imm = fresh ? Math.max(me.imm, im) : im; me.inv = fresh ? Math.max(me.inv, iv) : iv; continue; }
       p.imm = im; p.inv = iv;
@@ -402,8 +402,8 @@
       if (L === me) { G.toast('+' + take + ' from ' + who(H)); G.haptic('light'); }
       if (H === me) { G.toast('−' + loss + ' · ' + who(L) + ' robbed you'); G.haptic('heavy'); }
       G.emit('rob', L, H, take, loss); }
-    else if (e[0] === 'b') { const p = P(e[1]), amt = e[2] | 0; if (!p) return; G.fx({ kind: 'text', x: p.x, y: p.y - 40, s: 'banked ' + amt, c: '#e8b84a', life: 1.2 });
-      if (p === me) { G.toast('🏦 +' + amt); G.haptic('medium'); me.bankT = 0; } G.emit('bank', p, amt); }
+    else if (e[0] === 'b') { const p = P(e[1]), amt = e[2] | 0, gain = e[3] | 0; if (!p) return; G.fx({ kind: 'text', x: p.x, y: p.y - 40, s: 'banked ' + amt, c: '#e8b84a', life: 1.2 });
+      if (p === me) { G.toast('🏦 +' + (gain || amt)); G.haptic('medium'); me.bankT = 0; } G.emit('bank', p, amt); }
     else if (e[0] === 'k') { const p = P(e[1]); if (!p || p === me) return; const g = G.GODS[p.god] || {}; G.fx({ kind: 'ring', x: p.x, y: p.y, r: p.god === 'thor' ? 170 : 50, c: g.c || '#fff', life: 0.6 }); G.emit('skill', p); }
     else if (e[0] === 't') { const p = P(e[1]), q = P(e[2]), loss = e[3] | 0; if (!p || !q) return; txt(q, '-' + loss, '#9fb2ff'); if (q === me) { G.toast('⚡ −' + loss + ' · ' + who(p)); G.haptic('heavy'); } }
     else if (e[0] === 'm') { const p = P(e[1]); if (p === me) { me.cd = S.t + 1; G.toast('No richer rival near'); } }
@@ -494,7 +494,7 @@
   /* ---- invite a friend ---- */
   function invite() {
     if (!R) return;
-    const url = 'https://t.me/HoldorTDBot/play?startapp=room_' + R.code, text = 'Join my Heavy Gold room';
+    const url = 'https://t.me/HoldorTDBot/play?startapp=room_' + R.code, text = 'Join my FLEECED room';
     hold();
     try { if (G.TG && G.TG.openTelegramLink) { G.TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text)); return; } } catch (e) {}
     if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }

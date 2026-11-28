@@ -1,7 +1,7 @@
 /* Heavy Gold — share card (80_card.js), wave 5 of src/gold/GOLD.md.
    - The round: the biggest take of a 'rob' where the thief is G.S.me (the victim's name, whether he is a bot, the take).
    - On 'end': a 1080×1920 story card on an offscreen canvas (GOLD.md "Design": true black, the system font, one gold accent):
-     a "HEAVY GOLD" wordmark, the god's disc with his sign (G.sym),
+     a "FLEECED" wordmark, the god's disc with his sign (G.sym),
      the player's name, his flag, one grouped card with "#rank of N", the banked gold big in gold over a drawn vault (🏦), the best robbery
      ("Robbed Odin (bot) +45", nothing when there was none), "Map #N · <the day god's rule>", t.me/HoldorTDBot/play in a gold pill. The 📤 "Share" icon button (.ib)
      takes the core's 📤 "Invite" slot in #endLinks: it replaces #share and takes its id (the card screen's Send / Copy do that
@@ -53,7 +53,7 @@
     try { if (cc && typeof G.flag === 'function') flag = G.flag(cc) || ''; if (cc && typeof G.countryName === 'function') cname = G.countryName(cc) || ''; } catch (e) {}
     return { name: String(pr.name || '').replace(/\s+/g, ' ').trim(), country: cc, flag, cname, crown: pr.crown === true,
       god, gname: GD[god] ? GD[god].n : '', gcol: GD[god] ? GD[god].c : GOLD, rank: num(res.rank), of: num(res.of) || ps.length, bots, real: others.length - bots,
-      bank: Math.max(0, num(res.bank)), map: num(res.map) || num(G.mapNo) || 1, rule, rcol, best: best ? Object.assign({}, best) : null };
+      bank: Math.max(0, num(res.bank), num(res.score)), map: num(res.map) || num(G.mapNo) || 1, rule, rcol, best: best ? Object.assign({}, best) : null };
   }
   const robName = b => b.name + (b.bot ? ' (bot)' : '');
 
@@ -104,7 +104,7 @@
     if (!lite) { halo(c, CX, 490, 150, 240, rgbOf(d.gcol), 0.26, 12); }   // one soft glow, about 1.6× the disc, fading to nothing: no visible edge
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     // the wordmark
-    c.font = font(800, 44); c.fillStyle = GOLD; spaced(c, 'HEAVY GOLD', CX, 190, 14); lines.push('HEAVY GOLD');
+    c.font = font(800, 44); c.fillStyle = GOLD; spaced(c, 'FLEECED', CX, 190, 14); lines.push('FLEECED');
     if (d.crown) { const tag = 'CHAMPION', y = 262; c.font = font(700, 30); const tw = c.measureText(tag).width + 7 * 7 + 64;
       rr(c, CX - tw / 2, y - 40, tw, 56, 28); c.fillStyle = 'rgba(245,196,81,.16)'; c.fill(); c.fillStyle = GOLD; spaced(c, tag, CX, y, 7); lines.push(tag); }
     // the god's disc with his sign
@@ -247,7 +247,7 @@
   /* a sheet: the header (title + the round ✕), the card, a status line, the share row (round icons, one word each), one primary */
   const scr = el('div', 'scr hgCardScr'); scr.id = 'hgCard';
   const hdr = el('div', 'sheetH hgCdH'), box = el('div', 'hgCd'), pv = el('div', 'hgCdPv'), img = el('img'), big = el('canvas'), side = el('div', 'hgCdSide');
-  img.id = 'hgCardImg'; img.alt = 'Your Heavy Gold card'; img.hidden = true; big.id = 'hgCardBig';
+  img.id = 'hgCardImg'; img.alt = 'Your FLEECED card'; img.hidden = true; big.id = 'hgCardBig';
   const msgEl = el('div', 'hgCdMsg'); msgEl.id = 'hgCardMsg'; msgEl.setAttribute('role', 'status');
   const btns = el('div', 'hgCdBtns'); btns.id = 'hgCardBtns';
   const priBox = el('div', 'hgCdPri'), rowEl = el('div', 'hgCdRow');
@@ -314,14 +314,14 @@
 
   /* ---------- sharing ---------- */
   const cardUrl = () => (up && card && up.sig === card.sig ? up.url : '');
-  const line = () => { const d = data; if (!d) return 'Heavy Gold';
-    return '🏦 ' + fmt(d.bank) + (d.rank > 0 && d.of > 0 ? ' · #' + d.rank + ' of ' + d.of : '') + ' · Heavy Gold — beat it?'; };
+  const line = () => { const d = data; if (!d) return 'FLEECED';
+    return '🏦 ' + fmt(d.bank) + (d.rank > 0 && d.of > 0 ? ' · #' + d.rank + ' of ' + d.of : '') + ' · FLEECED — beat it?'; };
   const storyText = () => line().slice(0, 200);
   const chatText = () => line() + (cardUrl() ? ' ' + cardUrl() : '');
   const chatLink = () => 'https://t.me/share/url?url=' + encodeURIComponent(GAME) + '&text=' + encodeURIComponent(chatText());
   function story() {
     const u = cardUrl(); if (!u || !storyOK()) { setState('chat'); return false; }
-    try { G.TG.shareToStory(u, { text: storyText(), widget_link: { url: GAME, name: 'Play Heavy Gold' } }); stats.stories++; try { G.haptic('light'); } catch (e) {} return true; }
+    try { G.TG.shareToStory(u, { text: storyText(), widget_link: { url: GAME, name: 'Play FLEECED' } }); stats.stories++; try { G.haptic('light'); } catch (e) {} return true; }
     catch (e) { setState('chat'); return false; }
   }
   function chat() {

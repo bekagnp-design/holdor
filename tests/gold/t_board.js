@@ -142,7 +142,7 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     ok(R.line === 'Connecting…', 'the end line says "Connecting…" while the submit waits', R.line);
     await pg.waitForFunction(() => /^🏆/.test(document.getElementById('hgWeek').textContent), null, { timeout: 5000 }).catch(() => {});
     const sub = T.n('hg_round_submit')[0], res = R.res;
-    const want = res && { god: res.god, banked: res.bank, rank: res.rank, heroes: res.of, robs: res.robs, lost: res.lost, minted: res.minted, day: 'thor' };
+    const want = res && { god: res.god, banked: res.bank, rank: res.rank, heroes: res.of, robs: res.robs, lost: res.lost, minted: res.minted, score: res.score, day: 'thor' };
     ok(R.over && sub && sub.body.token === TOKEN && JSON.stringify(sub.body.r) === JSON.stringify(want) && res.bank >= 40, 'a round end submits hg_round_submit(token, r) with r = {god, banked, rank, heroes, robs, lost, minted, day}', { sent: sub && sub.body.r, want });
     const wk = await pg.locator('#hgWeek').textContent();
     ok(wk === '🏆 #7 · 345', 'the end line: "🏆 #rank · total" (no trailing coin)', wk);

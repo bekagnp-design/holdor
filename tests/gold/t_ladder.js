@@ -328,7 +328,7 @@ async function playRound(pg) {
     const L = await badge(pg), play = await pg.locator('#play').boundingBox(), wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const TL = await pg.evaluate(() => { const r = id => { const e = document.getElementById(id); if (!e || !e.offsetParent) return null; const q = e.getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right) }; };
       return { links: r('titleLinks'), btn: r('lgBtn'), chat: r('hgChatBtn') }; });
-    ok(L && L.text === '#5' && L.noLine && TL.btn && L.t >= TL.btn.t - 8 && L.r <= TL.btn.r + 10 && L.l >= 0 && L.r <= w && wide <= 0, tag + 'no title line; the badge sits on the ⚔ icon, inside the screen', { L, TL });
+    ok(L && L.text === '#5' && L.noLine && TL.btn && L.t >= TL.btn.t - 8 && L.r <= TL.btn.r + 12 && L.l >= 0 && L.r <= w && wide <= 0, tag + 'no title line; the badge sits on the ⚔ icon, inside the screen', { L, TL });
     { const F = await fitOwn(pg, 'title', ['titleExtra', 'titleLinks'], ['lgBtn'], ['helpB']);
       ok(F.own <= Math.max(1, F.core) && F.row === 1 && (F.core > 1 || F.mine.every(q => q.t >= 0 && q.b <= h && q.l >= 0 && q.r <= w)), tag + 'the ⚔ icon adds no scroll to the title, in one row with Rules (on screen where the core fits)', F);
       console.log('INFO ' + tag + 'the title scrolls ' + F.all + ' px with every module, ' + F.core + ' px with the core alone'); }

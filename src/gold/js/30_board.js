@@ -1,5 +1,5 @@
 /* Heavy Gold — boards (30_board.js): the round submit, the weekly / all-time boards, the title podium (src/gold/GOLD.md, UI rules).
-   - On `end`, online and with a profile: hg_round_submit(token, r), r = {god, banked, rank, heroes, robs, lost, minted, day}.
+   - On `end`, online and with a profile: hg_round_submit(token, r), r = {god, banked, rank, heroes, robs, lost, minted, day, score} (score: g3, gold x greed multiplier).
      #endExtra gets one short line (#hgWeek in #hgEnd): "🏆 #3 · 240" (this week's rank and total, the server's answer), "Connecting…"
      while it waits, "Offline · not counted" without a login, "Not counted · server" when the login worked but the call failed (e.g. a
      missing hg_* function), "Not counted · no name" without a profile, "Not counted · too soon" etc. for a refusal. Nothing else.
@@ -164,7 +164,7 @@
   async function submit(res) {
     const my = ++endSeq;
     if (!res || typeof res !== 'object') { line(OFF, true); return; }
-    const r = { god: String(res.god || ''), banked: num(res.bank), rank: num(res.rank), heroes: num(res.of), robs: num(res.robs), lost: num(res.lost), minted: num(res.minted),
+    const r = { god: String(res.god || ''), banked: num(res.bank), rank: num(res.rank), heroes: num(res.of), robs: num(res.robs), lost: num(res.lost), minted: num(res.minted), score: num(res.score != null ? res.score : res.bank),
       day: G.dayGod && G.dayGod.key ? String(G.dayGod.key) : '' };
     if (!G.net) { line(OFF, true); return; }
     if (!hasProfile()) { line(ERR.no_profile, true); return; }
