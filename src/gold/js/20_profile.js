@@ -9,8 +9,10 @@
      (G.on('net')), hg_profile_get first: a server profile wins; with none on the server, the local one is sent.
    - Fills G.profile (the same object) and emits G.emit('profile', G.profile). An icon button in #titleLinks edits it:
      .ib #hgMe = <i>flag</i><span>name</span> (👤 "You" with no profile; a red "!" badge when the server refused the name).
-   - The screen (UI rules: no explanations): YOU + a ✕ icon (#hgBack), the name field, the country, SAVE (the only big button).
-     The country: with one picked, only its chip (#hgSel, "🇬🇪 Georgia 🔍"); a tap on it opens the search + grid; a pick closes them again.
+   - The screen (UI rules: no explanations; GOLD.md "Design": an iOS sheet): .sheetH "Profile" + the round ✕ (.xbtn #hgBack), one inset
+     grouped card (.list) with the Name field and, once picked, the Country row (#hgSel: "Country · 🇬🇪 Georgia ›"), SAVE (the only .pri).
+     A tap on the Country row opens an iOS search field (#hgSearch) over the countries as inset grouped rows (flag, name, a gold check on
+     the pick); a pick folds them again.
      The name rule ("3–16 letters, digits, _ -") shows only as an error after a bad try.
    - Also public: G.COUNTRIES ([code, name] sorted by name), G.flag(code), G.countryName(code), G.profileUI {open, close, valid, sync}. */
 (function () {
@@ -69,39 +71,53 @@
     paintBtn(); try { G.emit('profile', G.profile); } catch (e) {}
   };
 
-  /* ---- styles ---- */
+  /* ---- styles (GOLD.md "Design": an iOS dark sheet built from the core's tokens, .sheetH + .xbtn, .list, .pri) ---- */
+  const SRCH = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ebebf5' stroke-opacity='.6' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 20 20'/%3E%3C/svg%3E\")";
   const css = document.createElement('style');
   css.textContent = [
-    '.hgScr{background:var(--bg,#070c16);z-index:20}',
-    '.hgP{flex:1 1 auto;min-height:0;width:min(100%,640px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "list" "foot";gap:10px}',
-    '.hgPhead{grid-area:head;display:flex;flex-direction:column;gap:6px}',
-    '.hgPtop{display:flex;align-items:center;gap:8px}.hgPtop .hgH{flex:1 1 auto;padding-left:60px}.hgPtop .ib{flex:none}',
-    '.hgPlist.pk #hgSearch,.hgPlist.pk .hgList{display:none}.hgPlist:not(.pk) .hgSel{display:none}',
-    '#hgMe span{max-width:46px}',
-    '.hgPlist{grid-area:list;display:flex;flex-direction:column;gap:6px;min-height:0}',
+    '.hgScr{z-index:20}',
+    '.hgP{flex:1 1 auto;min-height:0;width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "list" "foot";gap:12px}',
+    '.hgPhead{grid-area:head;display:flex;flex-direction:column;gap:12px;min-width:0}',
+    /* the form: one inset grouped card: Name, and Country once one is picked */
+    '.hgPf>*{min-height:50px;padding:0 16px}',
+    '.hgPf .lb{flex:none;width:76px;font:400 17px var(--f);color:var(--ink);text-align:left}',
+    '.hgIn{flex:1 1 auto;min-width:0;width:100%;min-height:50px;border:0;border-radius:0;background:transparent;color:var(--ink);font:400 17px var(--f);padding:0;outline:none;caret-color:var(--gold);user-select:text;-webkit-user-select:text;touch-action:manipulation;-webkit-appearance:none;appearance:none}',
+    '.hgIn::placeholder{color:var(--dim)}',
+    '.hgSel{width:100%;border:0;background:transparent;color:var(--ink);cursor:pointer;text-align:left;font:400 17px var(--f)}.hgSel:active{background:var(--fill2)}',
+    '.hgSel .v{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--muted)}',
+    '.hgSel .f{font-size:22px;line-height:1;flex:none}.hgSel .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.hgSel::after{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 -2px;border:solid var(--dim);border-width:2px 2px 0 0;transform:rotate(45deg)}',
+    '.hgP:not(.pk) .hgSel{display:none}.hgP.pk .hgPlist{display:none}',
+    '.hgMsg{font:500 13px/1.3 var(--f);color:var(--red);padding:0 16px;margin-top:-4px}.hgMsg:empty{display:none}',
+    /* the country picker: an iOS search field over an inset grouped list (flags; a gold check marks the pick) */
+    '.hgPlist{grid-area:list;display:flex;flex-direction:column;gap:10px;min-height:0}',
+    '.hgSw{flex:none;display:flex}',
+    '#hgSearch{flex:1 1 auto;min-height:44px;border-radius:10px;background:var(--fill) ' + SRCH + ' no-repeat 10px 50%/18px 18px;padding:0 12px 0 36px}',
+    '#hgSearch::-webkit-search-cancel-button{-webkit-appearance:none}',
+    '.hgList{flex:1 1 auto;min-height:92px;position:relative;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;border-radius:var(--r1);display:flex;flex-direction:column;gap:6px}',
+    '.hgGrp{flex:none}',
+    '.hgC{width:100%;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;touch-action:pan-y}.hgC:active{background:var(--fill2)}',
+    '.hgC .f{font-size:22px;line-height:1;flex:none}.hgC span+span{flex:1 1 auto;min-width:0}',
+    '.hgC.sel::after{content:"";flex:none;width:6px;height:12px;margin:-4px 6px 0 0;border:solid var(--gold);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}',
+    '.hgC[hidden],.hgLbl[hidden],.hgGrp[hidden],.hgNone[hidden]{display:none}',
+    '.hgLbl{flex:none;font:500 13px var(--f);color:var(--muted);text-transform:uppercase;letter-spacing:.02em;padding:6px 16px 0}',
+    '.hgNone{flex:none;font:400 15px var(--f);color:var(--muted);text-align:center;padding:16px}',
     '.hgPfoot{grid-area:foot;display:flex;flex-direction:column;align-items:center;gap:8px}',
-    '.hgH{margin:0;font:900 20px/1.2 Georgia,serif;letter-spacing:.08em;color:var(--gold,#e8b84a);text-align:center}',
-    '.hgIn{width:100%;min-height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:var(--ink,#f3e7c4);font:700 18px Georgia,serif;padding:0 14px;outline:none;user-select:text;-webkit-user-select:text;touch-action:manipulation}',
-    '.hgIn:focus{border-color:var(--gold,#e8b84a)}.hgIn::placeholder{color:#6f7d92;font-weight:400}',
-    '.hgMsg{font:700 13px/1.3 Georgia,serif;color:#ff8a7a;text-align:center}.hgMsg:empty{display:none}',
-    '.hgSel{align-self:stretch;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;padding:4px 14px;border-radius:12px;border:2px solid var(--gold,#e8b84a);background:rgba(232,184,74,.12);font:700 17px/1.3 Georgia,serif;color:var(--ink,#f3e7c4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.hgSel:empty{display:none}',
-    '.hgList{flex:1 1 auto;min-height:92px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;padding:2px;border-radius:12px}',
-    '.hgC{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--ink,#f3e7c4);font:14px/1.2 Georgia,serif;padding:4px 8px;cursor:pointer;touch-action:pan-y}',
-    '.hgC .f{font-size:22px;line-height:1;flex:none}.hgC.sel{border-color:var(--gold,#e8b84a);background:rgba(232,184,74,.16)}.hgC[hidden],.hgLbl[hidden]{display:none}',
-    '.hgLbl{grid-column:1/-1;font:12px Georgia,serif;color:var(--muted,#8d9bb0);letter-spacing:.08em;text-transform:uppercase;padding:4px 2px 0}',
-    '.hgNone{grid-column:1/-1;font:14px Georgia,serif;color:var(--muted,#8d9bb0);text-align:center;padding:12px}',
-    '#hgMe.bad::after{content:"!";position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#e0483a;color:#fff;font:900 12px/18px Georgia,serif;text-align:center}',
-    '.hgP.pk{grid-template-rows:auto auto auto;align-content:center}',
-    '@media (orientation:landscape) and (max-height:540px){.hgP{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head list" "foot list";gap:8px 16px}.hgP.pk{grid-template-rows:auto auto}.hgH{font-size:18px}.hgPfoot{justify-content:flex-start}}'
+    /* the title icon: the flag, the name under it; a red badge when the server refused the name */
+    '#hgMe span{max-width:46px}',
+    '#hgMe.bad::after{content:"!";position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:700 12px/18px var(--f);text-align:center;box-shadow:0 0 0 2px var(--bg)}',
+    '@media (orientation:landscape) and (max-height:540px){.hgP{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head list" "foot list";gap:10px 20px}' +
+      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"head" "foot"}.hgPhead .sheetH h2{font-size:24px}.hgPfoot{justify-content:flex-start}}'
   ].join('\n');
   document.head.appendChild(css);
 
   /* ---- the screen ---- */
   const scr = document.createElement('div'); scr.className = 'scr hgScr'; scr.id = 'hgProf';
-  scr.innerHTML = '<div class="hgP"><div class="hgPhead"><div class="hgPtop"><h2 class="hgH">YOU</h2><button class="ib" id="hgBack" type="button" aria-label="Back"><i>✕</i></button></div>' +
-    '<input id="hgName" class="hgIn" type="text" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name" aria-label="Name">' +
+  scr.innerHTML = '<div class="hgP"><div class="hgPhead"><div class="sheetH hgPtop"><h2 class="hgH">Profile</h2><button class="xbtn" id="hgBack" type="button" aria-label="Close"></button></div>' +
+    '<div class="list hgPf"><label class="hgNm"><span class="lb">Name</span><input id="hgName" class="hgIn" type="text" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Your name" aria-label="Name"></label>' +
+    '<button class="hgSel" id="hgSel" type="button" aria-label="Change country"><span class="lb">Country</span><span class="v"><span class="f"></span><span class="n"></span></span></button></div>' +
     '<div class="hgMsg" id="hgPErr" role="alert"></div></div>' +
-    '<div class="hgPlist" id="hgPlist"><button class="hgSel" id="hgSel" type="button" aria-label="Change country"></button><input id="hgSearch" class="hgIn" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="🔍 Country" aria-label="Search a country">' +
+    '<div class="hgPlist" id="hgPlist"><div class="hgSw"><input id="hgSearch" class="hgIn" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search" aria-label="Search a country"></div>' +
     '<div class="hgList" id="hgList"></div></div>' +
     '<div class="hgPfoot"><button class="pri" id="hgSave">SAVE</button></div></div>';
   document.body.appendChild(scr);
@@ -115,14 +131,18 @@
   const mkBtn = (c, n, extra) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hgC' + (extra ? ' ' + extra : ''); b.dataset.cc = c;
     const f = document.createElement('span'); f.className = 'f'; f.textContent = flag(c); const t = document.createElement('span'); t.textContent = n; b.append(f, t);
     b._k = fold(n + ' ' + c + ' ' + (ALIAS[c] || '')); return b; };
+  /* inset grouped cards (.list) inside the scroller: Suggested (Georgia for 'ka') and All */
+  const grp = cls => { const g = document.createElement('div'); g.className = 'list hgGrp' + (cls ? ' ' + cls : ''); list.appendChild(g); return g; };
   function build() {
     if (built) return; built = true; list.textContent = '';
+    let all;
     if (suggestGE()) {
       const l1 = document.createElement('div'); l1.className = 'hgLbl hgSugL'; l1.textContent = 'Suggested'; list.appendChild(l1);
-      list.appendChild(mkBtn('GE', CC.GE, 'hgSug'));
+      grp('hgSugL').appendChild(mkBtn('GE', CC.GE, 'hgSug'));
       const l2 = document.createElement('div'); l2.className = 'hgLbl hgSugL'; l2.textContent = 'All'; list.appendChild(l2);
     }
-    for (const [c, n] of COUNTRIES) list.appendChild(mkBtn(c, n));
+    all = grp('hgAll');
+    for (const [c, n] of COUNTRIES) all.appendChild(mkBtn(c, n));
     const none = document.createElement('div'); none.className = 'hgNone'; none.id = 'hgNone'; none.hidden = true; none.textContent = 'No match'; list.appendChild(none);
   }
   list.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.hgC'); if (!b) return; pick(b.dataset.cc); });
@@ -131,8 +151,9 @@
     for (const b of list.querySelectorAll('.hgC')) b.classList.toggle('sel', b.dataset.cc === c);
     paintSel(); fold_(true); if (errEl.dataset.code === 'bad_country') msg('');
   }
-  /* the chosen country as a chip; nothing before one is picked */
-  function paintSel() { selEl.textContent = sel ? flag(sel) + ' ' + CC[sel] + ' 🔍' : ''; }
+  /* the chosen country as the form's second row (Country · 🇬🇪 Georgia ›); hidden before one is picked */
+  const selF = selEl.querySelector('.f'), selN = selEl.querySelector('.n');
+  function paintSel() { selF.textContent = sel ? flag(sel) : ''; selN.textContent = sel ? CC[sel] : ''; selEl.setAttribute('aria-label', sel ? 'Country: ' + CC[sel] : 'Change country'); }
   /* folded: the chip only; unfolded: the search + grid (the chip hidden: the grid marks the pick) */
   function fold_(on) {
     on = !!(on && sel); plist.classList.toggle('pk', on); boxP.classList.toggle('pk', on);
@@ -140,7 +161,7 @@
   }
   function scrollToSel() {
     list.scrollTop = 0;
-    if (sel) { const b = list.querySelector('.hgC:not(.hgSug)[data-cc="' + sel + '"]'); if (b) { try { list.scrollTop = Math.max(0, b.offsetTop - list.offsetTop - list.clientHeight / 2 + b.offsetHeight / 2); } catch (e) {} } }
+    if (sel) { const b = list.querySelector('.hgC:not(.hgSug)[data-cc="' + sel + '"]'); if (b) { try { const br = b.getBoundingClientRect(), lr = list.getBoundingClientRect(); list.scrollTop = Math.max(0, br.top - lr.top - lr.height / 2 + br.height / 2); } catch (e) {} } }
   }
   selEl.addEventListener('click', () => fold_(false));
   function filter() {
