@@ -1,7 +1,7 @@
 // tests/gold/t_ladder.js — Heavy Gold country ladder + crowns (src/gold/js/36_ladder.js, crowns in 30_board.js), against a mocked server:
 // GOLD.md "UI rules": the ⚔ Ladder icon (.ib) in #titleLinks right after 💬 Chat, with a badge "#5" and a dot (green you lead, red you
-// trail, gold a tie; no text line on the title), the same icon in the board's header; the ladder screen: "LADDER", "⏳ 3 d 4 h", the
-// player's duel "🇬🇪 120 : 98 🇹🇷 +22" pinned only in landscape (in portrait it would repeat the highlighted pair), countries by
+// trail, gold a tie; no text line on the title), a "⚔ Ladder" capsule in the board's header; the ladder screen (an iOS sheet: .sheetH
+// "Ladder", "⏳ 3 d 4 h", the round ✕, no serif): the player's duel "🇬🇪 120 : 98 🇹🇷 +22" as a hero card on top, countries by
 // position with flag, name, "👤 2", an integer score (the leader's in gold); a "VS" chip between a pair ("=" on a tie); "👤 9 · Rest"
 // rows (#1 on an odd week, an unpaired last) with no extra band; the player's country highlighted; a tap shows "🤖 bot1 · bot2 ·
 // bot3 · 7 rounds"; last week "🇬🇪 95 : 70 🇧🇷 ▲" (▲ moved up, at the end; the only arrow); every visible text short; the end line "⚔ 🇬🇪 135 : 98 🇹🇷 +37" in
@@ -107,13 +107,13 @@ const fitOwn = (pg, scr, boxes, mine, coreIds) => pg.evaluate(([scr, boxes, mine
 const LADDER = () => {
   const scr = document.getElementById('lgLadder'), rr = s => { const e = typeof s === 'string' ? document.querySelector(s) : s; if (!e) return null; const q = e.getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right), h: Math.round(q.height), w: Math.round(q.width) }; };
   const cards = [...document.querySelectorAll('#lgBody .lgDuel')].map(c => ({ pair: c.dataset.pair, mine: c.classList.contains('mine'), rest: c.classList.contains('rest'),
-    rows: [...c.querySelectorAll('.lgRow')].map(r => ({ cc: r.dataset.cc, pos: r.querySelector('.k').textContent, fl: r.querySelector('.fl').textContent, n: r.querySelector('.n').textContent, m: r.querySelector('.m').textContent, sc: r.querySelector('.sc').textContent, me: r.classList.contains('me') })),
+    rows: [...c.querySelectorAll('.lgRow')].map(r => ({ cc: r.dataset.cc, pos: r.querySelector('.k').textContent, fl: r.querySelector('.fl').textContent, n: r.querySelector('.n').textContent, m: (r.querySelector('.m svg') ? '👤 ' : '') + r.querySelector('.m').textContent, sc: r.querySelector('.sc').textContent, me: r.classList.contains('me') })),
     vs: (c.querySelector('.lgVs') || {}).textContent, lead: [...c.querySelectorAll('.lgRow .sc.lead')].map(e => e.closest('.lgRow').dataset.cc).join() }));
   const small = [...scr.querySelectorAll('button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(q => q.height < 44 || q.width < 44).length;
   const cut = [...scr.querySelectorAll('.lgRow,.lgVs,.lgMine,.lgLastR')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length;
-  return { on: scr.classList.contains('on'), title: scr.querySelector('h2').textContent, top: getComputedStyle(scr).zIndex, ends: document.getElementById('lgEnds').textContent, mine: document.getElementById('lgMine').hidden ? null : document.getElementById('lgMine').textContent, mineShown: !!document.getElementById('lgMine').offsetParent,
-    body: document.getElementById('lgBody').textContent, cards, last: [...document.querySelectorAll('#lgLastWeek .lgLastR')].map(e => e.textContent),
-    close: rr('#lgClose'), list: rr('#lgBody'), meRow: rr('#lgBody .lgRow.me'), scroll: scr.scrollHeight - scr.clientHeight, wide: document.documentElement.scrollWidth - window.innerWidth, small, cut,
+  return { on: scr.classList.contains('on'), title: scr.querySelector('h2').textContent, top: getComputedStyle(scr).zIndex, ends: document.getElementById('lgEnds').textContent, mine: document.getElementById('lgMine').hidden ? null : (document.getElementById('lgMine').dataset.line || document.getElementById('lgMine').textContent), hero: !!document.querySelector('#lgMine .sd'), mineShown: !!document.getElementById('lgMine').offsetParent,
+    body: document.getElementById('lgBody').textContent, cards, last: [...document.querySelectorAll('#lgLastWeek .lgLastR')].map(e => e.getAttribute('aria-label')),
+    close: rr('#lgClose'), list: rr('#lgBody'), meRow: rr('#lgBody .lgRow.me'), sliced: (() => { const l = document.getElementById('lgBody').getBoundingClientRect(); return [...document.querySelectorAll('#lgBody .lgDuel')].filter(c => { const q = c.getBoundingClientRect(); return q.top < l.top - 1 && q.bottom > l.top + 1; }).length; })(), scroll: scr.scrollHeight - scr.clientHeight, wide: document.documentElement.scrollWidth - window.innerWidth, small, cut,
     xss: window.__xss === 1 || !!scr.querySelector('img') };
 };
 async function playRound(pg) {
@@ -135,7 +135,7 @@ async function playRound(pg) {
     await pg.waitForFunction(() => !document.getElementById('lgBadge').hidden && !!document.getElementById('hgPod'), null, { timeout: 4000 }).catch(() => {});
     const L0 = await badge(pg);
     ok(L0 && L0.text === '#5' && /\bup\b/.test(L0.cls) && L0.inBtn === 'lgBtn' && L0.noLine, 'the title: no ladder line, a badge "#5" with a green dot on the ⚔ icon (you lead)', L0);
-    ok(L0 && L0.full === '⚔ 🇬🇪 120 : 98 🇹🇷 +22', 'the duel line (the end screen): "⚔ 🇬🇪 120 : 98 🇹🇷 +22" (the margin, no arrow)', L0 && L0.full);
+    ok(L0 && L0.full === '⚔️ 🇬🇪 120 : 98 🇹🇷 +22', 'the duel line (the end screen): "⚔ 🇬🇪 120 : 98 🇹🇷 +22" (the margin, no arrow)', L0 && L0.full);
     ok(await pg.evaluate(() => { const b = document.getElementById('lgBtn'), c = document.getElementById('hgChatBtn');
       return c && c.nextElementSibling === b && getComputedStyle(document.getElementById('lgBadge')).fontSize === '12px' && getComputedStyle(document.getElementById('lgBadge'), '::after').content === '""'; }), 'the ⚔ icon sits right after 💬 Chat (first row of the links); the badge is 12 px with its dot', null);
     ok(T.n('hg_ladder').length === 1 && T.n('hg_ladder')[0].body.token === TOKEN, 'one hg_ladder(token) call at boot', { calls: T.n('hg_ladder').length });
@@ -147,10 +147,14 @@ async function playRound(pg) {
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_title_390.png') });
     // the ladder screen from the title
     const btn = await pg.locator('#lgBtn').boundingBox();
-    ok(btn && btn.height >= 52 && btn.width >= 52 && await pg.evaluate(() => { const b = document.getElementById('lgBtn'); return b.parentNode.id === 'titleLinks' && b.classList.contains('ib') && b.querySelector('i').textContent === '⚔' && b.querySelector('span').textContent === 'Ladder'; }), 'a ⚔ "Ladder" icon button (.ib) in #titleLinks (≥ 52 px)', btn);
+    ok(btn && btn.height >= 52 && btn.width >= 52 && await pg.evaluate(() => { const b = document.getElementById('lgBtn'); return b.parentNode.id === 'titleLinks' && b.classList.contains('ib') && b.querySelector('i').textContent === '⚔️' && b.querySelector('span').textContent === 'Ladder'; }), 'a ⚔ "Ladder" icon button (.ib) in #titleLinks (≥ 52 px)', btn);
     await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     const S = await pg.evaluate(LADDER);
-    ok(S.on && S.ends === '⏳ 3 d 4 h' && S.title === 'LADDER', 'the ladder screen opens: "LADDER", "⏳ 3 d 4 h"', { on: S.on, ends: S.ends, title: S.title });
+    ok(S.on && S.ends === '⏳ 3 d 4 h' && S.title === 'Ladder', 'the ladder screen opens: a sheet header "Ladder", "⏳ 3 d 4 h"', { on: S.on, ends: S.ends, title: S.title });
+    { const H = await pg.evaluate(() => { const h = document.querySelector('#lgLadder .lgHead'), x = document.getElementById('lgClose'), ff = e => getComputedStyle(e).fontFamily;
+        const serif = [...document.querySelectorAll('#lgLadder *')].filter(e => /georgia|serif/i.test(ff(e)) && !/sans-serif/i.test(ff(e))).length;
+        return { sheet: h.classList.contains('sheetH'), x: x.classList.contains('xbtn') && x.parentNode === h && !x.textContent, pri: document.querySelectorAll('#lgLadder .pri').length, lists: document.querySelectorAll('#lgBody .lgDuel.list').length, serif }; });
+      ok(H.sheet && H.x && H.pri === 0 && H.lists === 5 && H.serif === 0, 'iOS sheet: .sheetH with the round ✕ (.xbtn #lgClose, no CLOSE button), each pair an inset .list, no serif font', H); }
     { const ln = await longTexts(pg, '#lgLadder'); ok(!ln.length, 'the ladder screen: no visible text longer than 40 characters (no rule paragraph)', ln); }
     ok(S.cards.map(c => c.pair).join() === '1,2-3,4-5,6-7,8', 'odd week: #1 rests, pairs (2-3) (4-5) (6-7), #8 has no one below it and rests (the bad country code is dropped)', S.cards.map(c => c.pair));
     const rows = [].concat(...S.cards.map(c => c.rows));
@@ -162,10 +166,22 @@ async function playRound(pg) {
     const vs = S.cards.map(c => c.vs);
     ok(vs[1] === 'VS' && vs[2] === 'VS' && vs[3] === '=' && S.cards[1].lead === 'US' && S.cards[2].lead === 'GE' && S.cards[3].lead === 'BR', 'a "VS" chip between a pair ("=" on a tie), the leading score marked (a tie: the higher place, 🇧🇷)', S.cards.map(c => [c.vs, c.lead]));
     ok(vs[0] === undefined && vs[4] === undefined && S.cards[0].rest && S.cards[4].rest, 'the rest rows have no extra band', [vs[0], vs[4]]);
-    ok(ge.me && rows.filter(r => r.me).length === 1 && S.cards[2].mine && S.mine === '🇬🇪 120 : 98 🇹🇷 +22' && !S.mineShown, "the player's country highlighted, its duel marked; the pinned line is hidden in portrait (it repeats the pair)", { me: rows.filter(r => r.me).map(r => r.cc), mine: S.mine, shown: S.mineShown });
+    ok(ge.me && rows.filter(r => r.me).length === 1 && S.cards[2].mine && S.mine === '🇬🇪 120 : 98 🇹🇷 +22' && S.mineShown && S.hero, "the player's country highlighted, its duel marked; this week's duel as a hero card on top (data-line \"🇬🇪 120 : 98 🇹🇷 +22\")", { me: rows.filter(r => r.me).map(r => r.cc), mine: S.mine, shown: S.mineShown });
+    { const HC = await pg.evaluate(() => { const m = document.getElementById('lgMine'), sd = [...m.querySelectorAll('.sd')];
+        return { fl: sd.map(e => e.querySelector('.fl').textContent), sc: sd.map(e => e.querySelector('.sc').textContent), lead: sd.map(e => e.querySelector('.sc').classList.contains('lead')), vs: m.querySelector('.vs').textContent, l: m.querySelector('.l').textContent, k: m.querySelector('.l').className }; });
+      ok(HC.fl.join() === '\u{1F1EC}\u{1F1EA},\u{1F1F9}\u{1F1F7}' && HC.sc.join() === '120,98' && HC.lead.join() === 'true,false' && HC.vs === 'VS' && HC.l === '+22' && /\bup\b/.test(HC.k), 'the hero card: two flags, two scores (the leader gold), VS and the margin (+22, green)', HC); }
     ok(S.last.join(' | ') === '🇫🇷 200 : 150 🇯🇵 | 🇺🇸 90 : 90 🇹🇷 | 🇬🇪 95 : 70 🇧🇷 ▲ | 🇩🇪 40 : 10 🇺🇦',
       "last week: the winner first, ▲ at the end only when the lower one moved up", S.last);
     ok(!/bot1/.test(S.body), 'the bots are not named while the rows are closed', null);
+    { const RV = await pg.evaluate(() => { const me = document.querySelector('#lgBody .lgRow.me'), o = document.querySelector('#lgBody .lgRow:not(.me)'), bg = e => getComputedStyle(e).backgroundColor;
+        const mid = (r, s) => { const a = r.getBoundingClientRect(), b = r.querySelector(s).getBoundingClientRect(); return Math.round(Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2)); };
+        const lw = [...document.querySelectorAll('#lgLastWeek .lgLastR')].map(r => Math.round(r.querySelector('.c').getBoundingClientRect().left));
+        return { me: bg(me), other: bg(o), off: [mid(me, '.nm'), mid(me, '.fl'), mid(me, '.sc'), mid(me, '.k')], emoji: !!document.querySelector('#lgBody .m').textContent.match(/\u{1F464}/u), svg: !!document.querySelector('#lgBody .m svg'),
+          colons: new Set(lw).size, up: getComputedStyle(document.querySelector('#lgLastWeek .up:not(:empty)')).color, green: getComputedStyle(document.documentElement).getPropertyValue('--green').trim(),
+          vs: getComputedStyle(document.querySelector('#lgMine .vs')).color }; });
+      ok(/rgba\(245, 196, 81, 0\.1\)/.test(RV.me) && RV.other === 'rgba(0, 0, 0, 0)', "your country's row is tinted gold (not only its #5)", RV);
+      ok(RV.off.every(v => v <= 3), 'a row: #pos, flag, name and score centred vertically (no empty second grid row)', RV.off);
+      ok(!RV.emoji && RV.svg && RV.colons === 1 && RV.up !== 'rgb(255, 255, 255)' && RV.vs !== 'rgba(255, 255, 255, 0.3)', 'members as a muted person glyph (no 👤 emoji); last week aligned on the colon, ▲ green; VS readable (--muted)', RV); }
     await pg.locator('#lgBody .lgRow[data-cc="GE"]').tap(); await pg.waitForTimeout(150);
     const ex = await pg.evaluate(() => { const r = document.querySelector('#lgBody .lgRow[data-cc="GE"]'), e = r.querySelector('.ex'); return { open: r.classList.contains('open'), aria: r.getAttribute('aria-expanded'), text: e.textContent, shown: getComputedStyle(e).display !== 'none', others: document.querySelectorAll('#lgBody .lgRow.open').length }; });
     ok(ex.open && ex.aria === 'true' && ex.shown && ex.others === 1 && ex.text === '🤖 bot1 · bot2 · bot3 · 7 rounds', 'a tap opens a country: its bots by name bot1…bot3, its rounds', ex);
@@ -176,18 +192,18 @@ async function playRound(pg) {
     ok(!S.xss && await noIds(pg), 'no markup from the server and no Telegram id in the DOM (rows carried tg_id; a bad country code was dropped)', null);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_390.png') });
     await pg.locator('#lgClose').tap(); await pg.waitForTimeout(150);
-    ok(!(await pg.evaluate(() => document.getElementById('lgLadder').classList.contains('on'))), 'CLOSE closes the ladder', null);
+    ok(!(await pg.evaluate(() => document.getElementById('lgLadder').classList.contains('on'))), '✕ closes the ladder', null);
     // the board's header link
     await pg.locator('#hgTitleBoard').tap(); await pg.waitForTimeout(400);
-    const BL = await pg.evaluate(() => { const b = document.getElementById('lgFromBoard'), q = b.getBoundingClientRect(); return { inTop: b.parentNode.classList.contains('hgBtop'), h: q.height, w: q.width, text: b.textContent, ib: b.classList.contains('ib'),
+    const BL = await pg.evaluate(() => { const b = document.getElementById('lgFromBoard'), q = b.getBoundingClientRect(); return { inTop: b.parentNode.classList.contains('hgBtop') || b.parentNode.classList.contains('sheetH'), h: q.height, w: q.width, text: b.textContent, ib: b.classList.contains('ib'),
       crownRow: [...document.querySelectorAll('#hgBody .hgRow.crown')].map(r => [...r.children].map(c => c.textContent)) }; });
-    ok(BL.inTop && BL.h >= 52 && BL.w >= 52 && BL.text === '⚔Ladder' && BL.ib, 'the board screen has the ⚔ Ladder icon in its header (≥ 52 px)', BL);
+    ok(BL.inTop && BL.h >= 44 && BL.w >= 44 && BL.text === '⚔️Ladder' && !BL.ib, 'the board screen has a "⚔ Ladder" capsule in its header (≥ 44 px, not a boxed icon)', BL);
     ok(BL.crownRow.length === 1 && BL.crownRow[0][2] === '👑Kenji' && BL.crownRow[0][0] === '3', "the board: 👑 before the champion's name in his row", BL.crownRow);
     await pg.locator('#lgFromBoard').tap(); await pg.waitForTimeout(300);
     const z = await pg.evaluate(() => ({ lad: document.getElementById('lgLadder').classList.contains('on'), board: document.getElementById('hgBoard').classList.contains('on'), top: document.elementFromPoint(innerWidth / 2, 20).closest('.scr').id }));
     ok(z.lad && z.board && z.top === 'lgLadder', 'the link opens the ladder over the board', z);
     await pg.locator('#lgClose').tap(); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => document.getElementById('hgBoard').classList.contains('on') && !document.getElementById('lgLadder').classList.contains('on')), 'CLOSE goes back to the board', null);
+    ok(await pg.evaluate(() => document.getElementById('hgBoard').classList.contains('on') && !document.getElementById('lgLadder').classList.contains('on')), '✕ goes back to the board', null);
     await pg.locator('#hgClose').tap(); await pg.waitForTimeout(150);
     // a round: the end line comes from a fresh hg_ladder asked after the submit answered
     const R = await playRound(pg);
@@ -195,12 +211,12 @@ async function playRound(pg) {
     await pg.waitForFunction(() => { const e = document.getElementById('lgEnd'); return e && e.isConnected && e.textContent; }, null, { timeout: 5000 }).catch(() => {});
     const E = await pg.evaluate(() => { const e = document.getElementById('lgEnd'), w = document.getElementById('hgEnd'); return { text: e && e.isConnected ? e.innerText : null, parent: e && e.parentNode && e.parentNode.id, afterWeek: !!w && w.nextElementSibling === e }; });
     const sub = T.M.calls.findIndex(c => c.name === 'hg_round_submit'), lad = T.M.calls.map((c, i) => [c, i]).filter(([c, i]) => c.name === 'hg_ladder' && i > sub);
-    ok(R.over && R.conserved && !atEnd && E.text === '⚔ 🇬🇪 135 : 98 🇹🇷 +37' && E.parent === 'endExtra' && E.afterWeek,
+    ok(R.over && R.conserved && !atEnd && E.text === '⚔️ 🇬🇪 135 : 98 🇹🇷 +37' && E.parent === 'endExtra' && E.afterWeek,
       'the end line in #endExtra (right under the week line), with the score after this round', { E, atEnd });
     ok(sub >= 0 && lad.length === 1 && T.M.calls[lad[0][1]].t >= T.M.calls[sub].t + 200, 'it is asked once, after hg_round_submit has answered', { sub, after: lad.length });
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_end_390.png') });
     await pg.locator('#change').tap(); await pg.waitForTimeout(500);
-    { const B1 = await badge(pg); ok(B1 && B1.text === '#5' && /\bup\b/.test(B1.cls) && B1.full === '⚔ 🇬🇪 135 : 98 🇹🇷 +37', 'back on the title, the badge stays "#5" (green) and the data has the new score', B1); }
+    { const B1 = await badge(pg); ok(B1 && B1.text === '#5' && /\bup\b/.test(B1.cls) && B1.full === '⚔️ 🇬🇪 135 : 98 🇹🇷 +37', 'back on the title, the badge stays "#5" (green) and the data has the new score', B1); }
     await pg.locator('#play').tap(); await pg.waitForTimeout(100);
     ok(!(await pg.evaluate(() => !!document.getElementById('lgEnd'))), 'a new round clears the end line', null);
     await pg.evaluate(() => { let g = 0; while (!G.S.over && g++ < 100000) G.step(60); });
@@ -216,11 +232,11 @@ async function playRound(pg) {
     const t1 = await badge(pg);
     M.lad = { ge: 98 }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300); const t2 = await badge(pg);
     M.lad = { ge: 98, geHigh: true }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300); const t3 = await badge(pg);
-    ok(t1 && t1.full === '⚔ 🇬🇪 80 : 98 🇹🇷 −18' && t1.text === '#5' && /\bdown\b/.test(t1.cls), 'the rival leads: "80 : 98 🇹🇷 −18", the badge "#5" (red dot)', t1);
-    ok(t2 && t2.full === '⚔ 🇬🇪 98 : 98 🇹🇷 =' && t2.text === '#5' && /\btie\b/.test(t2.cls), 'a tie: "98 : 98 🇹🇷 =", the badge "#5" (gold dot)', t2);
-    ok(t3 && t3.full === '⚔ 🇬🇪 98 : 98 🇹🇷 =' && t3.text === '#4' && /\btie\b/.test(t3.cls), 'tied from above: Georgia #4, "=", the badge "#4"', t3);
+    ok(t1 && t1.full === '⚔️ 🇬🇪 80 : 98 🇹🇷 −18' && t1.text === '#5' && /\bdown\b/.test(t1.cls), 'the rival leads: "80 : 98 🇹🇷 −18", the badge "#5" (red dot)', t1);
+    ok(t2 && t2.full === '⚔️ 🇬🇪 98 : 98 🇹🇷 =' && t2.text === '#5' && /\btie\b/.test(t2.cls), 'a tie: "98 : 98 🇹🇷 =", the badge "#5" (gold dot)', t2);
+    ok(t3 && t3.full === '⚔️ 🇬🇪 98 : 98 🇹🇷 =' && t3.text === '#4' && /\btie\b/.test(t3.cls), 'tied from above: Georgia #4, "=", the badge "#4"', t3);
     M.lad = { ge: 98.4 }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300); const t4 = await badge(pg);
-    ok(t4 && t4.full === '⚔ 🇬🇪 98.4 : 98 🇹🇷 +0.4' && /\bup\b/.test(t4.cls), 'scores that would round equal get one decimal: "98.4 : 98 … +0.4"', t4);
+    ok(t4 && t4.full === '⚔️ 🇬🇪 98.4 : 98 🇹🇷 +0.4' && /\bup\b/.test(t4.cls), 'scores that would round equal get one decimal: "98.4 : 98 … +0.4"', t4);
     M.lad = { ge: 98, geHigh: true }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300);
     await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     const S3 = await pg.evaluate(LADDER);
@@ -322,14 +338,16 @@ async function playRound(pg) {
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_title_' + w + '.png') });
     await pg.locator('#lgBtn').scrollIntoViewIfNeeded(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_closed_' + w + '.png') });
+    const sliced0 = (await pg.evaluate(LADDER)).sliced;
     await pg.locator('#lgBody .lgRow[data-cc="GE"]').tap(); await pg.waitForTimeout(150);
     const S = await pg.evaluate(LADDER);
     ok(S.close.b <= h && S.close.h >= 44 && S.list.h >= 60 && S.scroll <= 1 && S.wide <= 0 && S.small === 0 && S.cut === 0,
-      tag + 'the ladder fits (CLOSE on screen, list ≥ 60 px, no page scroll, targets ≥ 44 px, nothing cut)', { close: S.close, list: S.list, scroll: S.scroll, small: S.small, cut: S.cut });
+      tag + 'the ladder fits (✕ on screen, list ≥ 60 px, no page scroll, targets ≥ 44 px, nothing cut)', { close: S.close, list: S.list, scroll: S.scroll, small: S.small, cut: S.cut });
     if (w > h) { const LC = await pg.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(), m = r('lgMine'), l = r('lgLastWeek'), b = r('lgBody'), c = r('lgClose');
-        return { m: [Math.round(m.left), Math.round(m.right), Math.round(m.bottom)], l: [Math.round(l.left), Math.round(l.right), Math.round(l.top), Math.round(l.bottom)], b: Math.round(b.left), c: Math.round(c.top), n: document.querySelectorAll('#lgLastWeek .lgLastR').length }; });
-      ok(S.mineShown && S.mine === '🇬🇪 120 : 98 🇹🇷 +22' && LC.m[1] <= LC.b && LC.l[1] <= LC.b && LC.l[2] >= LC.m[2] && LC.l[3] <= LC.c + 1 && LC.n === 4, tag + 'landscape: the duel line and last week fill the left column above CLOSE (the list on the right)', LC); }
-    ok(S.meRow && S.meRow.t >= S.list.t - 1 && S.meRow.b <= S.list.b + 1, tag + "the player's country is scrolled into view", { me: S.meRow, list: S.list });
+        return { innerH: innerHeight, m0: Math.round(m.top), m: [Math.round(m.left), Math.round(m.right), Math.round(m.bottom)], l: [Math.round(l.left), Math.round(l.right), Math.round(l.top), Math.round(l.bottom)], b: Math.round(b.left), c: Math.round(c.top), n: document.querySelectorAll('#lgLastWeek .lgLastR').length }; });
+      ok(S.mineShown && S.mine === '🇬🇪 120 : 98 🇹🇷 +22' && LC.m[1] <= LC.b && LC.l[1] <= LC.b && LC.l[2] >= LC.m[2] && LC.l[3] <= LC.innerH && LC.c < LC.m0 && LC.n === 4, tag + 'landscape: the header (✕) across the top, the duel card and last week in the left column, the list on the right', LC); }
+    ok(S.meRow && S.meRow.t >= S.list.t - 1 && S.meRow.b <= S.list.b + 1, tag + "the player's country is scrolled into view (and stays in view when opened)", { me: S.meRow, list: S.list });
+    ok(sliced0 === 0, tag + 'the list opens on a whole card (no pair sliced at the top edge)', sliced0);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_' + w + '.png') });
     await pg.locator('#lgClose').tap();
     await pg.locator('#hgTitleBoard').scrollIntoViewIfNeeded(); await pg.locator('#hgTitleBoard').tap(); await pg.waitForTimeout(400);
