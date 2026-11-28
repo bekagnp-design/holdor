@@ -218,3 +218,12 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   - With N real players a round costs about 4N + 10(N−1) messages a second: 18 for 2 players, 46 for 4, and about 88 for 8 with the slower inputs.
   - A round of 2 costs about 2,700 messages, so 2 M a month is about 740 such rounds.
   - A player alone sends nothing during the round.
+
+## The owner's decisions, 2026-11-28 (legends + home screen)
+- **Legends (option B):** every country gets a legend from its own mythology or folklore; the player's own country's legend is
+  free, the others unlock with levels. Only mythology and folk heroes nobody worships today (no deities of living religions).
+  Each legend: a portrait, a 2-line original story, one skill born from the myth and fitted to the robbery rules.
+- **Art style:** Georgian cloisonné enamel (მინანქარი): gold outlines, jewel colours on black. **Drawn in code by Claude**
+  (vector / canvas, $0), replaceable by AI art later if the game takes off.
+- **Home screen:** the chosen hero big in the centre (swipe or ‹ › to change), name + skill + level under it, PLAY (+ PLAY ONLINE),
+  an iOS tab bar at the bottom (Home, Boards, Chat, Ladder, Profile). Replaces the 2×2 god grid and the icon row.
