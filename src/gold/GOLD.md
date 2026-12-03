@@ -65,6 +65,7 @@ Every screen must read in one glance. These rules hold for the core and for ever
   - `start(S)`, `step(dt)` (every fixed step), `pickup(p, coin)`, `rob(thief, victim, take, loss)`, `bank(p, amount)`, `skill(p)`;
   - `end(S, res)`, where `res = {rank, of, bank, god, robs, lost, carry, minted, best}`;
   - `draw(ctx, k, ox, oy)`: world drawing; world→screen is `x*k + ox`;
+  - `under(ctx, k, ox, oy)`: the same, drawn after the ground and vaults but before coins and heroes (ground light, shadows);
   - `hud(S)` (10 times a second during a round), `title()` (the title screen shows again).
 - Modifiers, `G.addMod(name, (p, value) => newValue)`:
   - per hero: `speed`, `cd` (skill cooldown s), `dash` (s), `thorR` (radius), `thorShare`, `lokiT` (s), `chainT` (s), `rob` (the share a victim loses), `bankT` (s);
@@ -260,3 +261,18 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
 - **Online (`90_online.js`):** a remote hero sends his legend number too (hasteT, outlawT, leapD, webR/webT, foxT, judgeT, strikeShare,
   dash), and the host clamps each to its legal range (base .. +15 %, the strike +12 %; dash per god: Hermes 0.3-0.345, Koroğlu 0.5-0.575).
 - Test hooks: `G.heroes = { open, close, shift, list, locked, level, looks, scene, frameAt, frames, drawn, god, on, playing, sparks, COS, STORY, medal }`.
+
+## In-round light and motion (the owner, 2026-12-03: "lighting and animations ... in the game too")
+- **`src/gold/js/15_gamefx.js`** (+ `tests/gold/t_gamefx.js`): draw only, through `under` and `draw`; no rule, number, timer or gold
+  changes, no `G.rnd()` (looks use `Math.random`), nothing written into game objects. Every glow is a pre-rendered 64 px sprite (no
+  shadowBlur, no filters); at most 240 particles and 48 bursts; nothing runs while the page is hidden or the round is over.
+- Under: vault light pools (breathe, flare on a bank), a rotating light ring when vaults are about to move (the next spot fades in),
+  soft shadows, the carried-gold glow (gold → orange → white-gold as the multiplier rises to ×3; rivals only from ×1.6), speed streaks.
+- Over: coin glints, pickup sparks and your "+N" pop, the bank burst (ring, flash, rising coins), the robbery (a red flash on the victim,
+  coins flying to the thief, a ≤ 4 px / 150 ms canvas shake when it is you), each skill's light signature, embers past ×1.9, chain and
+  outlaw glows. The core's floating texts scale-pop and rise eased.
+- DOM: `#hgVig` (a warm centre, darker edges) and `#hgTint` (`.on.red|gold|blue` flash) are the first children of `#hud`, pointer-events none.
+  HUD: the ×N chip heats (gold → ember red) and pulses, carry and score bounce when they grow, the clock ticks red in the last 10 s
+  (`#hTC.hgHot`), `#sk` breathes when ready through `::after` / `::before` only (the button never moves).
+- `prefers-reduced-motion`: no shake, no flying or rising coins, no embers, no CSS pulses; the light stays.
+- Test hooks: `G.gamefx = { CF, parts, flying, bursts, texts, drawn, shake, reduced, MAXP, MAXB, heatRgb }` (`CF` switches the layers off for profiling).
