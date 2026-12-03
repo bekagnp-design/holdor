@@ -12,6 +12,10 @@
 //        person (bot_seen) for this; nothing else is kept.
 //   POST {op:'refgift', code}  (backend v30) the hourly schedule: ONE message to each inviter whose friends (joined by his link) have
 //        cleared the stages, naming them, with a ▶ Play button; the friends are marked so the same news never comes twice.
+//   POST {op:'hg_invoice', token, sku}  (FLEECE, backend g4) the Stars shop: the server records the order (hg_shop_create: the
+//        title, description and price are the server's), Telegram makes the link; the invoice payload is 'hg:' + the order id,
+//        so the webhook below sends FLEECE payments to hg_pay_precheck / hg_pay_confirm / hg_pay_refund and every other payload
+//        (a bare uuid: the tower defense's seats) to pay_* exactly as before. Cosmetics only: nothing bought changes a number.
 // Money never moves here: every decision is a SQL function (pay_*) that only the service key may call. The bot token is read from
 // app_secrets per request and is never logged or returned; error text is scrubbed of it.
 const BOT = 'HoldorTDBot';
@@ -65,6 +69,8 @@ export function makeHandler(env, f = fetch) {
     if (!j || !j.ok) throw new Error('telegram: ' + String((j && j.description) || r.status).split(tok).join('***'));
     return j.result;
   }
+  const HG = 'hg:', isHg = p => typeof p === 'string' && p.startsWith(HG);   // a FLEECE order's invoice payload
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const bad = e => e instanceof Rpc && e.status >= 400 && e.status < 500;   // the order is wrong: no use retrying
   const clean = e => String((e && e.message) || e).slice(0, 160);
 
@@ -168,6 +174,20 @@ export function makeHandler(env, f = fetch) {
         } catch (e) { return reply({ error: 'Telegram could not make the invoice: ' + clean(e) }, 502); }
       }
 
+      // ---- the app (FLEECE): an invoice for one look of the Stars shop (backend g4) ----
+      if (b.op === 'hg_invoice') {
+        if (typeof b.token !== 'string' || !UUID.test(b.token) || typeof b.sku !== 'string' || !/^[a-z][a-z0-9_]{1,31}$/.test(b.sku)) return reply({ error: 'bad request' }, 400);
+        let it;
+        try { it = await rpc('hg_shop_create', { token: b.token, sku: b.sku }); }
+        catch (e) { return bad(e) ? reply({ error: clean(e) }, 400) : reply({ error: 'the server is busy, try again' }, 503); }
+        if (!it || it.error || !it.id) return reply({ error: String((it && it.error) || 'no order') }, (it && it.error === 'auth') ? 401 : 400);
+        try {
+          const title = String(it.title).slice(0, 32);
+          const link = await tg('createInvoiceLink', { title, description: String(it.description).slice(0, 255), payload: HG + it.id, currency: 'XTR', prices: [{ label: title, amount: it.stars }] });
+          return reply({ ok: true, link, id: it.id, sku: it.sku, stars: it.stars });
+        } catch (e) { return reply({ error: 'Telegram could not make the invoice: ' + clean(e) }, 502); }
+      }
+
       // ---- Telegram ----
       if ('update_id' in b) {
         const hook = await secret('webhook_secret');
@@ -175,7 +195,8 @@ export function makeHandler(env, f = fetch) {
         const q = b.pre_checkout_query;
         if (q) {
           let r = { ok: false, why: 'unknown order' };
-          try { r = await rpc('pay_precheck', { id: q.invoice_payload, tg: q.from && q.from.id, stars: q.total_amount, currency: q.currency }); }
+          try { r = isHg(q.invoice_payload) ? await rpc('hg_pay_precheck', { id: q.invoice_payload.slice(HG.length), tg: q.from && q.from.id, stars: q.total_amount, currency: q.currency })
+                                            : await rpc('pay_precheck', { id: q.invoice_payload, tg: q.from && q.from.id, stars: q.total_amount, currency: q.currency }); }
           catch (e) { if (!bad(e)) return reply({ error: 'retry' }, 503); }
           await tg('answerPreCheckoutQuery', r && r.ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: String((r && r.why) || 'This order cannot be paid').slice(0, 200) });
           return reply({ ok: true });
@@ -196,12 +217,18 @@ export function makeHandler(env, f = fetch) {
         }
         if (m && m.successful_payment) {
           const p = m.successful_payment;
-          try { await rpc('pay_confirm', { id: p.invoice_payload, tg: m.from && m.from.id, stars: p.total_amount, currency: p.currency, charge: p.telegram_payment_charge_id }); }
+          try { if (isHg(p.invoice_payload)) await rpc('hg_pay_confirm', { id: p.invoice_payload.slice(HG.length), tg: m.from && m.from.id, stars: p.total_amount, currency: p.currency, charge: p.telegram_payment_charge_id });
+                else await rpc('pay_confirm', { id: p.invoice_payload, tg: m.from && m.from.id, stars: p.total_amount, currency: p.currency, charge: p.telegram_payment_charge_id }); }
           catch (e) { if (!bad(e)) return reply({ error: 'retry' }, 503); }   // a wrong order is dropped; a database problem is retried by Telegram
           return reply({ ok: true });
         }
         if (m && m.refunded_payment) {
-          try { await rpc('pay_refund', { charge: m.refunded_payment.telegram_payment_charge_id }); }
+          const rp = m.refunded_payment, charge = rp.telegram_payment_charge_id;
+          try {
+            if (isHg(rp.invoice_payload)) await rpc('hg_pay_refund', { charge });
+            else if (typeof rp.invoice_payload === 'string' && rp.invoice_payload) await rpc('pay_refund', { charge });
+            else { const h = await rpc('hg_pay_refund', { charge }); if (!h || !h.ok) await rpc('pay_refund', { charge }); }   // no payload: FLEECE's own charges first, else the TD's
+          }
           catch (e) { if (!bad(e)) return reply({ error: 'retry' }, 503); }
           return reply({ ok: true });
         }

@@ -1081,3 +1081,12 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
 - `65_hook.js`: Revenge (a hero that robbed you wears a red ⚔; robbing it back pays half of what it took as score, solo only, capped at
   banked × 3; online the mark and the end line stay, no score; a Revenge button only in a friends' room), a near-miss line from the
   round's real numbers, Telegram haptics with a Me row (📳 Haptics, hg_haptics), a 🔥 streak chip from 2 days. `t_hook.js`.
+
+## FLEECE v8 "the Stars shop" (2026-12-03)
+- Backend g4 (`holdor_g4.sql`, applied as `holdor_g4_fleece_shop` + `holdor_g4_fleece_shop_exact`; additive, no older object touched;
+  all 8 function hashes equal the file): `hg_shop_items` (8 looks, 25–150 ⭐), `hg_orders`, `hg_owned`, `hg_pay_strays`, `hg_shop`,
+  `hg_shop_equip` (anon), `hg_shop_create` / `hg_pay_*` (service role only), owner views `hg_v_revenue`, `hg_v_to_refund`. Local test `g4_test.py`.
+- Edge Function `stars` v4: op `hg_invoice`; payloads `hg:<order>` go to `hg_pay_*`, the TD's to `pay_*` as before. Smoke: a bad token → 400,
+  an unknown session → 401 auth.
+- Client `95_shop.js`: 🛍 Shop in Me, animated previews, ⭐ price from the server, `openInvoice` inside Telegram only, Equip / Equipped;
+  the look is drawn on the player's own hero and the home medallion. Cosmetics only: no number changes. `t_shop.js`.
