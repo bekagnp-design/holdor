@@ -283,7 +283,13 @@
      the day god (40_daygod.js) cuts cd to ×0.7 (Odin), bankT to ×0.5 (Saturn), sets rob 0.5 (Tyr); training (50_training.js) moves a
      number by at most 15 % (the robbed share −9 %, the strike +12 %). So: cd ≥ 0.595 × base, bankT ≥ 0.6375, rob 0.3185..0.5, ... */
   const MODS = { cd: g => [((G.GODS[g] || {}).cd || 10) * 0.595, (G.GODS[g] || {}).cd || 10], thorR: [170, 195.5], thorShare: [0.25, 0.28], lokiT: [3, 3.45], chainT: [3, 3.45],
-    rob: [G.ROB * 0.91, Math.max(G.ROB, 0.5)], bankT: [G.BANK_T * 0.425, G.BANK_T] };
+    rob: [G.ROB * 0.91, Math.max(G.ROB, 0.5)], bankT: [G.BANK_T * 0.425, G.BANK_T],
+    /* the legends' own numbers (50_training.js: two gifts per legend, +15 % at most; the strike +12 %) and the dash (Hermes 0.3 s, Koroğlu 0.5 s) */
+    hasteT: [3, 3.45], outlawT: [4, 4.6], leapD: [320, 368], webR: [200, 230], webT: [2.5, 2.875], foxT: [3, 3.45], judgeT: [2.5, 2.875], strikeShare: [0.3, 0.336],
+    dash: g => g === 'koroglu' ? [0.5, 0.575] : [0.3, 0.345] };
+  /* which of those numbers a hero sends: the first gods' set (as before), plus his own legend number */
+  const OWN = { hermes: { dash: 0.3 }, koroglu: { dash: 0.5 }, dali: { hasteT: 3 }, robin: { outlawT: 4 }, wukong: { leapD: 320 }, anansi: { webR: 200, webT: 2.5 },
+    kitsune: { foxT: 3 }, anubis: { judgeT: 2.5 }, perun: { strikeShare: 0.3 } };
   for (const n in MODS) G.addMod(n, (p, v) => (p && p.net && p.nm && typeof p.nm[n] === 'number') ? p.nm[n] : v);
   const cleanMods = (m, p) => { const o = {}; if (!m || typeof m !== 'object') return o;
     for (const n in MODS) if (typeof m[n] === 'number' && isFinite(m[n])) { const b = typeof MODS[n] === 'function' ? MODS[n](p.god) : MODS[n]; o[n] = clamp(m[n], b[0], b[1]); } return o; };
@@ -437,7 +443,7 @@
     if (R.isq <= 3 || R.isq % 5 === 0) m.m = myMods(me);
     if (bc(R.up, 'i', m)) O.stats.inputs++;
   }
-  function myMods(me) { const o = {}, GD = G.GODS[me.god] || {}; const base = { cd: GD.cd || 10, thorR: 170, thorShare: 0.25, lokiT: 3, chainT: 3, rob: G.ROB, bankT: G.BANK_T };
+  function myMods(me) { const o = {}, GD = G.GODS[me.god] || {}; const base = Object.assign({ cd: GD.cd || 10, thorR: 170, thorShare: 0.25, lokiT: 3, chainT: 3, rob: G.ROB, bankT: G.BANK_T }, OWN[me.god] || {});
     for (const n in base) { const v = G.mod(n, me, base[n]); if (typeof v === 'number' && isFinite(v)) o[n] = Math.round(v * 1000) / 1000; } return o; }
   function stepDown() {   // a host that hears a newer host becomes a client again
     const S = G.S; if (!S || !R) return;
