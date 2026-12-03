@@ -417,7 +417,9 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const rankOf = (banks, n) => banks.slice().sort((x, y) => y[1] - x[1]).findIndex(r => r[0] === n) + 1;
     ok(eB.res.rank === rankOf(eB.banks, 'Bob') && eC.res.rank === rankOf(eB.banks, 'Cat') && eB.res.mode === 'online' && eC.res.mode === 'online' && eB.res.players === 4,
       'each one\'s rank comes from the same banks; res.mode = online', { B: eB.res, C: eC.res });
-    ok(/3 other players and 4 bots/.test(eC.lines) && eB.again === 'PLAY ONLINE', 'the end lines count players and bots apart; PLAY AGAIN becomes PLAY ONLINE', { lines: eC.lines, again: eB.again });
+    ok(/3 other players and 4 bots/.test(eC.lines) && eB.again === 'PLAY AGAIN', 'the end lines count players and bots apart; with friends PLAY AGAIN stays (it brings them back to the same room)', { lines: eC.lines, again: eB.again });
+    const ar = await Promise.all([B, C].map(P => P.pg.evaluate(() => G.online.againRoom && G.online.againRoom())));
+    ok(ar.every(r => r === code), 'PLAY AGAIN after a round with friends goes back to the same room', { ar, code });
     const ef = await Promise.all([B, C].map(P => P.pg.evaluate(() => { const e = document.getElementById('end'), inV = el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
       const ex = [...document.getElementById('endExtra').children], d = ex.map(k => k.style.display); ex.forEach(k => { k.style.display = 'none'; });
       const alone = e.scrollHeight - e.clientHeight, again = inV(document.getElementById('again')), icons = [...document.querySelectorAll('#endLinks button')].filter(b => b.offsetParent).every(inV);

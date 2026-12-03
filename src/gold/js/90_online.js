@@ -135,6 +135,8 @@
   const keyOfU = u => { if (!R) return null; if (u === UID) return R.key; for (const k in R.ch.P) { const m = metaOf(R.ch, k); if (m && m.u === u) return k; } return null; };
   const peers = () => R && R.ch ? Object.keys(R.ch.P).filter(k => k !== R.key).length : 0;
 
+  let friendRoom = '';   // the room of the last online round played with other real players
+  O.againRoom = () => friendRoom;   // tests: where PLAY AGAIN goes after an online round ('' = a new room)
   function play(code) {
     if (R && R.over) cleanup();
     if (R || O.phase === 'conn' || O.phase === 'lobby') { show(); return; }
@@ -262,6 +264,7 @@
     R.seats = seats.map(s => [String(s[0]), cleanName(s[1]), cleanCC(s[2]), cleanGod(s[3])]);
     R.started = true; R.lastState = now(); leaveLobby();
     const mine = R.seats.find(s => s[0] === UID);
+    friendRoom = R.seats.length >= 2 ? R.code : '';   // played with friends: PLAY AGAIN brings them back to this room
     G.start(mine ? mine[3] : myGod(), { seats: R.seats.map(s => ({ u: s[0], name: s[1], flag: flag(s[2]), god: s[3], me: s[0] === UID })), client: !asHost, map });
     const S = G.S; R.S = S; R.cm = new Map(); R.known = new Map(); R.cid = 0; R.buf = {}; R.pred.clear(); R.pendV = 0;
     for (const p of S.ps) if (p.net) { p.inT = now(); p.skN = 0; netFrom(p); }   // every client's press counter starts at 0 in a new room
@@ -585,8 +588,10 @@
   /* after an online round PLAY AGAIN looks for another online room */
   const again = G.$('again'), endScr = G.$('end');
   let lastOnline = false;
-  G.on('end', S => { lastOnline = !!(S && S.online) && online(); if (again) again.textContent = lastOnline ? 'PLAY ONLINE' : 'PLAY AGAIN'; });
-  if (endScr) endScr.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#again'); if (!t || !lastOnline) return; e.stopPropagation(); e.preventDefault(); endScr.classList.remove('on'); G.$('title').classList.add('on'); play(); }, true);
+  G.on('end', S => { lastOnline = !!(S && S.online) && online(); if (again) again.textContent = lastOnline ? (friendRoom ? 'PLAY AGAIN' : 'PLAY ONLINE') : 'PLAY AGAIN'; });
+  if (endScr) endScr.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#again'); if (!t || !lastOnline) return; e.stopPropagation(); e.preventDefault(); endScr.classList.remove('on'); G.$('title').classList.add('on'); const back = friendRoom; play(back || undefined); }, true);
+  /* the ✕ in a round (core 'leave'): an online round is left at once: the room, the channels, the socket */
+  G.on('leave', S => { if (R && S && S === R.S) { friendRoom = ''; cleanup(); O.phase = 'off'; hide(); chip(); } });
   G.on('start', S => { if (R && S !== R.S && !S.online) { cleanup(); O.phase = 'off'; hide(); } chip(); });
 
   /* a friend link: start_param 'room_<code>' */

@@ -84,6 +84,13 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'OK   ' : 'FAIL ') + m
     ok(Math.abs(gm.m10 - 2) < 0.05 && gm.mMax === 3 && gm.sc === Math.floor(gm.c0 * gm.m0) && gm.bk >= gm.c0 && gm.multAfter === 1 && gm.ok1, 'greed: x0.1 a second up to x3; banking adds carry x mult to the score, gold unchanged', gm);
     ok(gm.mBefore > 1.4 && (!gm.robbed || gm.mRob <= 1.01) && gm.conserved, 'greed: a robbery resets the multiplier to x1; gold conserved', gm);
     await pg.evaluate(() => G.finish());
+    // ✕ Leave: the first tap arms it (a toast), the second leaves: no end screen, the home screen and the tab bar come back
+    await pg.evaluate(() => { G.beforePlay = null; G.start('thor'); G.step(60); });
+    await pg.locator('#leaveB').tap(); await pg.waitForTimeout(100);
+    const l1 = await pg.evaluate(() => ({ over: G.S.over, armed: document.getElementById('leaveB').classList.contains('armed') }));
+    await pg.locator('#leaveB').tap(); await pg.waitForTimeout(200);
+    const l2 = await pg.evaluate(() => ({ over: G.S.over, left: G.S.left, end: document.getElementById('end').classList.contains('on'), title: document.getElementById('title').classList.contains('on'), btn: getComputedStyle(document.getElementById('leaveB')).display, tabs: getComputedStyle(document.getElementById('titleLinks')).display }));
+    ok(!l1.over && l1.armed && l2.over && l2.left && !l2.end && l2.title && l2.btn === 'none' && l2.tabs !== 'none', 'Leave: tap ✕ twice to drop the round; home screen and tab bar back', { l1, l2 });
     ok(e.on && /#\d+ of 8/.test(e.rank), 'the end screen shows the rank', e);
     await pg.screenshot({ path: path.join(__dirname, '..', '..', '.shots', 'gold_end_' + w + '.png') });
     await pg.locator('#again').tap(); await pg.waitForTimeout(1200);
