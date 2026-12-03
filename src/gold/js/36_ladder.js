@@ -112,6 +112,7 @@
     '@keyframes lgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
     '@keyframes lgFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
     '@keyframes lgPulse{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}',
+    '@keyframes lgLead{0%{text-shadow:0 0 0 rgba(245,196,81,0)}45%{text-shadow:0 0 14px rgba(245,196,81,.7)}100%{text-shadow:0 0 0 rgba(245,196,81,0)}}',
     '@keyframes lgGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.5}}',
     '@keyframes lgSheen{0%,60%{transform:translateX(-140%) skewX(-18deg)}88%,100%{transform:translateX(380%) skewX(-18deg)}}',
     '#lgLadder.on .lgBox{animation:lgRise .28s cubic-bezier(.2,.8,.2,1) both}',
@@ -127,16 +128,17 @@
     '.lgMine .l.up{box-shadow:0 0 12px rgba(48,209,88,.28)}.lgMine .l.down{box-shadow:0 0 12px rgba(255,69,58,.26)}.lgMine .l.tie{box-shadow:0 0 12px rgba(245,196,81,.28)}',
     '.lgMine.fx{animation:lgIn .26s cubic-bezier(.2,.8,.2,1) backwards}',
     '.lgMine.fx .bar{animation:lgFill .34s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.lgMine.fx .sc.lead{animation:lgLead .5s ease-out .18s backwards}',
     '.lgMine.fx .l{animation:lgPulse .32s cubic-bezier(.2,.8,.2,1) backwards}',
     /* the pairs rise in one by one; the player's country gets a gold light that pulses once */
     '.lgDuel.fx{animation:lgIn .22s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 20ms)}',
-    '.lgDuel>.lgRow.me::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,.22),rgba(245,196,81,.05) 55%,rgba(245,196,81,0));opacity:.5}',
+    '.lgDuel>.lgRow.me{isolation:isolate}.lgDuel>.lgRow.me::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,.22),rgba(245,196,81,.05) 55%,rgba(245,196,81,0));opacity:.5}',
     '.lgDuel.fx>.lgRow.me::after{animation:lgGlow 1.1s ease-out .15s backwards}',
     '.lgVs .x{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),0 0 10px rgba(245,196,81,.12)}',
     /* the title badge: its duel dot glows in its colour */
     '.lgBadge.up::after{box-shadow:0 0 6px rgba(48,209,88,.8)}.lgBadge.down::after{box-shadow:0 0 6px rgba(255,69,58,.8)}.lgBadge.tie::after{box-shadow:0 0 6px rgba(245,196,81,.8)}',
     'body:has(.scr.on:not(#lgLadder):not(#title)) .lgMine::after{animation-play-state:paused}',
-    '@media (prefers-reduced-motion:reduce){#lgLadder.on .lgBox,.lgMine::after,.lgMine.fx,.lgMine.fx .bar,.lgMine.fx .l,.lgDuel.fx,.lgDuel.fx>.lgRow.me::after{animation:none!important}}'
+    '@media (prefers-reduced-motion:reduce){#lgLadder.on .lgBox,.lgMine::after,.lgMine.fx,.lgMine.fx .bar,.lgMine.fx .l,.lgMine.fx .sc.lead,.lgDuel.fx,.lgDuel.fx>.lgRow.me::after{animation:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -375,7 +377,7 @@
       }
       body.appendChild(card);
     }
-    if (fx) { fx = false; [...body.children].forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 6)); c.classList.add('fx'); }); if (!mineEl.hidden) mineEl.classList.add('fx'); }   // once per open
+    if (fx || performance.now() < fxUntil) { if (fx) { fx = false; fxUntil = performance.now() + 150; } [...body.children].forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 6)); c.classList.add('fx'); }); if (!mineEl.hidden) mineEl.classList.add('fx'); }   // once per open
     /* last week: the winner first, ▲ at the end when the lower one moved up (the only arrow on the screen) */
     if (D.last.length) {
       lastEl.appendChild(el('div', 'lgLastH', 'Last week')); const ll = el('div', 'list lgLastL'); lastEl.appendChild(ll);
@@ -420,7 +422,8 @@
     state = D ? '' : 'error';
     if (scr.classList.contains('on')) { render(); toMine(); }
   }
-  let fx = false;   // the first render with data after an open lets the pairs and the hero card rise in
+  let fx = false, fxUntil = 0;   // the first render with data after an open lets the pairs and the hero card rise in; refreshScreen paints
+  /* again in the same task (the cache is there): renders inside a short window after it rise in too, or the entrance is lost */
   async function open(fresh) {
     scr.classList.add('on'); body.scrollTop = 0; fx = true; render();
     clearInterval(tick);

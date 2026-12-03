@@ -103,7 +103,7 @@
   });
 
   /* a pre-rendered glow (made once): the moon's coin glimmer and the lightning's impact light are drawn from it with globalAlpha,
-     no gradient built per object per frame and no shadowBlur */
+     no gradient built per object per frame (only the rare bolt keeps one shadowBlur stroke) */
   const sprite = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
     if (!x) return c; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, col] of stops) g.addColorStop(o, col); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
   const GLOW = sprite([[0, 'rgba(255,214,110,.6)'], [0.35, 'rgba(255,200,90,.22)'], [1, 'rgba(255,200,90,0)']]);
@@ -150,9 +150,9 @@
       for (let i = 1; i < N; i++) { const q = i / N; pts.push([x0 + (x - x0) * q + (rr() - 0.5) * 46, -12 + (y + 12) * q]); } pts.push([x, y]);
       const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); };
       ctx.globalAlpha = f; ctx.lineJoin = ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(140,180,255,.22)'; ctx.lineWidth = 22; path(); ctx.stroke();   // the halo (no shadowBlur: cheap on phones)
-      ctx.strokeStyle = 'rgba(160,195,255,.9)'; ctx.lineWidth = 7; path(); ctx.stroke();
-      ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 2.5; path(); ctx.stroke();
+      /* a soft blurred glow: a bolt fires once in 30 s for 0.6 s, so one shadowBlur stroke here costs nothing that matters */
+      ctx.shadowColor = '#9fc4ff'; ctx.shadowBlur = 20; ctx.strokeStyle = 'rgba(160,195,255,.9)'; ctx.lineWidth = 7; path(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 2.5; path(); ctx.stroke();
       const R = 90 * k * (1 + 0.25 * (1 - f)); ctx.drawImage(BLUE, x - R, y - R, R * 2, R * 2); }
     ctx.restore(); ctx.globalAlpha = 1;
     bolts = bolts.filter(b => S.t - b.t <= BOLT_LIFE && S.t >= b.t);
