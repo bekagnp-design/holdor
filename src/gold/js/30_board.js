@@ -99,7 +99,45 @@
     '@media (orientation:landscape) and (max-height:540px) and (max-width:700px){.hgTabs .seg>button{font-size:12px;padding:0 4px}}',
     '@media (orientation:landscape) and (max-height:540px) and (max-width:600px){.hgTot{display:none}}',
     '@media (orientation:landscape) and (max-height:540px){.hgBtop h2{font-size:24px}.hgB{gap:8px;width:min(100%,680px)}.hgB .hgRow{min-height:44px;padding:4px 16px}' +
-      '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}'
+      '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}',
+    /* ---- light and motion (the owner, 2026-12-03: "lighting and animations on every page"). Only opacity / transform move; every
+       glow is a pseudo-element with pointer-events:none, so no box a test taps ever moves; entrances end within 350 ms. ---- */
+    '@keyframes hgRise{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}',
+    '@keyframes hgRowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes hgMeGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.5}}',
+    '@keyframes hgSheen{0%,64%{transform:translateX(-140%) skewX(-18deg)}90%,100%{transform:translateX(360%) skewX(-18deg)}}',
+    '@keyframes hgGlint{0%,70%,100%{scale:1;rotate:0deg}78%{scale:1.2;rotate:-10deg}86%{scale:1;rotate:0deg}}',
+    '@keyframes hgPodIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}',
+    '@keyframes hgWin{0%{opacity:0}35%{opacity:1}100%{opacity:.45}}',
+    /* the sheet rises in; rows follow one by one (the first 7 staggered, the rest with the 7th) */
+    '#hgBoard.on .hgB{animation:hgRise .28s cubic-bezier(.2,.8,.2,1) both}',
+    '.hgB .hgRow.fx{animation:hgRowIn .22s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 18ms)}',
+    /* the player's own row: a gold light from the left that pulses once and stays soft */
+    '.hgB .hgRow.me::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,.24),rgba(245,196,81,.06) 55%,rgba(245,196,81,0));opacity:.5}',
+    '.hgB .hgRow.me.fx::after{animation:hgMeGlow 1.1s ease-out .15s backwards}',
+    /* the top three ranks: a gold / silver / bronze halo behind the number */
+    '.hgB .hgRow[data-rank="1"] .k,.hgB .hgRow[data-rank="2"] .k,.hgB .hgRow[data-rank="3"] .k{border-radius:50%;background:radial-gradient(closest-side,rgba(245,196,81,.28),rgba(245,196,81,0))}',
+    '.hgB .hgRow[data-rank="2"] .k{color:#d9dee8;background:radial-gradient(closest-side,rgba(217,222,232,.22),rgba(217,222,232,0))}',
+    '.hgB .hgRow[data-rank="3"] .k{color:#dca06c;background:radial-gradient(closest-side,rgba(220,160,108,.24),rgba(220,160,108,0))}',
+    /* the segmented thumb catches the light: a soft top highlight */
+    '.hgTabs .seg>button.on::after{background:linear-gradient(180deg,#717176,#5c5c61);box-shadow:0 3px 8px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.22)}',
+    /* the podium: a soft spotlight from above on every card (gold on #1, silver #2, bronze #3), a light sweep over #1 and a glint on
+       its crown every few seconds; the cards rise in when the podium changes */
+    '.hgPl{position:relative;overflow:hidden;isolation:isolate}',
+    '.hgPl::before{content:"";position:absolute;left:50%;top:-55%;width:150%;height:120%;transform:translateX(-50%);pointer-events:none;z-index:-1;background:radial-gradient(closest-side,rgba(255,255,255,.12),rgba(255,255,255,0))}',
+    '.hgPl.p1::before{background:radial-gradient(closest-side,rgba(255,216,122,.46),rgba(245,196,81,.10) 62%,rgba(245,196,81,0))}',
+    '.hgPl.p2::before{background:radial-gradient(closest-side,rgba(217,222,232,.26),rgba(217,222,232,0))}.hgPl.p2{box-shadow:inset 0 0 0 .5px rgba(217,222,232,.26)}',
+    '.hgPl.p3::before{background:radial-gradient(closest-side,rgba(220,160,108,.28),rgba(220,160,108,0))}.hgPl.p3{box-shadow:inset 0 0 0 .5px rgba(220,160,108,.3)}',
+    '.hgPl.p1{box-shadow:inset 0 0 0 .5px rgba(245,196,81,.55),0 6px 22px rgba(245,196,81,.14)}',
+    '.hgPl.p1::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:38%;pointer-events:none;background:linear-gradient(90deg,rgba(255,240,200,0),rgba(255,240,200,.26),rgba(255,240,200,0));transform:translateX(-140%) skewX(-18deg);animation:hgSheen 5.6s ease-in-out 1.2s infinite}',
+    '.hgPl.p1 .hgCr{animation:hgGlint 5.6s ease-in-out 1.2s infinite}',
+    '.hgPod.fx .hgPl{animation:hgPodIn .24s cubic-bezier(.2,.8,.2,1) backwards}.hgPod.fx .hgPl.p2{animation-delay:50ms}.hgPod.fx .hgPl.p3{animation-delay:90ms}',
+    /* the end chip: a gold light behind "🏆 #3 · 240" when the server has counted the round */
+    '.hgWeek{position:relative;isolation:isolate}.hgWeek.win{box-shadow:inset 0 0 0 .5px rgba(245,196,81,.5)}',
+    '.hgWeek.win::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 140% at 50% 0%,rgba(245,196,81,.30),rgba(245,196,81,0) 70%);animation:hgWin .9s ease-out both}',
+    /* covered by a sheet or the arena: the endless light loops on the title stop (no work under a blurred sheet) */
+    'body:has(.scr.on:not(#title)) .hgPl.p1::after,body:has(.scr.on:not(#title)) .hgPl.p1 .hgCr{animation-play-state:paused}',
+    '@media (prefers-reduced-motion:reduce){#hgBoard.on .hgB,.hgB .hgRow.fx,.hgB .hgRow.me.fx::after,.hgPl.p1::after,.hgPl.p1 .hgCr,.hgPod.fx .hgPl,.hgWeek.win::after{animation:none!important}.hgWeek.win::after{opacity:.5}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -127,7 +165,7 @@
   /* the podium sits first in #titleExtra while it has rows, and is taken out otherwise (an empty #titleExtra stays hidden) */
   const pod = el('div', 'hgPod'); pod.id = 'hgPod'; pod.hidden = true;
   const tEx = G.$('titleExtra');
-  const podHide = () => { pod.hidden = true; pod.textContent = ''; if (pod.parentNode) pod.parentNode.removeChild(pod); shown.title = []; shown.last = []; };
+  const podHide = () => { pod.hidden = true; pod.textContent = ''; pod.dataset.sig = ''; if (pod.parentNode) pod.parentNode.removeChild(pod); shown.title = []; shown.last = []; };
   let podSeq = 0;
   async function podium() {
     const my = ++podSeq;
@@ -137,6 +175,9 @@
     if (my !== podSeq) return;
     if (!rows.length || !online()) { podHide(); return; }
     if (tEx && tEx.firstChild !== pod) tEx.insertBefore(pod, tEx.firstChild);
+    const sig = scope + rows.map(p => p.rank + p.name + p.country + p.total + (p.mine ? 1 : 0) + (p.crown ? 1 : 0)).join('|');
+    if (pod.hidden || pod.dataset.sig !== sig) { pod.classList.remove('fx'); void pod.offsetWidth; pod.classList.add('fx'); }   // the cards rise in only when the podium changes
+    pod.dataset.sig = sig;
     pod.textContent = '';
     pod.dataset.scope = scope;
     pod.appendChild(el('div', 'hgPodH', scope === 'last' ? 'Last week' : 'This week'));
@@ -162,7 +203,7 @@
   const eEx = G.$('endExtra'); if (eEx) eEx.appendChild(endBox);
   const OFF = 'Offline · not counted', SRV = 'Not counted · server';
   const ERR = { too_fast: 'Not counted · too soon', bad_round: 'Not counted', no_profile: 'Not counted · no name' };
-  const line = (t, soft) => { weekEl.textContent = t; weekEl.classList.toggle('soft', !!soft); };
+  const line = (t, soft) => { weekEl.textContent = t; weekEl.classList.toggle('soft', !!soft); weekEl.classList.toggle('win', !soft && /^🏆/.test(t)); };
   let endSeq = 0;
   G.on('start', () => { endSeq++; });
   G.on('end', (S, res) => { submit(res).catch(() => line(OFF, true)); });
@@ -200,8 +241,9 @@
   const pin = el('div', 'list hgPin'); pin.id = 'hgPin'; pin.hidden = true;
   box.append(top, body, pin); scr.appendChild(box); document.body.appendChild(scr);
   let scope = 'week', kind = 'players', state = {};   // state[scope] = 'loading' | 'error'
-  segScope.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scope = b.dataset.k; render(); fetchScope(); });
-  segKind.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; render(); });
+  let fx = false;   // the next paint that has rows lets them rise in one by one (after an open or a tab change)
+  segScope.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scope = b.dataset.k; fx = true; render(); fetchScope(); });
+  segKind.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; fx = true; render(); });
   closeB.addEventListener('click', () => close());
 
   const cell = (cls, text) => el('span', cls, text);
@@ -231,7 +273,10 @@
     r.append(cell('k', String(rank)), cell('fl', flag(p.country)), n, cell('v', fmt(p.total)));
     return r;
   }
-  function render() { paint(); body.classList.toggle('nt', !body.querySelector('.hgRow')); }
+  function render() {
+    paint(); const rows = body.querySelectorAll('.hgRow'); body.classList.toggle('nt', !rows.length);
+    if (fx && rows.length) { fx = false; [...rows, ...pin.querySelectorAll('.hgRow')].forEach((r, i) => { r.style.setProperty('--i', Math.min(i, 6)); r.classList.add('fx'); }); }
+  }
   function paint() {
     for (const b of segScope.children) { b.classList.toggle('on', b.dataset.k === scope); b.setAttribute('aria-selected', String(b.dataset.k === scope)); }
     for (const b of segKind.children) { b.classList.toggle('on', b.dataset.k === kind); b.setAttribute('aria-selected', String(b.dataset.k === kind)); }
@@ -277,7 +322,7 @@
   }
   async function open(fresh) {
     fresh = fresh === true;
-    scr.classList.add('on'); body.scrollTop = 0; render();
+    scr.classList.add('on'); body.scrollTop = 0; fx = true; render();
     if (!online() && hasTG() && G.net) { const p = G.net.login(true); render(); await p; render(); }   // "Connecting…" while the login runs
     fetchScope(fresh);
   }

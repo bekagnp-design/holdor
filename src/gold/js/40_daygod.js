@@ -102,6 +102,13 @@
     if (bolts.length) drawBolts(ctx, S, k, ox, oy);
   });
 
+  /* a pre-rendered glow (made once): the moon's coin glimmer and the lightning's impact light are drawn from it with globalAlpha,
+     no gradient built per object per frame and no shadowBlur */
+  const sprite = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    if (!x) return c; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, col] of stops) g.addColorStop(o, col); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
+  const GLOW = sprite([[0, 'rgba(255,214,110,.6)'], [0.35, 'rgba(255,200,90,.22)'], [1, 'rgba(255,200,90,0)']]);
+  const BLUE = sprite([[0, 'rgba(220,235,255,.75)'], [1, 'rgba(150,185,255,0)']]);
+
   /* Moon night: an overlay, opaque beyond LIGHT units around the hero, with a soft hole; rivals outside the light are covered
      (their name labels reach into the soft edge, so they get a dark patch too); coins and vaults keep a faint glow */
   function moon(ctx, S, k, ox, oy) {
@@ -127,8 +134,7 @@
       if (!nx) { ctx.fillStyle = 'rgba(255,255,255,' + 0.4 * a + ')'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); } }
     for (const c of S.coins) { const a = fade(Math.hypot(c.x - me.x, c.y - me.y)); if (a <= 0) continue; const sx = c.x * k + ox, sy = c.y * k + oy; if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
       const r = (c.v >= 8 ? 8 : c.v >= 4 ? 6.5 : 5) * k + 1, tw = a * (0.8 + 0.2 * Math.sin(S.t * 3 + c.x * 0.013 + c.y * 0.007));
-      const cg = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3); cg.addColorStop(0, 'rgba(255,214,110,' + 0.6 * tw + ')'); cg.addColorStop(0.35, 'rgba(255,200,90,' + 0.22 * tw + ')'); cg.addColorStop(1, 'rgba(255,200,90,0)');
-      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(sx, sy, r * 3, 0, TAU); ctx.fill();
+      ctx.globalAlpha = tw; ctx.drawImage(GLOW, sx - r * 3, sy - r * 3, r * 6, r * 6); ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(255,228,150,' + 0.75 * tw + ')'; ctx.beginPath(); ctx.arc(sx, sy, r * 0.45, 0, TAU); ctx.fill(); }
     ctx.restore(); DG.drawn++;
   }
@@ -144,10 +150,10 @@
       for (let i = 1; i < N; i++) { const q = i / N; pts.push([x0 + (x - x0) * q + (rr() - 0.5) * 46, -12 + (y + 12) * q]); } pts.push([x, y]);
       const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); };
       ctx.globalAlpha = f; ctx.lineJoin = ctx.lineCap = 'round';
-      ctx.shadowColor = '#9fc4ff'; ctx.shadowBlur = 20; ctx.strokeStyle = 'rgba(160,195,255,.9)'; ctx.lineWidth = 7; path(); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 2.5; path(); ctx.stroke();
-      const ig = ctx.createRadialGradient(x, y, 0, x, y, 90 * k); ig.addColorStop(0, 'rgba(220,235,255,.75)'); ig.addColorStop(1, 'rgba(150,185,255,0)');
-      ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(x, y, 90 * k, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(140,180,255,.22)'; ctx.lineWidth = 22; path(); ctx.stroke();   // the halo (no shadowBlur: cheap on phones)
+      ctx.strokeStyle = 'rgba(160,195,255,.9)'; ctx.lineWidth = 7; path(); ctx.stroke();
+      ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 2.5; path(); ctx.stroke();
+      const R = 90 * k * (1 + 0.25 * (1 - f)); ctx.drawImage(BLUE, x - R, y - R, R * 2, R * 2); }
     ctx.restore(); ctx.globalAlpha = 1;
     bolts = bolts.filter(b => S.t - b.t <= BOLT_LIFE && S.t >= b.t);
   }
@@ -171,7 +177,19 @@
     + '#dgChip{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:none;align-items:center;gap:5px;min-height:26px;padding:0 10px 0 4px;border-radius:999px;'
     + 'background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:var(--ink);font:600 12px/1 var(--f);white-space:nowrap;pointer-events:none;transition:box-shadow .2s,color .2s}'
     + '#dgChip i{font-style:normal;font-size:11px;line-height:1;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 24%,transparent)}'
-    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 0 14px rgba(245,196,81,.35)}';
+    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 0 14px rgba(245,196,81,.35)}'
+    /* light and motion (the owner, 2026-12-03): the chip glows in its god's colour (a halo on a pseudo-element that breathes slowly,
+       brighter on press), the icons carry the colour as light; the HUD chip fades in. Only opacity / transform move; decor never takes a tap. */
+    + '@keyframes dgBreath{0%,100%{opacity:.55}50%{opacity:1}}@keyframes dgIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}'
+    + '.dg-ban{position:relative;isolation:isolate}'
+    + '.dg-ban::before{content:"";position:absolute;inset:-6px -4px;border-radius:999px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--dg) 30%,transparent),transparent);opacity:.55;animation:dgBreath 4s ease-in-out infinite}'
+    + '.dg-ban:active::before{animation:none;opacity:1}'
+    + '.dg-ban i{box-shadow:0 0 14px color-mix(in srgb,var(--dg) 45%,transparent),inset 0 .5px 0 rgba(255,255,255,.25)}'
+    + '#dgPop.on{box-shadow:var(--sh),inset 0 0 0 .5px rgba(255,255,255,.14),0 0 30px color-mix(in srgb,var(--dg) 30%,transparent)}'
+    + '#dgPop::before{box-shadow:0 0 14px color-mix(in srgb,var(--dg) 45%,transparent)}'
+    + '#dgChip i{box-shadow:0 0 10px color-mix(in srgb,var(--dg) 50%,transparent)}#dgChip.on{animation:dgIn .3s cubic-bezier(.2,.8,.2,1) backwards}'
+    + 'body:has(.scr.on:not(#title)) .dg-ban::before{animation-play-state:paused}'
+    + '@media (prefers-reduced-motion:reduce){.dg-ban::before,#dgChip.on{animation:none!important}.dg-ban::before{opacity:.8}}';
   document.head.appendChild(css);
 
   /* a tap unfolds the chip in place (centred on it, inside the 16 px gutters): the effect, then the next god
