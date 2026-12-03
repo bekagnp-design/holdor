@@ -1099,3 +1099,10 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
   toward ×3, bank bursts, robbery flashes with a small shake, skill light, a pulsing ×-chip and a last-10-s timer. `t_gamefx.js`.
 - Boards, Ladder, Profile, Day-god, Chat, Card, Online room, Heroes sheet, Level-up: entrances, glows and bursts in their own modules.
 - Reduced motion keeps the light and stops the motion. 60 fps on home and in a round at 390×844 (same as 6.5, p95 equal).
+
+## FLEECE 6.6.1 hotfix (2026-12-04)
+- The owner's iPhone in an online round: "draw: The index is not in the allowed range." on every frame over the whole screen (the round went
+  on underneath; the friend played on). iOS Safari throws IndexSizeError where Chrome quietly draws nothing (a 0-size image or source rectangle
+  in drawImage, a negative radius, a colour stop outside 0..1), so no Chromium test saw it; a 288-round fuzz under a Safari emulation did not
+  reproduce the exact state either. Fix in the core: those canvas calls are guarded (bad values draw nothing instead of throwing); a draw
+  error is logged once, shown for 4 s, and the canvas state is reset; the round never stops. `t_safe.js`.
