@@ -11,7 +11,8 @@
       selectionChanged on a hero change and on a tab tap. A Haptics row (On / Off) in Me next to Sound, only where HapticFeedback exists
       (localStorage hg_haptics, default on); off silences every haptic of the game (the Telegram methods are wrapped; G.hook.wrapped).
    4) Streak: consecutive local days with a finished round (localStorage hg_streak {d, n}); a "🔥 N" chip beside the day-god chip on home
-      when N >= 2; a tap says "N days in a row".
+      when N >= 2; a tap says "N days in a row". Online the chip shows the server's days instead (66_golden.js calls
+      G.hook.setServer(days) from hg_streak; null puts the local count back).
    Test hooks: G.hook = { marks, robbedBy, bonus, pending, nearMiss, streak, haptics, hlog, wrapped, friendRooms, day, last } */
 (function () {
   const G = window.G; if (!G || !G.on) return;
@@ -224,7 +225,9 @@
   /* ================= 4) the streak ================= */
   const dayNo = d => { d = d || new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };   // the local calendar day
   function readStreak() { try { const o = JSON.parse(ls.get('hg_streak') || 'null'); if (o && isFinite(o.d) && isFinite(o.n)) return { d: o.d | 0, n: Math.max(0, o.n | 0) }; } catch (e) {} return { d: 0, n: 0 }; }
-  function streak() { const o = readStreak(), t = hook.day(); return t - o.d <= 1 && t >= o.d ? o.n : 0; }   // alive while today or yesterday was played
+  let srv = null;   // the server's days (66_golden: hg_streak, UTC days) while online; null = offline, the local count below
+  function streak() { if (srv != null) return srv; const o = readStreak(), t = hook.day(); return t - o.d <= 1 && t >= o.d ? o.n : 0; }   // alive while today or yesterday was played
+  function setServer(n) { const v = n == null || !isFinite(n) ? null : Math.max(0, n | 0); if (v === srv) return; srv = v; chip(); }
   function streakBump() { const o = readStreak(), t = hook.day(); if (o.d === t) return; o.n = t - o.d === 1 ? o.n + 1 : 1; o.d = t; ls.set('hg_streak', JSON.stringify(o)); chip(); }
   function chip() {
     const n = streak(), box = $('titleExtra'); let c = $('hkStreak');
@@ -243,7 +246,7 @@
   const hook = G.hook = {
     get marks() { return [...marks].map(p => p.id); }, get robbedBy() { const o = {}; for (const [p, v] of robbedBy) o[p.id] = v; return o; },
     get bonus() { return bonus; }, get pending() { return pend; }, friendRooms,
-    nearMiss: () => (G.S ? nearMiss(G.S) : ''), streak, chip, get haptics() { return hapOn; }, set haptics(v) { setHap(v, true); }, hlog, wrapped,
+    nearMiss: () => (G.S ? nearMiss(G.S) : ''), streak, chip, setServer, get haptics() { return hapOn; }, set haptics(v) { setHap(v, true); }, hlog, wrapped,
     day: () => dayNo(), last: null
   };
 })();

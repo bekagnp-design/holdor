@@ -324,3 +324,25 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   the light stays.
 - Test hooks: `G.gamefx = { CF, parts, flying, bursts, texts, pk, danger, follows(p), moving, drawn, shake, reduced, MAXP, MAXB, heatRgb }`
   (`CF` switches the layers off for profiling).
+
+## v9: the Golden Hero and the streak gift (server-backed; 2026-12-03)
+- **Server (`backend/holdor_g5.sql`, additive on g1..g4; test `backend/test/g5_test.py`):**
+  - The Golden Hero of a week (Monday 00:00 – Monday 00:00 UTC) = the best single-round score (`coalesce(hg_rounds.score, banked)`)
+    of the PREVIOUS full week; a tie goes to the earlier round. Cached lazily in `hg_golden_weeks` (one row per closed week).
+  - `hg_golden(token) → {week, until, hero:{name, flag, country, god, score} | null, mine, me_best_this_week, leader_this_week:{name, flag, score} | null}`
+    (null token: mine false; never a Telegram id).
+  - Two gift looks, `active = false` (never sold; `stars` = 1 is only the column's nominal value, never a price):
+    `crown_golden` (kind `crown`, new) — no `hg_owned` row: `hg_shop` reports it in items (sold false), owned and equipped for the current
+    holder while his week lasts, `hg_shop_equip` answers ok for it; `trail_laurel` (kind `trail`) — the 7-day streak gift.
+  - `hg_streak(token) → {days, claimed, can_claim}` (days = consecutive UTC days ending today or yesterday with a round);
+    `hg_streak_claim(token) → {ok, sku:'trail_laurel', days} | {error:'auth'|'not_yet'|'claimed'}`, once per player: an `hg_orders` row with
+    status `gift` (new; no charge id) + the `hg_owned` row. g4's revenue view counts `paid` only and the refund view `orphan` only, so a
+    gift is never revenue and never refundable; precheck / confirm refuse a non-pending order. Re-running g4 after g5: re-run g5 after it.
+- **Client (`src/gold/js/66_golden.js`, test `tests/gold/t_golden.js`):** the chip `#gdChip` "👑 <flag> <name> · Golden Hero" in `#titleExtra`
+  right under the day-god chip, only with a hero (a short upright phone: a 44 px 👑 in the day-god row, `#titleExtra.gdRow`); the sheet
+  `#gdSheet` (the hero and his score, this week's leader, my best, one line). When I am the hero: a laurel-gold wreath on my hero's upper
+  rim, open at the top (never over the Lv 10 crown or the labels), in rounds (`G.on('draw')`, my hero only) and on the home medallion
+  (`#gdFx`). Streak: 65_hook's 🔥 chip shows the server's days online (`G.hook.setServer(days)`, local count offline); at 7 days a
+  "🎁 Streak gift · Claim" row in Me (`#gdClaim`) and the shop's laurel card ("🔥 N/7" → "🎁 Claim"); once owned, the card shows a
+  "Gift" tag and Equip (95_shop.js: `GIFT`, `trail_laurel` in `LOOKS`, laurel-leaf particles). `G.golden = { load, claim, open, close,
+  state, crown, drawn, paint, mine, streak }`.

@@ -25,7 +25,11 @@
      ‹ › buttons and the name, clipped to a circle of 1.35 x the medallion (the aura, the medal rim, the trail as orbiting particles;
      the frame as a gold capsule round #stName), drawn only while the bare home screen shows. Previews are drawn at the card's
      CSS size x DPR (at least 2). Particles use Math.random, never G.rnd, so a round's numbers are the same with or without a look.
-   - G.shop = { open, close, load, buy, equip, state, looks(), owned(), LOOKS, drawn: {round, home, preview}, canPay() }. */
+   - Gift looks (v9, backend/holdor_g5.sql), never sold: 'trail_laurel' (the 7-day streak gift, 66_golden.js) shows, once owned, as a
+     card with a "Gift" tag instead of a price and Equip / Equipped like any look; before that, while the server's streak is known,
+     its card says "🔥 N/7" (disabled) or "🎁 Claim" (G.golden.claim()). The Golden Hero's 'crown_golden' is drawn by 66_golden.js,
+     not here (not in LOOKS, so the shop neither lists nor toggles it).
+   - G.shop = { open, close, load, buy, equip, state, looks(), owned(), LOOKS, drawn: {round, home, preview}, canPay(), render }. */
 (function () {
   const G = window.G; if (!G || !G.on) return;
   const $ = id => document.getElementById(id);
@@ -43,7 +47,9 @@
     trail_stars:  { kind: 'trail', p: 'star',  c: '#fff2b8' },
     trail_petals: { kind: 'trail', p: 'petal', c: '#ff9ec7' },
     frame_gold:   { kind: 'frame', c: '#f5c451' },
-    medal_enamel: { kind: 'medal', jewels: ['#1f6fd1', '#d12f4a', '#1fa37a', '#f5c451'] } };
+    medal_enamel: { kind: 'medal', jewels: ['#1f6fd1', '#d12f4a', '#1fa37a', '#f5c451'] },
+    trail_laurel: { kind: 'trail', p: 'laurel', c: '#f5c451', c2: '#8fbf4a' } };
+  const GIFT = { trail_laurel: true };   // never sold: earned (a "Gift" tag instead of a price)
   const KINDS = ['aura', 'trail', 'frame', 'medal'];
   const kindOf = sku => (LOOKS[sku] && LOOKS[sku].kind) || null;
 
@@ -224,6 +230,8 @@
       c.globalAlpha = al;
       if (L.p === 'spark') { const sl = 0.05 * Math.max(1, scale); c.strokeStyle = L.c; c.lineCap = 'round'; c.lineWidth = Math.max(1.2, 1.8 * s); c.beginPath(); c.moveTo(X, Y); c.lineTo(X - p.vx * sl * k, Y - p.vy * sl * k); c.stroke(); c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(X, Y, 0.8 * s, 0, TAU); c.fill(); }
       else if (L.p === 'star') { const R = 4.2 * s; c.fillStyle = L.c; c.beginPath(); for (let k = 0; k < 10; k++) { const an = p.rot + k * Math.PI / 5, rr = k % 2 ? R * 0.45 : R; c.lineTo(X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } c.closePath(); c.fill(); }
+      else if (L.p === 'laurel') { const ln = 4.6 * s; c.fillStyle = p.s > 1 ? L.c : L.c2; c.beginPath(); c.ellipse(X, Y, ln, ln * 0.38, p.rot, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(90,60,0,.5)'; c.lineWidth = Math.max(0.6, 0.5 * s); c.beginPath(); c.moveTo(X - Math.cos(p.rot) * ln * 0.8, Y - Math.sin(p.rot) * ln * 0.8); c.lineTo(X + Math.cos(p.rot) * ln * 0.8, Y + Math.sin(p.rot) * ln * 0.8); c.stroke(); }
       else { c.fillStyle = L.c; c.beginPath(); c.ellipse(X, Y, 3.4 * s, 1.8 * s, p.rot, 0, TAU); c.fill(); }
     }
     c.restore();
@@ -301,7 +309,8 @@
     '.shBtn{min-height:44px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:700 15px var(--f);font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .15s,background .15s}',
     '.shBtn:active{transform:scale(.97)}.shBtn.buy{color:var(--gold)}.shBtn.eq{background:rgba(245,196,81,.18);color:var(--gold)}.shBtn.on{background:var(--gold);color:#1a1206}',
     '.shBtn[disabled]{opacity:.55}',
-    '#shNote{min-height:18px;text-align:center}' ].join('\n');
+    '#shNote{min-height:18px;text-align:center}',
+    '.shGift{position:absolute;left:14px;top:14px;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:var(--gold);font:700 11px/1.2 var(--f);font-style:normal;letter-spacing:.02em;pointer-events:none}' ].join('\n');
   document.head.appendChild(css);
 
   const scr = el('div', 'scr'); scr.id = 'hgShop';
@@ -313,10 +322,15 @@
 
   const previews = new Map();   // sku → {cv, card, t, b, pool}
   function cards() {   // the server's items; before any answer, the looks this client knows (no price)
-    if (st.items.length) return st.items.filter(i => LOOKS[i.sku] && (i.sold || st.owned.includes(i.sku)));   // a withdrawn look only for its owner
-    return Object.keys(LOOKS).map(sku => ({ sku, kind: LOOKS[sku].kind, title: '', stars: 0 }));
+    if (st.items.length) {
+      const l = st.items.filter(i => LOOKS[i.sku] && (i.sold || st.owned.includes(i.sku)));   // a withdrawn look only for its owner
+      const sk = G.golden && G.golden.streak && G.golden.streak();   // the streak gift, not owned yet: its card while the server's streak is known
+      if (sk && online() && !st.owned.includes('trail_laurel') && !l.some(i => i.sku === 'trail_laurel')) l.push({ sku: 'trail_laurel', kind: 'trail', title: '', stars: 0, sold: false, gift: sk });
+      return l;
+    }
+    return Object.keys(LOOKS).filter(sku => !GIFT[sku]).map(sku => ({ sku, kind: LOOKS[sku].kind, title: '', stars: 0 }));
   }
-  const NAMES = { aura_ember: 'Ember aura', aura_frost: 'Frost aura', aura_jade: 'Jade aura', trail_sparks: 'Spark trail', trail_stars: 'Star trail', trail_petals: 'Petal trail', frame_gold: 'Gold frame', medal_enamel: 'Enamel medal' };
+  const NAMES = { aura_ember: 'Ember aura', aura_frost: 'Frost aura', aura_jade: 'Jade aura', trail_sparks: 'Spark trail', trail_stars: 'Star trail', trail_petals: 'Petal trail', frame_gold: 'Gold frame', medal_enamel: 'Enamel medal', trail_laurel: 'Laurel trail' };
   function render() {   // the cards are kept per sku and updated in place (a button never moves under a finger)
     if (!scr.classList.contains('on')) return;
     const list = cards(), pay = canPay(), tg = inTG(), keep = new Set(list.map(i => i.sku));
@@ -325,6 +339,7 @@
       let p = previews.get(i.sku);
       if (!p) { const cv = el('canvas'); cv.width = 480; cv.height = 320; const card = el('div', 'shCard'); card.dataset.sku = i.sku;
         const t = el('b'), b = el('button', 'shBtn'); b.type = 'button'; b.dataset.sku = i.sku; card.append(cv, t, b);
+        if (GIFT[i.sku]) card.appendChild(el('em', 'shGift', 'Gift'));
         p = { cv, card, t, b, pool: mkPool() }; previews.set(i.sku, p); }
       grid.appendChild(p.card);   // keeps the server's order
       const own = st.owned.includes(i.sku), on = own && st.equipped.includes(i.sku), b = p.b;
@@ -332,6 +347,7 @@
       p.t.textContent = i.title || NAMES[i.sku] || i.sku;
       let txt, cls = 'shBtn', dis = false;
       if (own) { cls += on ? ' on' : ' eq'; txt = on ? 'Equipped' : 'Equip'; }
+      else if (i.gift) { cls += ' buy'; txt = i.gift.can ? '🎁 Claim' : '🔥 ' + Math.min(7, i.gift.days) + '/7'; dis = !i.gift.can || !!(G.golden.state && G.golden.state.busy); }   // earned, never sold
       else if (i.stars > 0 && i.sold) { cls += ' buy'; txt = '⭐ ' + i.stars; dis = !!st.busy; }   // the server's price (or its last answer)
       else { cls += ' buy'; txt = !tg ? 'Open in Telegram' : pay ? '…' : 'Offline'; dis = pay; }   // no server answer yet: no price is shown
       if (st.busy === i.sku || (st.busy === 'wait' && !own)) { txt = '…'; dis = true; }
@@ -343,6 +359,7 @@
   grid.addEventListener('click', e => {
     const b = e.target.closest('.shBtn'); if (!b || b.disabled) return; const sku = b.dataset.sku;
     if (st.owned.includes(sku)) { equip(sku, !st.equipped.includes(sku)); return; }
+    if (GIFT[sku]) { if (G.golden && G.golden.claim) G.golden.claim(); return; }   // a gift is claimed, never bought
     buy(sku);
   });
   function previewFrame(now) {
@@ -394,5 +411,5 @@
   G.on('net', on => { if (on) load().then(() => { if (st.pendingEq) replay(); }); else render(); });
   G.on('title', () => { paintName(); kick(); });
 
-  G.shop = { open, close, load, buy, equip, state: st, looks: worn, owned: () => st.owned.slice(), LOOKS, drawn, canPay, inTG, layoutHome, replay, invoiceWait: 0 };
+  G.shop = { open, close, load, buy, equip, render, state: st, looks: worn, owned: () => st.owned.slice(), LOOKS, drawn, canPay, inTG, layoutHome, replay, invoiceWait: 0 };
 })();
