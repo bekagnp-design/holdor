@@ -64,11 +64,11 @@ const CORE_MINE = ['hgPod', 'tabPlay', 'tabOnline', 'hgTitleBoard', 'hgChatBtn',
 const titleFits = (pg, w, h) => pg.evaluate(([keep, w, h]) => {
   const scr = document.getElementById('title'), r = e => e.getBoundingClientRect(), on = b => b.top >= 0 && b.bottom <= h && b.left >= 0 && b.right <= w;
   const hid = [], hide = ids => { for (const id of ['titleExtra', 'titleLinks']) for (const c of document.getElementById(id).children) if (ids.indexOf(c.id) < 0 && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; } };
-  hide(['tabPlay']); const base = scr.scrollHeight - scr.clientHeight; for (const c of hid.splice(0)) c.style.display = '';
+  hide(['tabOnline']); const base = scr.scrollHeight - scr.clientHeight; for (const c of hid.splice(0)) c.style.display = '';
   hide(keep);
-  const help = r(document.getElementById('tabPlay'));
+  const help = r(document.getElementById('tabOnline'));
   const out = { base, scroll: scr.scrollHeight - scr.clientHeight, play: on(r(document.getElementById('play'))),
-    links: [...document.querySelectorAll('#titleLinks > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.abs(r(e).top - help.top) < 2]) };
+    links: [...document.querySelectorAll('#titleLinks > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.abs(r(e).bottom - help.bottom) < 2]) };
   for (const c of hid) c.style.display = ''; out.ok = (base > 1 ? out.scroll <= base + 1 : out.scroll <= 1 && out.play) && out.links.every(l => l[1] && l[2] >= 52 && l[3] >= 44 && l[4]); return out; }, [CORE_MINE, w, h]);
 const titleNote = (tag, f) => { if (f.base > 1) console.log('INFO ' + tag + ': the core title alone scrolls ' + f.base + ' px (a core change; see the report); this module adds ' + (f.scroll - f.base) + ' px'); };
 const errHidden = pg => pg.evaluate(() => getComputedStyle(document.getElementById('err')).display === 'none');

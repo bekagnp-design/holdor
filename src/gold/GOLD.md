@@ -234,3 +234,29 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   ×0.1 per second unbanked, up to ×3; banking locks in carry × multiplier as **score**; being robbed resets the multiplier to ×1.
   Gold itself stays conserved (`G.total() === minted`); only the score is multiplied. The server needs a g3 change: the score cap
   becomes minted × 3 (and banked × rank ≤ minted × 3). Until g3 is applied the client sends the plain gold.
+
+## The heroes page and the meaning of levels (the owner, 2026-12-03)
+- **`src/gold/js/45_heroes.js`** (+ `tests/gold/t_heroes.js`): the sheet `#hgHero` (`.scr` + `.sheetH`: the name, the land's flag
+  (the own country's only, else two + "+N"; "Your legend"), ✕). Ways in: the 44 px **"Lv N ›" capsule** under the home medallion
+  (`#hgStLv`, a pulsing gold dot when a gift waits; at Lv 10 "the Golden ›"), a tap on the medallion or the name, a long press or a double
+  tap on a picker card, the lock tile. Picker cards get a gold dot when that hero has a gift to pick (`.trn-pend`, 50_training.js).
+- The sheet, top to bottom (portrait): ‹ medallion (the level looks) · "Lv N" + XP bar (MAX at 10) · "🎁 N gifts" pill (scrolls to the gifts) ›;
+  **the skill video** (one scene per hero, 2.8-4 s each, `G.heroes.scene(g) → {T, cast}`; a ghost of the HUD skill button bottom right is
+  tapped at the cast moment and refills its cooldown; the canvas backing store follows `clientWidth × min(3, DPR)`), its caption (skill word,
+  ⏱ cooldown chip, one line without the repeated skill word); **the level road** card: "170 XP → Lv 6 · Gold ring at Lv 7", Lv 1..10 (each
+  done level shows its gift as "Reach +5%", pending ones "Pick", the next level its two choices from `G.train.upcoming(g)`, the four looks
+  drawn in their nodes at Lv 3/5/7/10, greyed until reached; edge fade mask), the trained numbers "Reach 179 · Strike 26%"; the gifts to pick;
+  a two-line story (muted; hidden below 720 px and in landscape). A locked hero: "🔒 N rounds", no road but "Play N more rounds to unlock" +
+  a bar, the button "Locked". Landscape: the video (caption on the picture) left, the rest right, a 44 px header. ‹ ›, a swipe or a tab bar
+  tab; switching slides the video and medallion in (220 ms; none under `prefers-reduced-motion`, which also freezes the sweep and sparks).
+- **Levels show:** Lv 3 an aura, Lv 5 sparks behind the moving hero, Lv 7 a gold enamel ring, Lv 10 a crown on the disc's top edge and
+  "the Golden". Drawn for the human hero only (`G.on('draw')`, the level read once per round); the core lifts the hero's "You" and gold
+  labels above the crown through the mod **`lift`** (px; 0 for everyone else). On the home medallion: an overlay canvas `#hgStFx` (looks +
+  a shine sweep), drawn only while the bare home screen shows (any other `.scr.on` stops it) and, at Lv 1-2, only during the sweep.
+- **Training (`50_training.js`):** every legend has two gifts of his own (Dali hasteT/speed, Robin outlawT/cd, Koroğlu dash/cd, Wukong
+  leapD/cd, Anansi webR/webT, Kitsune foxT/cd, Anubis judgeT/cd, Perun strikeShare/cd), plus `bank` / `purse`; same rules (3 takes,
+  ±15 %, the human hero only). The save keeps the order of the gifts (`r.h`). Hooks: `G.train.history(g)`, `G.train.pick(g, id)`,
+  `G.train.order(g)`, `G.train.upcoming(g)`.
+- **Online (`90_online.js`):** a remote hero sends his legend number too (hasteT, outlawT, leapD, webR/webT, foxT, judgeT, strikeShare,
+  dash), and the host clamps each to its legal range (base .. +15 %, the strike +12 %; dash per god: Hermes 0.3-0.345, Koroğlu 0.5-0.575).
+- Test hooks: `G.heroes = { open, close, shift, list, locked, level, looks, scene, frameAt, frames, drawn, god, on, playing, sparks, COS, STORY, medal }`.

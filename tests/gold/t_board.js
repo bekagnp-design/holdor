@@ -83,13 +83,13 @@ const MINE = { title: ['hgPod', 'tabPlay', 'tabOnline', 'hgTitleBoard', 'hgChatB
 const SLOTS = { title: ['titleExtra', 'titleLinks'], end: ['endExtra', 'endLinks'] };
 const screenFits = (pg, which, w, h) => pg.evaluate(([which, keep, slots, w, h]) => {
   const scr = document.getElementById(which), r = e => e.getBoundingClientRect(), on = b => b.top >= 0 && b.bottom <= h && b.left >= 0 && b.right <= w;
-  const core = which === 'title' ? ['tabPlay'] : ['share', 'change'];
+  const core = which === 'title' ? ['tabOnline'] : ['share', 'change'];
   const hid = [], hide = ids => { for (const id of slots) for (const c of document.getElementById(id).children) if (ids.indexOf(c.id) < 0 && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; } };
   hide(core); const base = scr.scrollHeight - scr.clientHeight; for (const c of hid.splice(0)) c.style.display = '';
   hide(keep);
   const pri = document.getElementById(which === 'title' ? 'play' : 'again'), links = slots[1], first = document.getElementById(core[0]);
   const out = { base, scroll: scr.scrollHeight - scr.clientHeight, pri: on(r(pri)),
-    links: [...document.querySelectorAll('#' + links + ' > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.round(r(e).top), Math.abs(r(e).top - r(first).top) < 2]) };
+    links: [...document.querySelectorAll('#' + links + ' > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.round(r(e).top), Math.abs(r(e).bottom - r(first).bottom) < 2]) };
   /* one row is asked of icon buttons only: a wider .sec another module made of a core link (the share card) may wrap the row */
   out.allIb = [...document.querySelectorAll('#' + links + ' > *')].filter(e => e.offsetParent).every(e => e.classList.contains('ib'));
   for (const c of hid) c.style.display = '';
@@ -131,8 +131,8 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
       'G.board.top3("title") returns the rows it rendered (rank, flag, name, total)', t3);
     const tb = await icon(pg, 'hgTitleBoard');
     ok(tb && tb.cls === 'ib' && tb.parent === 'titleLinks' && tb.text === '🏆Boards' && tb.w >= 52 && tb.h >= 52, 'the title link is an icon button 🏆 "Boards" in #titleLinks (≥ 52 px)', tb);
-    const ord = await pg.evaluate(() => { const ids = [...document.getElementById('titleLinks').children].map(e => e.id); return { ids, ok: ids.join() === 'tabPlay,tabOnline,hgTitleBoard,hgChatBtn,tabMe' && document.getElementById('hgMe').parentNode.id === 'meList' && document.getElementById('helpB').parentNode.id === 'meList' }; });
-    ok(ord.ok, 'the tab bar is Play, Online, Boards, Chat, Me; the profile and Rules live in Me', ord.ids);
+    const ord = await pg.evaluate(() => { const ids = [...document.getElementById('titleLinks').children].map(e => e.id); return { ids, ok: ids.join() === 'tabOnline,hgTitleBoard,tabPlay,hgChatBtn,tabMe' && document.getElementById('hgMe').parentNode.id === 'meList' && document.getElementById('helpB').parentNode.id === 'meList' }; });
+    ok(ord.ok, 'the tab bar is Online, Boards, Play (middle), Chat, Me; the profile and Rules live in Me', ord.ids);
     const tf = await screenFits(pg, 'title', 390, 844);
     ok(tf.ok, '390x844: the title with the podium and the icons fits, PLAY and every icon on screen', tf); fitNote('390x844 title', tf);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_podium_390.png') });

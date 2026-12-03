@@ -128,7 +128,7 @@
   }
   const links = document.getElementById('titleLinks');
   if (links) {
-    const st = document.createElement('style'); st.textContent = '#hgSound i{transition:opacity .2s}#hgSound:not(.on) i{opacity:.5}#hgSound.ib.on{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}'; document.head.appendChild(st);   // .on marks the state only: no gold ring (it read as "selected" beside the picked god and PLAY); off: the icon dims
+    const st = document.createElement('style'); st.textContent = '#hgSound i{transition:opacity .2s}#hgSound:not(.on) i{opacity:.5}#hgSound.ib.on{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}#titleLinks #hgSound.ib,#titleLinks #hgSound.ib.on{box-shadow:none}'; document.head.appendChild(st);   // .on marks the state only: no gold ring (it read as "selected" beside the picked god and PLAY); off: the icon dims
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ib'; btn.id = 'hgSound'; btn.innerHTML = '<i></i><span>Sound</span>'; label();
     const help = document.getElementById('helpB'); if (help && help.parentNode === links) links.insertBefore(btn, help); else links.appendChild(btn);   // Rules stays the last icon
     btn.addEventListener('click', () => { setMuted(!muted); if (!muted) { ensure(); play('ui'); } });

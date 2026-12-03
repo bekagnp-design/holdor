@@ -191,10 +191,10 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
 
     const A = await mkPage(b, { name: 'Ann', cc: 'GE', w: 390, h: 844, url: URL_, god: 'thor', cfg: { WAIT: 60 } }); pages.push(A);
     const tb = await box(A.pg, '#tabOnline'), pb = await box(A.pg, '#play');
-    const first = await A.pg.evaluate(() => { const bs = [...document.getElementById('titleLinks').children].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { id: e.id, x: r.left, y: Math.round(r.top) }; }); bs.sort((a, b) => a.y - b.y || a.x - b.x); return bs[0] && bs[0].id; });   // first on screen
+    const first = await A.pg.evaluate(() => { const bs = [...document.getElementById('titleLinks').children].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { id: e.id, x: r.left, y: Math.round(r.top) }; }); bs.sort((a, b) => a.x - b.x); return bs[0] && bs[0].id; });   // first on screen
     const pri = await A.pg.evaluate(() => [...document.querySelectorAll('#title .pri')].filter(e => getComputedStyle(e).display !== 'none').length);
     const f3 = await titleFit(A.pg);
-    ok(tb && tb.shown && tb.h >= 48 && tb.w >= 52 && f3.ib && first === 'tabPlay' && await A.pg.evaluate(() => document.getElementById('tabPlay').nextElementSibling.id === 'tabOnline') && pri === 1 && pb.shown, 'the 🌐 Online tab sits right after Play, >= 52 px; PLAY stays the one primary button', { tb, first, pri });
+    ok(tb && tb.shown && tb.h >= 48 && tb.w >= 52 && f3.ib && first === 'tabOnline' && await A.pg.evaluate(() => document.getElementById('tabOnline').nextElementSibling.id === 'hgTitleBoard') && pri === 1 && pb.shown, 'the 🌐 Online tab comes first, >= 52 px; PLAY stays the one primary button', { tb, first, pri });
     ok(f3.alone.scroll <= 1 && f3.alone.on && f3.alone.play, '390x844: the title with the core and Online fits with no scroll, PLAY and Online in view', f3);
     if (f3.all.scroll > 1 || !f3.all.on) console.log('INFO 390x844: with every module the title scrolls ' + f3.all.scroll + ' px (the other modules\' links)');
     await A.pg.screenshot({ path: path.join(SHOTS, 'online_title_390.png') }); await A.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_title_390.png') });

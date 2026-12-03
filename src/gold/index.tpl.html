@@ -35,6 +35,12 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 /* the home screen (the owner's pick): the chosen god big in the middle, a compact picker under it, an iOS tab bar at the bottom */
 #title,.scr{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 #hud.on~#titleLinks{display:none!important}
+#titleLinks{overflow:visible!important;align-items:flex-end}#titleLinks #tabPlay{flex:0 0 auto;max-width:none;width:76px;height:76px;min-height:76px!important;margin:-30px 6px 0;border-radius:50%;padding:0;justify-content:center;gap:0;
+  background:radial-gradient(circle at 50% 30%,#ffe9a8,#f5c451 45%,#c98a1c);box-shadow:0 0 0 5px rgba(0,0,0,.85),0 0 26px rgba(245,196,81,.55),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,70,0,.45)!important;animation:tpGlow 2.4s ease-in-out infinite}
+#titleLinks #tabPlay i{font-size:0;width:0;height:0;border-style:solid;border-width:15px 0 15px 25px;border-color:transparent transparent transparent #1a1206;margin-left:7px;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}#titleLinks #tabPlay span{display:none}
+#titleLinks #tabPlay:active{transform:scale(.93)}@keyframes tpGlow{0%,100%{box-shadow:0 0 0 5px rgba(0,0,0,.85),0 0 18px rgba(245,196,81,.4),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,70,0,.45)}50%{box-shadow:0 0 0 5px rgba(0,0,0,.85),0 0 34px rgba(245,196,81,.8),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,70,0,.45)}}
+#titleLinks .ib.cur:not(#tabPlay) i{filter:drop-shadow(0 0 6px rgba(245,196,81,.8))}#titleLinks .ib.cur:not(#tabPlay) span{color:var(--gold)}
+@media (max-height:430px) and (min-aspect-ratio:4/3){#titleLinks #tabPlay{width:62px;height:62px;min-height:62px!important;margin-top:-22px}#titleLinks #tabPlay i{border-width:12px 0 12px 20px}}
 #onlineScr,#meScr{justify-content:flex-start}#onlineScr>.sheetH,#meScr>.sheetH{margin-top:0!important;width:min(100%,520px)}#onCv{width:min(44vw,26vh,180px);height:min(44vw,26vh,180px);margin-top:auto}.onTag{font:500 15px var(--f);color:var(--muted)}#onPlay{margin-bottom:auto}
 #meList{width:min(100%,520px)}#meList>.ib{flex-direction:row;justify-content:flex-start;gap:14px;width:100%;min-height:52px;border-radius:0;background:transparent;box-shadow:none;padding:8px 16px;font:500 16px var(--f);color:var(--ink)}#meList>.ib i{font-size:22px;width:28px;text-align:center}#meList>.ib span{color:var(--ink);font-size:16px;max-width:none}#meList>.ib::after{content:"›";margin-left:auto;color:var(--dim);font-size:22px}
 #meList>.ib.on{box-shadow:none}#meList>.ib .lgBadge{position:static;margin-left:auto}#titleLinks{z-index:28!important}
@@ -502,7 +508,8 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   function leaveRound() { if (!S || S.over) return; S.over = true; S.left = true; $('hud').classList.remove('on'); $('sk').classList.remove('on'); $('leaveB').classList.remove('on', 'armed');
     clearTimeout(toastT); $('toast').style.opacity = 0; $('title').classList.add('on'); drawGods(); bestLine(); emit('leave', S); emit('title'); }
   { let armT = 0; $('leaveB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const b = $('leaveB');
-      if (b.classList.contains('armed')) { clearTimeout(armT); leaveRound(); return; }
+      if (b.classList.contains('armed')) { clearTimeout(armT); leaveRound();   // the tap's own click must not land on the tab bar that appears under the finger
+        const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true), 450); return; }
       b.classList.add('armed'); toast('Tap ✕ again to leave', 2600); armT = setTimeout(() => b.classList.remove('armed'), 3000); }); }
   window.addEventListener('keydown', e => { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'j') { if (S) useSkill(S.me); e.preventDefault(); return; } keys.add(k); });
   window.addEventListener('keyup', e => { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return; keys.delete(e.key.toLowerCase()); });
@@ -548,11 +555,13 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     const tPlay = mk('tabPlay', '🎮', 'Play'), tOn = mk('tabOnline', '🌐', 'Online'), tMe = mk('tabMe', '👤', 'Me');
     for (const id of ['hgMe', 'lgBtn', 'hgSound', 'helpB']) { const e = $(id); if (e) me.appendChild(e); }
     const onTile = $('hgOnline'); if (onTile) { onTile.style.display = 'none'; document.body.appendChild(onTile); }   // the Online page's PLAY ONLINE presses it
-    const order = [tPlay, tOn, $('hgTitleBoard'), $('hgChatBtn'), tMe].filter(Boolean);
+    const order = [tOn, $('hgTitleBoard'), tPlay, $('hgChatBtn'), tMe].filter(Boolean);   // Play in the middle, big (the owner, 2026-12-03)
     for (const e of [...tb.children]) if (!order.includes(e)) me.appendChild(e);   // any other module tile goes to Me
     for (const e of order) tb.appendChild(e);
     const show = id => { for (const sc of document.querySelectorAll('.scr.on')) sc.classList.remove('on'); $(id).classList.add('on'); };
-    tPlay.addEventListener('click', () => { show('title'); emit('title'); });
+    tPlay.addEventListener('click', () => { if ($('title').classList.contains('on') && !document.querySelector('.scr.on:not(#title)')) { $('play').click(); return; } show('title'); emit('title'); });   // on home it plays
+    const cur = () => { const on = id => $(id) && $(id).classList.contains('on'); tPlay.classList.toggle('cur', on('title') && !document.querySelector('.scr.on:not(#title)')); tOn.classList.toggle('cur', on('onlineScr')); tMe.classList.toggle('cur', on('meScr') || on('hgProf')); };
+    new MutationObserver(cur).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); cur();
     tOn.addEventListener('click', () => { show('onlineScr'); drawOnline(); });
     tMe.addEventListener('click', () => show('meScr'));
     $('onlineX').addEventListener('click', () => show('title')); $('meX').addEventListener('click', () => show('title'));
@@ -676,8 +685,9 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     sym(ctx, p.god, sx, sy, r * 0.78);
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = '700 12px -apple-system, system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)';
     const nm = (p === S.me && !fake) ? 'You' : (p.flag ? p.flag + ' ' : '') + p.name + (p.bot ? ' · bot' : p.tag ? ' · ' + p.tag : '');
-    ctx.strokeText(nm, sx, sy - r - 18); ctx.fillStyle = '#e9eef5'; ctx.fillText(nm, sx, sy - r - 18);
-    if (p.carry > 0) { const s = p.carry + ((p.mult || 1) >= 1.05 ? ' ×' + p.mult.toFixed(1) : ''); ctx.strokeText(s, sx, sy - r - 5); ctx.fillStyle = '#ffd36a'; ctx.fillText(s, sx, sy - r - 5); }
+    const lift = (p === S.me && !fake) ? Math.max(0, +mod('lift', p, 0) || 0) : 0;   // a module's ornament on the hero (45_heroes.js: the Lv 10 crown) lifts his labels
+    ctx.strokeText(nm, sx, sy - r - 18 - lift); ctx.fillStyle = '#e9eef5'; ctx.fillText(nm, sx, sy - r - 18 - lift);
+    if (p.carry > 0) { const s = p.carry + ((p.mult || 1) >= 1.05 ? ' ×' + p.mult.toFixed(1) : ''); ctx.strokeText(s, sx, sy - r - 5 - lift); ctx.fillStyle = '#ffd36a'; ctx.fillText(s, sx, sy - r - 5 - lift); }
     if (p.bankT > 0) { ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.bankT / mod('bankT', p, BANK_T))); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
