@@ -125,7 +125,7 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     ok(def.open === 3000 && def.closed === 20000 && def.full === 30000 && def.on, 'online; the chat polls every 3 s while open (a refresh from since 0 every 30 s) and every 20 s while closed (defaults)', def);
     const tb = await pg.evaluate(() => { const e = document.getElementById('hgChatBtn'), r = e.getBoundingClientRect(); return { in: e.parentElement.id, ib: e.classList.contains('ib'), i: e.querySelector('i').textContent, t: e.querySelector('span').textContent, h: r.height, w: r.width, dot: !e.querySelector('.hgDot').hidden }; });
     ok(tb.in === 'titleLinks' && tb.ib && tb.i === '💬' && tb.t === 'Chat' && tb.h >= 52 && tb.w >= 52 && !tb.dot, 'a 💬 "Chat" icon button (.ib) in #titleLinks (≥ 52 px), no dot before any poll', tb);
-    ok(await pg.evaluate(() => document.getElementById('hgChatBtn').previousElementSibling.id === 'hgTitleBoard'), 'Chat is the 4th tab, after Boards', null);
+    ok(await pg.evaluate(() => document.getElementById('hgChatBtn').previousElementSibling.id === 'tabPlay'), 'Chat is the 4th tab, after Play', null);
     // the first closed poll (FIRST_MS after coming online): both channels, since 0
     await T.until(() => T.lists('world').length >= 1 && T.lists('c:GE').length >= 1, 6000);
     await pg.waitForTimeout(300);

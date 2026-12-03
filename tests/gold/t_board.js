@@ -131,8 +131,8 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
       'G.board.top3("title") returns the rows it rendered (rank, flag, name, total)', t3);
     const tb = await icon(pg, 'hgTitleBoard');
     ok(tb && tb.cls === 'ib' && tb.parent === 'titleLinks' && tb.text === '🏆Boards' && tb.w >= 52 && tb.h >= 52, 'the title link is an icon button 🏆 "Boards" in #titleLinks (≥ 52 px)', tb);
-    const ord = await pg.evaluate(() => { const ids = [...document.getElementById('titleLinks').children].map(e => e.id); return { ids, ok: ids.join() === 'tabPlay,tabOnline,hgTitleBoard,hgChatBtn,tabMe' && document.getElementById('hgMe').parentNode.id === 'meList' && document.getElementById('helpB').parentNode.id === 'meList' }; });
-    ok(ord.ok, 'the tab bar is Play, Online, Boards, Chat, Me; the profile and Rules live in Me', ord.ids);
+    const ord = await pg.evaluate(() => { const ids = [...document.getElementById('titleLinks').children].map(e => e.id); return { ids, ok: ids.join() === 'tabOnline,hgTitleBoard,tabPlay,hgChatBtn,tabMe' && document.getElementById('hgMe').parentNode.id === 'meList' && document.getElementById('helpB').parentNode.id === 'meList' }; });
+    ok(ord.ok, 'the tab bar is Online, Boards, Play (middle), Chat, Me; the profile and Rules live in Me', ord.ids);
     const tf = await screenFits(pg, 'title', 390, 844);
     ok(tf.ok, '390x844: the title with the podium and the icons fits, PLAY and every icon on screen', tf); fitNote('390x844 title', tf);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_podium_390.png') });
