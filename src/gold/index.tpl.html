@@ -135,6 +135,13 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 }
 @media (max-height:380px) and (min-aspect-ratio:4/3){#title,.scr{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#best{display:none}#hgPod .hgPodH{display:none}}
 @media (max-height:340px) and (min-aspect-ratio:4/3){#title>h1{font-size:28px}#stCv{width:min(28vh,90px);height:min(28vh,90px)}#stName{font-size:20px}#again,#play{min-height:48px}#endLinks .ib{min-height:44px}#title.on,#end.on{row-gap:4px}}
+/* PLAY is the dominant button (the owner, 2026-12-03: "PLAY in the middle and bigger"): taller, wider, a bigger word; on a
+   short upright phone the page keeps clear of the tab bar's raised gold disc, so the disc never sits over PLAY */
+#title>#play{min-height:68px;width:min(100%,420px);border-radius:20px;font:800 24px/1 var(--f);letter-spacing:.08em}
+@media (max-height:720px) and (max-aspect-ratio:1/1){#title>#play{min-height:62px;font-size:22px}}
+@media (max-height:600px) and (max-aspect-ratio:1/1){#title>#play{min-height:58px}#title{padding-bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media (max-height:430px) and (min-aspect-ratio:4/3){#title>#play{min-height:62px;width:100%;font-size:22px}}
+@media (max-height:340px) and (min-aspect-ratio:4/3){#title>#play{min-height:54px;font-size:20px}}
 /* the in-round HUD on a narrow upright phone: the clock right, the top 4 under it; a toast low, over nothing */
 @media (max-width:389px) and (max-aspect-ratio:1/1){.tc{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none}.tr{top:calc(74px + env(safe-area-inset-top))}}
 @media (max-aspect-ratio:1/1){#toast{top:auto;bottom:calc(120px + env(safe-area-inset-bottom))}}
