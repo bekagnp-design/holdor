@@ -104,7 +104,7 @@ begin
 end $$;
 
 -- my friend code (made on the first call; renew = a new one, at most once per 10 min)
-drop function if exists hg_friend_code(uuid);   -- an early draft of this file had no `renew` (never applied on Supabase)
+drop function if exists hg_friend_code(uuid);   -- the first g6 (applied 2026-12-04, holdor_g6_fleece_friends) had no `renew`
 create or replace function hg_friend_code(token uuid, renew boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare pid bigint := hg_fr_who(token); c text; t timestamptz; n int := 0;
@@ -143,7 +143,7 @@ begin
 end $$;
 
 -- add a friend by his code: both sides at once (peek: only say whose code it is)
-drop function if exists hg_friend_add(uuid, text);   -- an early draft of this file had no `peek` (never applied on Supabase)
+drop function if exists hg_friend_add(uuid, text);   -- the first g6 (applied 2026-12-04, holdor_g6_fleece_friends) had no `peek`
 create or replace function hg_friend_add(token uuid, code text, peek boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare pid bigint := hg_fr_who(token); c text; fr bigint; pr hg_profiles; f uuid; pk boolean := coalesce(peek, false); g text;
