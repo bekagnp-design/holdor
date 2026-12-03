@@ -48,7 +48,7 @@
     trail_petals: { kind: 'trail', p: 'petal', c: '#ff9ec7' },
     frame_gold:   { kind: 'frame', c: '#f5c451' },
     medal_enamel: { kind: 'medal', jewels: ['#1f6fd1', '#d12f4a', '#1fa37a', '#f5c451'] },
-    trail_laurel: { kind: 'trail', p: 'laurel', c: '#f5c451', c2: '#8fbf4a' } };
+    trail_laurel: { kind: 'trail', p: 'laurel', c: '#ffd45e', c2: '#ffeaa0' } };   // bright gold leaves, a light rim (no olive: it read as brown on the dark)
   const GIFT = { trail_laurel: true };   // never sold: earned (a "Gift" tag instead of a price)
   const KINDS = ['aura', 'trail', 'frame', 'medal'];
   const kindOf = sku => (LOOKS[sku] && LOOKS[sku].kind) || null;
@@ -216,7 +216,8 @@
   const mkPool = () => ({ ps: [], last: null, acc: 0 });
   function emit(pool, L, x, y, dt, rate, r, sp) {
     pool.acc += dt * rate;
-    while (pool.acc >= 1 && pool.ps.length < 90) { pool.acc -= 1; const a = Math.random() * TAU, v = (sp || 1) * (6 + Math.random() * 14);
+    while (pool.acc >= 1 && pool.ps.length < 90) { pool.acc -= 1; if (L.p === 'laurel' && Math.random() < 0.5) continue;   // laurel: fewer, larger leaves
+      const a = Math.random() * TAU, v = (sp || 1) * (6 + Math.random() * 14);
       pool.ps.push({ x: x + Math.cos(a) * r * 0.5, y: y + Math.sin(a) * r * 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (L.p === 'petal' ? 4 : 0), age: 0, life: 0.6 + Math.random() * 0.6, rot: Math.random() * TAU, s: 0.7 + Math.random() * 0.6 }); }
     if (pool.acc > 1) pool.acc = 1;
   }
@@ -230,8 +231,12 @@
       c.globalAlpha = al;
       if (L.p === 'spark') { const sl = 0.05 * Math.max(1, scale); c.strokeStyle = L.c; c.lineCap = 'round'; c.lineWidth = Math.max(1.2, 1.8 * s); c.beginPath(); c.moveTo(X, Y); c.lineTo(X - p.vx * sl * k, Y - p.vy * sl * k); c.stroke(); c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(X, Y, 0.8 * s, 0, TAU); c.fill(); }
       else if (L.p === 'star') { const R = 4.2 * s; c.fillStyle = L.c; c.beginPath(); for (let k = 0; k < 10; k++) { const an = p.rot + k * Math.PI / 5, rr = k % 2 ? R * 0.45 : R; c.lineTo(X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } c.closePath(); c.fill(); }
-      else if (L.p === 'laurel') { const ln = 4.6 * s; c.fillStyle = p.s > 1 ? L.c : L.c2; c.beginPath(); c.ellipse(X, Y, ln, ln * 0.38, p.rot, 0, TAU); c.fill();
-        c.strokeStyle = 'rgba(90,60,0,.5)'; c.lineWidth = Math.max(0.6, 0.5 * s); c.beginPath(); c.moveTo(X - Math.cos(p.rot) * ln * 0.8, Y - Math.sin(p.rot) * ln * 0.8); c.lineTo(X + Math.cos(p.rot) * ln * 0.8, Y + Math.sin(p.rot) * ln * 0.8); c.stroke(); }
+      else if (L.p === 'laurel') {   // a pointed gold leaf: a light rim, a darker vein, a glint while it is young
+        const ln = 7 * s, w = ln * 0.4, cr = Math.cos(p.rot), sr = Math.sin(p.rot), ax = X - cr * ln, ay = Y - sr * ln, bx = X + cr * ln, by = Y + sr * ln, nx = -sr * w, ny = cr * w;
+        c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(X + nx, Y + ny, bx, by); c.quadraticCurveTo(X - nx, Y - ny, ax, ay); c.closePath();
+        c.fillStyle = p.s > 1 ? L.c : '#f5c451'; c.fill(); c.strokeStyle = L.c2; c.lineWidth = Math.max(0.8, 0.45 * s); c.stroke();
+        c.strokeStyle = 'rgba(150,95,10,.7)'; c.lineWidth = Math.max(0.6, 0.35 * s); c.beginPath(); c.moveTo(ax + cr * ln * 0.3, ay + sr * ln * 0.3); c.lineTo(bx - cr * ln * 0.2, by - sr * ln * 0.2); c.stroke();
+        if (u < 0.35) { c.fillStyle = 'rgba(255,250,225,' + (0.9 * (1 - u / 0.35)).toFixed(3) + ')'; c.beginPath(); c.arc(X + nx * 0.3, Y + ny * 0.3, Math.max(0.8, 0.9 * s), 0, TAU); c.fill(); } }
       else { c.fillStyle = L.c; c.beginPath(); c.ellipse(X, Y, 3.4 * s, 1.8 * s, p.rot, 0, TAU); c.fill(); }
     }
     c.restore();

@@ -5,6 +5,9 @@
 # hg_streak_claim ('trail_laurel' once, an hg_orders row of status 'gift'), and g4's readers staying right: no revenue, nothing to
 # refund, no invoice for a gift look, a refund of the gift impossible, precheck / confirm of a gift order refused; rights (RLS,
 # no table rights, grants, security definer, search_path with pg_temp); no Telegram id in any answer; re-running g5 (and g1..g5).
+# Review fixes: a round at the theoretical maximum (banked >= minted) never holds the crown; deleting the holder's round (a voided
+# forgery) names the runner-up on the next call (round_id cascades); the cache is filled only from one minute after Monday 00:00 UTC;
+# hg_shop / hg_shop_equip call hg_gold_holder (a re-run of g4 alone would drop the crown); the leader index exists.
 # Loads g1..g5 itself on a database prepared like run_all.sh (players + sessions of holdor_supabase.sql).
 # Local database only (HG_DB picks another local database); never a Supabase project.
 import os, json, uuid
@@ -56,9 +59,9 @@ TOK = {k: q1('insert into sessions (tg_id) values (%s) returning token::text', P
 MON = q1("select date_trunc('week', now() at time zone 'utc') at time zone 'utc'")   # this week's Monday 00:00 UTC
 PREV = q1("select to_char((date_trunc('week', now() at time zone 'utc') - interval '7 days'), 'YYYY-MM-DD')")
 q("delete from hg_golden_weeks where week = %s::date", PREV)   # this test decides last week (its scores beat any other test's rows)
-def rnd(k, at_sql, banked, score=None, god='thor'):
+def rnd(k, at_sql, banked, score=None, god='thor', minted=200000):   # inserted directly: big numbers make this test's rounds the best
     return q1("insert into hg_rounds (tg_id, god, banked, rank, heroes, robs, lost, minted, at, country, score) "
-              f"values (%s, %s, %s, 1, 8, 0, 0, 812, {at_sql}, %s, %s) returning id", PID[k], god, banked, CTRY[k], score)
+              f"values (%s, %s, %s, 1, 8, 0, 0, %s, {at_sql}, %s, %s) returning id", PID[k], god, banked, minted, CTRY[k], score)
 seen = []
 def A(fn, **kw):
     r = call('anon', fn, **kw); seen.append(r); return r
@@ -67,14 +70,21 @@ def A(fn, **kw):
 check('hg_golden_weeks: RLS on, anon / authenticated have no rights', q1("select relrowsecurity from pg_class where relname = 'hg_golden_weeks'")
       and not any(q1('select has_table_privilege(%s, %s, %s)', r, 'hg_golden_weeks', p) for r in ('anon', 'authenticated') for p in ('select', 'insert', 'update', 'delete')))
 PUB = {'hg_golden(uuid)', 'hg_streak(uuid)', 'hg_streak_claim(uuid)', 'hg_shop(uuid)', 'hg_shop_equip(uuid,text,boolean)'}
-INT = {'hg_gold_monday()', 'hg_gold_flag(text)', 'hg_gold_holder()', 'hg_gold_streak(bigint)'}
+INT = {'hg_gold_monday()', 'hg_gold_flag(text)', 'hg_gold_best(timestamptz,timestamptz)', 'hg_gold_week(timestamptz)', 'hg_gold_holder()', 'hg_gold_streak(bigint)'}
 ex = lambda r, f: q1('select has_function_privilege(%s, %s, %s)', r, f, 'execute')
 check('anon / authenticated execute hg_golden, hg_streak, hg_streak_claim, hg_shop, hg_shop_equip', all(ex(r, f) for r in ('anon', 'authenticated') for f in PUB))
 check('anon / authenticated cannot execute the helpers', not any(ex(r, f) for r in ('anon', 'authenticated') for f in INT))
 check('the money functions of g4 stay service-role only', not any(ex(r, f) for r in ('anon', 'authenticated') for f in ('hg_shop_create(uuid,text)', 'hg_pay_confirm(text,bigint,integer,text,text)')))
 defs = q("select p.proname, p.prosecdef, coalesce(array_to_string(p.proconfig, ','), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
-         "where n.nspname = 'public' and p.proname in ('hg_golden', 'hg_streak', 'hg_streak_claim', 'hg_gold_holder', 'hg_gold_streak', 'hg_shop', 'hg_shop_equip')")
-check('the g5 functions: security definer, search_path public, pg_temp', len(defs) == 7 and all(sd and 'pg_temp' in cfg and 'public' in cfg for n, sd, cfg in defs), defs)
+         "where n.nspname = 'public' and p.proname in ('hg_golden', 'hg_streak', 'hg_streak_claim', 'hg_gold_holder', 'hg_gold_streak', 'hg_gold_best', 'hg_gold_week', 'hg_shop', 'hg_shop_equip')")
+check('the g5 functions: security definer, search_path public, pg_temp', len(defs) == 9 and all(sd and 'pg_temp' in cfg and 'public' in cfg for n, sd, cfg in defs), defs)
+body = lambda f: q1("select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = %s", f) or ''
+check('hg_shop and hg_shop_equip are g5\'s (they call hg_gold_holder): a re-run of g4 alone would drop the crown, re-run g5 after it',
+      'hg_gold_holder' in body('hg_shop') and 'hg_gold_holder' in body('hg_shop_equip'))
+check('the leader index hg_rounds_gold_idx exists', q1("select count(*) from pg_indexes where indexname = 'hg_rounds_gold_idx'") == 1)
+check('hg_rounds: the golden triggers (update / delete, truncate) beside g3\'s, no foreign key that would block truncate',
+      {r[0] for r in q("select tgname from pg_trigger where tgrelid = 'hg_rounds'::regclass and not tgisinternal")} == {'hg_rounds_alltime', 'hg_rounds_alltime_truncate', 'hg_rounds_golden', 'hg_rounds_golden_truncate'}
+      and q1("select count(*) from pg_constraint where conrelid = 'hg_golden_weeks'::regclass and contype = 'f' and confrelid = 'hg_rounds'::regclass") == 0)
 check('anon calling a helper is refused by Postgres', 'permission denied' in (refused('hg_gold_holder') or ''))
 check('one function per name (re-running g5 adds no overload)', q1("select max(c) from (select count(*) c from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
       "where n.nspname = 'public' and p.proname like 'hg_%%' group by p.proname) z") == 1)
@@ -117,6 +127,35 @@ q("delete from hg_golden_weeks where week = %s::date", PREV)
 check('with the cache cleared it is computed again from the rounds (B 99000 now)', A('hg_golden', token=None)['hero']['name'] == 'GoldBo')
 q("delete from hg_rounds where tg_id = %s and score = 99000", PID['B']); q("delete from hg_golden_weeks where week = %s::date", PREV)
 check('… and back to A', A('hg_golden', token=None)['hero']['name'] == 'GoldAnn')
+# the guard: a forged round at the theoretical maximum (one request: banked = minted, score = minted x 3) never holds the crown
+q("delete from hg_golden_weeks where week = %s::date", PREV)
+rX = rnd('E', "%s::timestamptz - interval '4 days'" % repr(str(MON)), 812, 2436, minted=812)
+check('a round at the theoretical maximum (banked = minted, score x3) does not win the crown (A stays)', A('hg_golden', token=None)['hero']['name'] == 'GoldAnn')
+q("delete from hg_rounds where id = %s", rX)
+# voiding a forgery: deleting the holder's round removes the cached week (cascade); the next call names the runner-up
+rF = rnd('E', "%s::timestamptz - interval '4 days'" % repr(str(MON)), 40000, 120000)
+q("delete from hg_golden_weeks where week = %s::date", PREV)
+check('a forged-looking round under the guard holds the crown while it stands (E)', A('hg_golden', token=None)['hero']['name'] == 'GoldEd')
+q("delete from hg_rounds where id = %s", rF)
+check('the owner deletes it: the cached week goes with it (trigger)', q1("select count(*) from hg_golden_weeks where week = %s::date", PREV) == 0)
+check('… and the next call names the runner-up (A, 90000)', A('hg_golden', token=None)['hero'] == g['hero'])
+q("delete from hg_golden_weeks where week = %s::date", PREV); A('hg_golden', token=None)
+q("update hg_rounds set score = 95000 where tg_id = %s and score = 89998", PID['E'])   # an edit by the owner: the week is computed again
+check('an owner edit of a round in a closed week: the week is computed again (E 95000)', A('hg_golden', token=None)['hero']['name'] == 'GoldEd')
+q("update hg_rounds set score = 89998 where tg_id = %s and score = 95000 and at < %s::timestamptz", PID['E'], str(MON))
+check('… edited back: A again', A('hg_golden', token=None)['hero'] == g['hero'])
+with db.cursor() as k:   # a plain truncate still works (g3's moderation path) and empties the cache; rolled back
+    db.autocommit = False
+    try:
+        k.execute('truncate hg_rounds'); tr = (k.execute('select count(*) from hg_golden_weeks') or k.fetchone()[0])
+    finally: db.rollback(); db.autocommit = True
+check('a plain truncate of hg_rounds still works and empties the cache (rolled back)', tr == 0, tr)
+# the grace minute: just after Monday 00:00 the week is computed, not cached; from a minute on it is cached
+q("delete from hg_golden_weeks where week = %s::date", PREV)
+w30 = q("select tg_id, round_id, score from hg_gold_week(%s::timestamptz + interval '30 seconds')", str(MON))
+check('30 s after Monday 00:00: the week is computed (A) but not cached yet', w30 == [(PID['A'], rA, 90000)] and q1("select count(*) from hg_golden_weeks where week = %s::date", PREV) == 0, w30)
+w2 = q("select tg_id, round_id, score from hg_gold_week(%s::timestamptz + interval '2 minutes')", str(MON))
+check('2 min after: the same answer, now cached', w2 == w30 and q("select tg_id, round_id, score from hg_golden_weeks where week = %s::date", PREV) == w30, w2)
 check('until = next Monday (the crown lasts the week)', q1("select (%s)::timestamptz = %s::timestamptz + interval '7 days'", g['until'], MON))
 
 # ---- the crown in the shop ----

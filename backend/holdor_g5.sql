@@ -1,6 +1,6 @@
 -- ============================================================
 --  FLEECE backend g5 (2026-12-03) — v9 "Golden Hero + streak gift": two free looks earned by play, never sold.
---  Run after holdor_g1..g4.sql (all applied). Additive and safe to re-run: one new table, five new functions; of g4 these are
+--  Run after holdor_g1..g4.sql (all applied). Additive and safe to re-run: one new table, one new index, seven new functions; of g4 these are
 --  replaced with the same signatures and the same answers for everyone but a Golden Hero: hg_shop, hg_shop_equip. Two check
 --  constraints of g4 are widened (hg_shop_items.kind gains 'crown', hg_orders.status gains 'gift'). Re-running g4 alone after
 --  g5 puts back its hg_shop / hg_shop_equip bodies (the Golden Hero's crown then no longer shows in the shop): re-run g5 right after.
@@ -8,15 +8,26 @@
 --
 --  The Golden Hero of a week (Monday 00:00 – Monday 00:00 UTC): the player with the highest single-round score
 --  (coalesce(hg_rounds.score, banked), the g3 rule) in the PREVIOUS full week; a tie goes to the earlier round (at, then id).
+--  The score is the client's claim (g3 bounds it, it cannot prove it). One guard: a round claiming the theoretical maximum
+--  (banked >= minted, i.e. one hero banked every coin of an 8-hero round: score up to minted x 3 for one request) never counts for
+--  the Golden Hero (hg_gold_best). The owner voids a forged round by deleting it (delete from hg_rounds where id = …): the week's
+--  cached row goes with it (the trigger hg_rounds_golden: an update or delete of a round forgets its week's row, a truncate all rows)
+--  and the next call computes the week again from the rounds left (the runner-up).
 --  hg_golden_weeks   the lazily filled cache: one row per closed week (week = its Monday), the holder's tg_id, the round, the
---                    score; a week without rounds keeps a row with tg_id null. A round is always stamped now(), so a closed week
---                    never changes; a holder whose profile is deleted takes his row with him (cascade) and the week is computed
---                    again from the rounds left.
+--                    score; a week without rounds keeps a row with tg_id null. It is filled only from one minute after Monday
+--                    00:00 UTC (a submit begun at 23:59:59 and committed a moment later is still counted); before that the week
+--                    is computed on each call. A deleted or edited round forgets its week (trigger), a deleted profile its rows (cascade); otherwise a
+--                    closed week does not change (a round is always stamped now()).
+--  hg_gold_best(t0, t1) the best eligible round in [t0, t1) (the one place the rule is written); hg_gold_week(t) the previous
+--                    week's row as of t (the cache logic; t is a parameter only so the test can check the grace minute).
+--  Triggers hg_rounds_golden / hg_rounds_golden_truncate on hg_rounds (function hg_gold_forget), beside g3's two alltime triggers.
+--  Index hg_rounds_gold_idx on (coalesce(score, banked) desc, at, id): this week's leader without sorting the week's rounds.
 --  hg_golden(token)  -> {week, until, hero:{name, flag, country, god, score} | null, mine, me_best_this_week, leader_this_week:{name,
 --                    flag, score} | null}. week = the Golden week's Monday ('YYYY-MM-DD'); until = when this week ends (the crown
 --                    lasts until then); mine = the caller is the hero; me_best_this_week = the caller's best single-round score this
---                    week (null without a round, or a null token); leader_this_week = the best single round this week so far (the
---                    same rule). A null token gives mine = false; an unknown token {error:'auth'}. Never a Telegram id.
+--                    week (null without a round, or a null token; every round of mine, the guard does not apply to my own
+--                    number); leader_this_week = the best single round this week so far (the same rule as the hero). A null
+--                    token gives mine = false; an unknown token {error:'auth'}. Never a Telegram id.
 --  The crown: 'crown_golden' in hg_shop_items, kind 'crown', active = false (never sold: hg_shop_create refuses an inactive sku,
 --             so no invoice can ever be made for it). Its `stars` is 1 only because the column needs a value: it is never a price,
 --             never shown as one (the client shows "Gift") and never charged. No hg_owned row: hg_shop(token) reports it in items
@@ -36,6 +47,8 @@
 --                             player equips it like any other.
 --  RLS on for the new table, anon / authenticated no table rights; every function security definer, search_path = public, pg_temp.
 --  anon / authenticated execute hg_golden, hg_streak, hg_streak_claim (and g4's hg_shop, hg_shop_equip); the helpers stay closed.
+--  WARNING (ops): g4 and g5 define hg_shop / hg_shop_equip. Re-running holdor_g4.sql after g5 silently puts back g4's bodies (the
+--  Golden crown then vanishes from the shop): always re-run g5 right after g4. g5_test checks hg_shop's body calls hg_gold_holder.
 --  Test (local Postgres only, never a Supabase project): python3 backend/test/g5_test.py  (README: backend/test/README.md).
 -- ============================================================
 
@@ -53,11 +66,28 @@ on conflict (sku) do update set kind = excluded.kind, title = excluded.title, de
 create table if not exists hg_golden_weeks (
   week     date primary key,                                               -- the week's Monday (UTC)
   tg_id    bigint references hg_profiles(tg_id) on delete cascade,         -- null: no round that week
-  round_id bigint,
+  round_id bigint,                                                         -- the round (hg_gold_forget keeps it true)
   score    int,
   at       timestamptz not null default now());
+alter table hg_golden_weeks drop constraint if exists hg_golden_weeks_round_fk;   -- (a draft had a foreign key: it blocked truncate)
 alter table hg_golden_weeks enable row level security;
 revoke all on hg_golden_weeks from anon, authenticated;
+create index if not exists hg_rounds_gold_idx on hg_rounds ((coalesce(score, banked)) desc, at, id);
+
+-- internal: moderation on hg_rounds (an update or delete of a round, a truncate) forgets the cached week(s) the round belongs to, so
+-- the next call computes that week again from the rounds left (a voided forgery hands the crown to the runner-up). A trigger, not a
+-- foreign key: a foreign key would make a plain `truncate hg_rounds` fail (g3 keeps truncate working).
+create or replace function hg_gold_forget() returns trigger language plpgsql set search_path = public, pg_temp as $$
+begin
+  if tg_op = 'TRUNCATE' then delete from hg_golden_weeks; return null; end if;
+  delete from hg_golden_weeks g where g.week = (date_trunc('week', old.at at time zone 'utc'))::date or g.round_id = old.id
+     or (tg_op = 'UPDATE' and g.week = (date_trunc('week', new.at at time zone 'utc'))::date);
+  return null;
+end $$;
+drop trigger if exists hg_rounds_golden on hg_rounds;
+create trigger hg_rounds_golden after update or delete on hg_rounds for each row execute function hg_gold_forget();
+drop trigger if exists hg_rounds_golden_truncate on hg_rounds;
+create trigger hg_rounds_golden_truncate after truncate on hg_rounds for each statement execute function hg_gold_forget();
 
 -- internal: this week's Monday 00:00 UTC
 create or replace function hg_gold_monday() returns timestamptz
@@ -69,39 +99,56 @@ create or replace function hg_gold_flag(c text) returns text
 language sql immutable set search_path = public, pg_temp as $$
   select case when c ~ '^[A-Za-z]{2}$' then chr(127397 + ascii(upper(substr(c, 1, 1)))) || chr(127397 + ascii(upper(substr(c, 2, 1)))) else '' end $$;
 
--- internal: the Golden Hero of the previous full week (fills the cache once; null when that week had no round)
-create or replace function hg_gold_holder() returns bigint
+-- internal: the best round in [t0, t1) that may hold the crown (the guard: not the theoretical maximum, banked >= minted)
+create or replace function hg_gold_best(t0 timestamptz, t1 timestamptz) returns table (tg_id bigint, round_id bigint, score int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select x.tg_id, x.id, coalesce(x.score, x.banked) from hg_rounds x
+    where x.at >= t0 and x.at < t1 and x.banked < x.minted
+    order by coalesce(x.score, x.banked) desc, x.at, x.id limit 1 $$;
+
+-- internal: the previous full week's row as of t (one row; tg_id null when that week had no eligible round). The cache is filled
+-- once, from one minute after Monday 00:00 UTC; before that the week is computed on each call.
+create or replace function hg_gold_week(t timestamptz default now()) returns table (tg_id bigint, round_id bigint, score int)
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare m timestamptz := hg_gold_monday(); wk date := ((hg_gold_monday() - interval '7 days') at time zone 'utc')::date; pid bigint; ok boolean;
+#variable_conflict use_column
+declare m timestamptz := date_trunc('week', t at time zone 'utc') at time zone 'utc'; wk date;
 begin
-  select true, g.tg_id into ok, pid from hg_golden_weeks g where g.week = wk;
-  if ok then return pid; end if;
+  wk := ((m - interval '7 days') at time zone 'utc')::date;
+  return query select g.tg_id, g.round_id, g.score from hg_golden_weeks g where g.week = wk;
+  if found then return; end if;
+  if t < m + interval '1 minute' then
+    return query select b.tg_id, b.round_id, b.score from hg_gold_best(m - interval '7 days', m) b;
+    if not found then return query select null::bigint, null::bigint, null::int; end if;
+    return;
+  end if;
   insert into hg_golden_weeks (week, tg_id, round_id, score)
-    select wk, x.tg_id, x.id, coalesce(x.score, x.banked) from hg_rounds x
-      where x.at >= m - interval '7 days' and x.at < m
-      order by coalesce(x.score, x.banked) desc, x.at, x.id limit 1
+    select wk, b.tg_id, b.round_id, b.score from hg_gold_best(m - interval '7 days', m) b
     on conflict (week) do nothing;
-  if not found then insert into hg_golden_weeks (week) values (wk) on conflict (week) do nothing; end if;
-  select g.tg_id into pid from hg_golden_weeks g where g.week = wk;
-  return pid;
+  insert into hg_golden_weeks (week) values (wk) on conflict (week) do nothing;   -- no eligible round: a row with tg_id null
+  return query select g.tg_id, g.round_id, g.score from hg_golden_weeks g where g.week = wk;
 end $$;
+
+-- internal: the Golden Hero of the previous full week (null when that week had no eligible round)
+create or replace function hg_gold_holder() returns bigint
+language sql security definer set search_path = public, pg_temp as $$
+  select w.tg_id from hg_gold_week(now()) w limit 1 $$;
 
 -- the Golden Hero card: last week's hero, this week's leader, my best this week
 create or replace function hg_golden(token uuid) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare me bigint; holder bigint; m timestamptz := hg_gold_monday(); hero jsonb; lead jsonb; mb int;
+declare me bigint; holder bigint; rid bigint; hs int; m timestamptz := hg_gold_monday(); hero jsonb; lead jsonb; mb int;
 begin
   if token is not null then
     me := hg_shop_who(token);
     if me is null then return jsonb_build_object('error', 'auth'); end if;
   end if;
-  holder := hg_gold_holder();
-  select jsonb_build_object('name', p.name, 'flag', hg_gold_flag(p.country), 'country', p.country, 'god', x.god, 'score', g.score)
-    into hero from hg_golden_weeks g join hg_profiles p on p.tg_id = g.tg_id left join hg_rounds x on x.id = g.round_id
-    where g.week = ((m - interval '7 days') at time zone 'utc')::date and g.tg_id is not null;
-  select jsonb_build_object('name', p.name, 'flag', hg_gold_flag(p.country), 'score', coalesce(x.score, x.banked))
-    into lead from hg_rounds x join hg_profiles p on p.tg_id = x.tg_id
-    where x.at >= m order by coalesce(x.score, x.banked) desc, x.at, x.id limit 1;
+  select w.tg_id, w.round_id, w.score into holder, rid, hs from hg_gold_week(now()) w limit 1;
+  if holder is not null then
+    select jsonb_build_object('name', p.name, 'flag', hg_gold_flag(p.country), 'country', p.country, 'god', x.god, 'score', hs)
+      into hero from hg_profiles p left join hg_rounds x on x.id = rid where p.tg_id = holder;
+  end if;
+  select jsonb_build_object('name', p.name, 'flag', hg_gold_flag(p.country), 'score', b.score)
+    into lead from hg_gold_best(m, m + interval '7 days') b join hg_profiles p on p.tg_id = b.tg_id;
   if me is not null then select max(coalesce(x.score, x.banked)) into mb from hg_rounds x where x.tg_id = me and x.at >= m; end if;
   return jsonb_build_object('week', to_char((m - interval '7 days') at time zone 'utc', 'YYYY-MM-DD'), 'until', m + interval '7 days',
     'hero', hero, 'mine', me is not null and holder is not null and me = holder,
@@ -200,6 +247,7 @@ begin
                                                                 union select 'crown_golden' where gold) z), '[]'::jsonb));
 end $$;
 
-revoke all on function hg_gold_monday(), hg_gold_flag(text), hg_gold_holder(), hg_gold_streak(bigint) from public, anon, authenticated;
+revoke all on function hg_gold_forget(), hg_gold_monday(), hg_gold_flag(text), hg_gold_best(timestamptz, timestamptz), hg_gold_week(timestamptz), hg_gold_holder(), hg_gold_streak(bigint)
+  from public, anon, authenticated;
 revoke all on function hg_golden(uuid), hg_streak(uuid), hg_streak_claim(uuid), hg_shop(uuid), hg_shop_equip(uuid, text, boolean) from public, anon, authenticated;
 grant execute on function hg_golden(uuid), hg_streak(uuid), hg_streak_claim(uuid), hg_shop(uuid), hg_shop_equip(uuid, text, boolean) to anon, authenticated, service_role;

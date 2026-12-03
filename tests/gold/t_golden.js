@@ -5,7 +5,10 @@
 // week's leader, my best, one line); no hero → no chip; mine → the laurel crown on my hero in a round and on the home medallion, never
 // on the top centre (the Lv 10 crown and the labels), and it changes no number of a seeded round; the 🔥 chip uses the server's days
 // (local as the offline fallback); at 7 days the one-time claim (a Me row and the shop's card), then the laurel trail owned with a
-// "Gift" tag, Equip, drawn; layout at 320×480, 390×844 and 844×390 (≥ 44 px, in view, no sideways scroll); no page errors, #err hidden.
+// "Gift" tag, Equip, drawn; layout at 320×480, 360×640, 375×667, 390×844, 414×736, 480×320, 568×320, 740×360 and 844×390 (≥ 44 px, in
+// view, no sideways scroll, the chip in the day-god row: PLAY, the Lv capsule and the map line never move and stay above the tab bar,
+// the "Golden Hero" caption readable sideways); review fixes: the crown ends with the week (until) while the app stays open; offline the
+// 🔥 chip keeps the last server count; its tap says UTC and the gift, a 🎁 badge at 6+; the sheet says when the week ends.
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const EXE = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const FILE = path.resolve(process.env.GOLD_HTML || path.join(__dirname, '..', '..', 'beta', 'index.html'));
@@ -65,11 +68,16 @@ async function setup(b, o) {
 const tap = async (pg, sel) => { await pg.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'center' }); }, sel); await pg.locator(sel).first().tap({ force: true }); await pg.waitForTimeout(300); };
 const errHidden = pg => pg.evaluate(() => getComputedStyle(document.getElementById('err')).display === 'none');
 const chipInfo = pg => pg.evaluate(() => { const c = document.getElementById('gdChip'); if (!c || !c.isConnected) return null; const r = c.getBoundingClientRect(), pr = document.getElementById('play').getBoundingClientRect();
+  const cap = c.querySelector('.gdT'), capR = cap && cap.getBoundingClientRect();
   const d = document.getElementById('dgBanner'), dr = d && d.offsetParent ? d.getBoundingClientRect() : null;
   return { text: c.textContent, parent: c.parentElement.id, prev: c.previousElementSibling && c.previousElementSibling.id, x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom,
     vis: r.width > 0 && getComputedStyle(c).visibility !== 'hidden', play: { top: pr.top, bottom: pr.bottom, left: pr.left, right: pr.right }, dg: dr && { bottom: dr.bottom, top: dr.top },
     sideways: document.documentElement.scrollWidth - innerWidth, W: innerWidth, H: innerHeight, mine: c.classList.contains('mine'),
-    hit: (() => { const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(e && c.contains(e)); })(), name: c.getAttribute('aria-label') }; });
+    hit: (() => { const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(e && c.contains(e)); })(), name: c.getAttribute('aria-label'),
+    caption: !!(capR && capR.width > 0 && capR.right <= r.right + 0.5 && capR.left >= r.left - 0.5) }; });
+/* the home's layout: PLAY, the Lv capsule, the map line, the tab bar (to compare with and without the chip) */
+const homeBox = pg => pg.evaluate(() => { const R = id => { const e = document.getElementById(id); if (!e || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return null; const r = e.getBoundingClientRect(); return r.height ? { top: r.top, bottom: r.bottom } : null; };
+  const t = document.getElementById('title'); return { play: R('play'), lv: R('hgStLv'), best: R('best'), bar: R('titleLinks'), scroll: t.scrollHeight - t.clientHeight }; });
 const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(s); if (!cv || !cv.width) return 0; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 20) n++; return n; }, sel);
 
 (async () => {
@@ -88,17 +96,24 @@ const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(
     { const { pg, M, errs, ctx, n } = await setup(b, { local: JSON.stringify({ d: 1, n: 9 }) });
       ok(n('hg_golden').length >= 1 && n('hg_golden')[0].body.token === TOKEN && n('hg_streak').length >= 1, 'online: hg_golden and hg_streak are asked with the session token', M.calls.map(c => c.name));
       const ci = await chipInfo(pg);
-      ok(ci && ci.text === '👑🇬🇪 GoldAnn· Golden Hero' && ci.parent === 'titleExtra' && !ci.mine, 'the chip "👑 🇬🇪 GoldAnn · Golden Hero" sits in #titleExtra', ci);
-      ok(ci && (ci.prev === 'dgBanner' || ci.prev === 'hkRow') && ci.dg && ci.y >= ci.dg.bottom - 0.5, 'right under the day-god chip', ci);
+      ok(ci && ci.text === '👑Golden Hero🇬🇪 GoldAnn' && ci.parent === 'hkRow' && !ci.mine, 'the chip "👑 GOLDEN HERO / 🇬🇪 GoldAnn" sits in the day-god row (#hkRow)', ci);
+      ok(ci && ci.dg && Math.abs(ci.y - ci.dg.top) < 1, 'beside the day-god chip, in the same row (no row of its own)', ci);
       const s = await pg.evaluate(() => { const c = document.getElementById('hkStreak'); return c && c.textContent; });
       ok(s === '🔥 3', 'online the 🔥 chip shows the server\'s days (3), not the local 9', s);
+      await tap(pg, '#hkStreak');
+      const tt = await pg.evaluate(() => document.getElementById('toast').textContent);
+      ok(/3 days in a row \(UTC\)/.test(tt) && /gift at 7/.test(tt), 'a tap on 🔥: "3 days in a row (UTC) · 🎁 gift at 7"', tt);
+      await pg.evaluate(() => G.emit('net', false)); await pg.waitForTimeout(100);
+      const s2 = await pg.evaluate(() => document.getElementById('hkStreak') && document.getElementById('hkStreak').textContent);
+      ok(s2 === '🔥 3', 'the connection drops: the 🔥 chip keeps the last server count (3), not the local 9', s2);
+      await pg.evaluate(() => G.emit('net', true)); await pg.waitForTimeout(400);
       await tap(pg, '#gdChip');
       const sh = await pg.evaluate(() => { const s = document.getElementById('gdSheet'), bs = [...s.querySelectorAll('button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
         return { on: s.classList.contains('on'), h2: s.querySelector('h2').textContent, name: s.querySelector('.gdNm').textContent, score: s.querySelector('.gdSc').textContent, lead: document.getElementById('gdLead').textContent,
           me: document.getElementById('gdMe').textContent, how: document.getElementById('gdHow').textContent, pri: s.querySelectorAll('.pri').length, minB: Math.min(...bs.map(r => Math.min(r.width, r.height))),
           side: s.scrollWidth - s.clientWidth, txt: s.innerText }; });
       ok(sh.on && sh.h2 === 'Golden Hero' && sh.name === '🇬🇪 GoldAnn' && sh.score === '2 140', 'a tap opens the sheet: the hero with his best round', sh);
-      ok(sh.lead === '🇺🇸 GoldEd 1 730' && sh.me === '880' && sh.how === 'Best single round of the week · crown next week', 'this week\'s leader, my best this week, one line how to win it', sh);
+      ok(sh.lead === '🇺🇸 GoldEd 1 730' && sh.me === '880' && /^Best round this week wins the crown · ends in [23] d$/.test(sh.how), 'this week\'s leader, my best this week, one line how to win it and when the week ends', sh);
       ok(sh.pri === 0 && sh.minB >= 44 && sh.side <= 0 && !/\b9\d{8}\b/.test(sh.txt), 'the sheet: no .pri, ✕ ≥ 44 px, no sideways scroll, no Telegram id', sh);
       await pg.screenshot({ path: path.join(SHOTS, 'golden_sheet_390.png') });
       await tap(pg, '#gdX');
@@ -119,7 +134,7 @@ const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(
     /* ---------- 4. I am the Golden Hero: the crown ---------- */
     { const { pg, errs, ctx } = await setup(b, { golden: golden({ hero: Object.assign({}, HERO, { name: 'Nino' }), mine: true }) });
       const ci = await chipInfo(pg);
-      ok(ci && ci.mine && /Nino/.test(ci.text), 'mine: the chip is marked as mine', ci);
+      ok(ci && ci.mine && ci.text === '👑Golden HeroYou' && /Nino/.test(ci.name), 'mine: the chip says "GOLDEN HERO / You" (aria-label names me)', ci);
       await pg.waitForTimeout(400);
       const home = await pg.evaluate(() => G.golden.drawn.home);
       const ink = await inkOf(pg, '#gdFx');
@@ -154,6 +169,13 @@ const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(
       });
       ok(res.drawnWith > 100 && res.drawnWithout === 0, 'mine: the crown is drawn on my hero in a round (and not when not mine)', res);
       ok(res.same && res.conserved, 'the crown changes no number: the same seeded round with and without it', res);
+      /* the week ends while the app stays open: no chip, no crown at home or in a round */
+      const exp = await pg.evaluate(async () => { const g = G.golden.state.gold, u0 = g.until; g.until = Date.now() - 1000; G.golden.paint(); await new Promise(r => setTimeout(r, 300));
+        const h1 = G.golden.drawn.home; await new Promise(r => setTimeout(r, 300)); const h2 = G.golden.drawn.home;
+        const cv = document.createElement('canvas'); cv.width = 390; cv.height = 844; G.start('hermes'); const d0 = G.golden.drawn.round; for (let i = 0; i < 10; i++) { G.step(1); G.emit('draw', cv.getContext('2d'), 1, 0, 0); } const d1 = G.golden.drawn.round - d0; G.finish();
+        const chip = !!(document.getElementById('gdChip') && document.getElementById('gdChip').isConnected), mine = G.golden.mine();
+        g.until = u0; G.golden.paint(); return { h1, h2, d1, chip, mine }; });
+      ok(!exp.mine && !exp.chip && exp.h1 === exp.h2 && exp.d1 === 0, 'the week ends while the app is open: mine() false, no chip, the crown stops at home and in rounds', exp);
       /* a visible frame in a round */
       await pg.evaluate(() => { G.start('hermes'); G.step(30); });
       await pg.waitForTimeout(300);
@@ -163,6 +185,10 @@ const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(
       await ctx.close(); }
 
     /* ---------- 5. the streak gift ---------- */
+    { const { pg, errs, ctx } = await setup(b, { streak: { days: 6, claimed: false, can_claim: false } });
+      const s6 = await pg.evaluate(() => document.getElementById('hkStreak').textContent);
+      ok(s6 === '🔥 6 🎁', 'at 6 days, unclaimed: the 🔥 chip shows a 🎁 badge', s6);
+      await ctx.close(); }
     { const { pg, M, errs, ctx, n } = await setup(b, { streak: { days: 4, claimed: false, can_claim: false } });
       await pg.evaluate(() => G.shop.open()); await pg.waitForTimeout(400);
       const c4 = await pg.evaluate(() => { const c = document.querySelector('#shGrid .shCard[data-sku="trail_laurel"]'); return c && { btn: c.querySelector('.shBtn').textContent, dis: c.querySelector('.shBtn').disabled, gift: !!c.querySelector('.shGift'), n: document.querySelectorAll('#shGrid .shCard').length }; });
@@ -172,7 +198,7 @@ const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(
       await ctx.close(); }
     { const { pg, M, errs, ctx, n } = await setup(b, { streak: { days: 7, claimed: false, can_claim: true } });
       const s = await pg.evaluate(() => document.getElementById('hkStreak').textContent);
-      ok(s === '🔥 7', 'the 🔥 chip: 7 (the server)', s);
+      ok(s === '🔥 7 🎁', 'the 🔥 chip: 7 (the server), the 🎁 badge while the gift waits', s);
       await tap(pg, '#tabMe');
       const row = await pg.evaluate(() => { const e = document.getElementById('gdClaim'); if (!e || !e.isConnected) return null; const r = e.getBoundingClientRect(); return { parent: e.parentElement.id, text: e.textContent, h: r.height, w: r.width }; });
       ok(row && row.parent === 'meList' && row.text === '🎁Streak giftClaim' && row.h >= 44, 'at 7 days: a "🎁 Streak gift · Claim" row in Me (≥ 44 px)', row);
@@ -201,13 +227,19 @@ const inkOf = (pg, sel) => pg.evaluate(s => { const cv = document.querySelector(
       await ctx.close(); }
 
     /* ---------- 6. layout ---------- */
-    for (const [w, h] of [[320, 480], [390, 844], [844, 390]]) {
-      const { pg, errs, ctx } = await setup(b, { w, h, streak: { days: 5, claimed: false, can_claim: false }, golden: golden({ hero: Object.assign({}, HERO, { name: 'Sixteen_chars_ab' }), mine: true }) });
-      const ci = await chipInfo(pg);
+    for (const [w, h] of [[320, 480], [360, 640], [375, 667], [390, 844], [414, 736], [480, 320], [568, 320], [740, 360], [844, 390]]) {
+      const { pg, errs, ctx } = await setup(b, { w, h, streak: { days: 5, claimed: false, can_claim: false }, golden: golden({ hero: Object.assign({}, HERO, { name: 'Sixteen_chars_ab' }), mine: false }) });
+      const ci = await chipInfo(pg), withC = await homeBox(pg);
       const free = ci && (ci.bottom <= ci.play.top + 0.5 || ci.y >= ci.play.bottom - 0.5 || ci.right <= ci.play.left + 0.5 || ci.x >= ci.play.right - 0.5);
-      ok(ci && ci.vis && ci.h >= 44 && ci.w >= 44 && ci.x >= -0.5 && ci.right <= w + 0.5 && ci.y >= 0 && ci.bottom <= h && ci.sideways <= 0 && free && ci.hit, w + '×' + h + ': the chip is in view, ≥ 44 px, off PLAY, not under the tab bar, no sideways scroll', ci);
-      ok(ci && ci.name === 'Golden Hero: Sixteen_chars_ab', w + '×' + h + ': the chip names the hero (aria-label; a 👑 alone on a short phone)', ci && ci.name);
+      ok(ci && ci.vis && ci.h >= 44 && ci.w >= 44 && ci.x >= -0.5 && ci.right <= w + 0.5 && ci.y >= 0 && ci.bottom <= h && ci.sideways <= 0 && free && ci.hit && ci.parent === 'hkRow', w + '×' + h + ': the chip is in the day-god row, in view, ≥ 44 px, off PLAY, no sideways scroll', ci);
+      ok(ci && ci.name === 'Golden Hero: Sixteen_chars_ab', w + '×' + h + ': the chip names the hero (aria-label)', ci && ci.name);
+      if (w >= 740 || (w > 330 && h > w)) ok(ci && ci.caption, w + '×' + h + ': the "Golden Hero" caption is shown, inside the chip', ci);
+      const bar = withC.bar ? withC.bar.top : h;
+      ok(withC.play && withC.play.bottom <= bar + 0.5 && (!withC.lv || withC.lv.bottom <= bar + 0.5) && (!withC.best || withC.best.bottom <= bar + 0.5) && withC.scroll <= 0,
+        w + '×' + h + ': PLAY, the Lv capsule and the map line stay above the tab bar; home does not scroll', withC);
       await pg.screenshot({ path: path.join(SHOTS, 'golden_home_' + w + 'x' + h + '.png') });
+      const without = await pg.evaluate(() => { const s = G.golden.state.gold; G.golden.state.gold = null; G.golden.paint(); return s; }).then(async s => { const r = await homeBox(pg); await pg.evaluate(v => { G.golden.state.gold = v; G.golden.paint(); }, s); return r; });
+      ok(without.play && Math.abs(without.play.top - withC.play.top) < 0.5 && (!without.lv || Math.abs(without.lv.top - withC.lv.top) < 0.5), w + '×' + h + ': the chip moves nothing (PLAY and the Lv capsule at the same place with and without it)', { withC, without });
       await tap(pg, '#gdChip');
       const sh = await pg.evaluate(() => { const s = document.getElementById('gdSheet'), bs = [...s.querySelectorAll('button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
         const hero = document.getElementById('gdHero').getBoundingClientRect(), how = document.getElementById('gdHow').getBoundingClientRect();

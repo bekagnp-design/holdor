@@ -2,16 +2,20 @@
    Server data only: nothing here is invented or kept as a number of its own.
    - hg_golden(token) → {week, until, hero:{name, flag, country, god, score} | null, mine, me_best_this_week, leader_this_week | null}:
      the Golden Hero = the best single round of the previous full UTC week. On home, only while there is a hero, a glass chip
-     "👑 <flag> <name> · Golden Hero" (#gdChip) right under the day-god chip; a tap opens the sheet #gdSheet (.scr + .sheetH "Golden Hero"
-     + ✕): the hero (flag, name, his best round), a list (this week's leader, my best this week) and one line how to win it.
+     (#gdChip: 👑, a small "GOLDEN HERO" caption over "<flag> <name>", or "You" when it is me) beside the day-god chip, in the same row
+     (65_hook's #hkRow), so it never adds a row and never moves PLAY; where the row is narrow the name hides (👑 + the caption; the
+     name is in the aria-label and the sheet). A tap opens the sheet #gdSheet (.scr + .sheetH "Golden Hero" + ✕): the hero (flag,
+     name, his best round), a list (this week's leader, my best this week), one line how to win it and when this week ends (from
+     `until`, the server's time).
    - When I am the hero (mine), my hero wears a laurel-gold crown: in a round (G.on('draw'), my own hero only, drawn on my screen only)
      and on the home medallion (an overlay canvas #gdFx, drawn only while the bare home screen shows). It is a wreath of gold laurel
      leaves on the disc's upper rim, open at the top, so it never meets 45_heroes' Lv 10 crown (on the disc's top centre) nor the
      hero's labels; a look only (no G.rnd, no modifier, nothing written to G.S).
    - The streak: hg_streak(token) → {days, claimed, can_claim}. Online, 65_hook's 🔥 chip shows the server's days (G.hook.setServer);
-     offline it keeps its local count. At 7 days a one-time claim: a "🎁 Streak gift" row in Me (#gdClaim, only while can_claim) and the
+     offline it keeps the last server answer (65_hook). The 🔥 tap names the gift (G.hook.setServer(days, {claimed})). At 7 days a one-time claim: a "🎁 Streak gift" row in Me (#gdClaim, only while can_claim) and the
      shop's laurel card ("🎁 Claim", or "🔥 N/7" before) call hg_streak_claim, which gives the look 'trail_laurel' (then Equip in the shop).
    - Loads: when the net comes on, on the title (at most once a minute), and 3 s after a round ends (the round is submitted by then).
+   - mine() = I am the hero and his week has not ended (until > now): the crown stops with the week even while the app stays open.
    - G.golden = { load, claim, open, close, state, crown(ctx, x, y, r, t, a), drawn: {round, home}, mine(), streak() } (tests). */
 (function () {
   const G = window.G; if (!G || !G.on) return;
@@ -25,6 +29,8 @@
   const flagOk = f => (typeof f === 'string' && /^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(f)) ? f : '';
   const num = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v) : null;
   const fmt = v => v == null ? '—' : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const live = () => !!(st.gold && st.gold.hero && (!st.gold.until || st.gold.until > Date.now()));   // the hero's week still runs
+  const mine = () => live() && !!st.gold.mine;
 
   /* ---------- the server ---------- */
   function adoptGold(r) {
@@ -80,12 +86,12 @@
   /* (x, y) the disc's centre, r its radius; t time (s); a alpha. Each branch runs from the side (±25° below the horizontal) up to 40°
      from the top: the top centre (Lv 10 crown, labels) stays free. */
   function crown(c, x, y, r, t, a) {
-    const R = r + Math.max(2, r * 0.08), L = Math.max(5, r * 0.34), W = L * 0.36, n = 7;
+    const R = r + Math.max(2, r * 0.08), L = Math.max(8, r * 0.34), W = L * 0.38, n = r < 24 ? 5 : 7;   // a small hero: fewer, bigger leaves
     c.save(); c.globalAlpha = a == null ? 1 : a; c.lineCap = 'round';
     const g = c.createLinearGradient(x, y - R - L, x, y + R * 0.3); g.addColorStop(0, '#fff1b0'); g.addColorStop(0.45, '#f5c451'); g.addColorStop(1, '#b8801a');
     for (const s of [-1, 1]) {   // s = -1 the left branch, 1 the right
       const a0 = s < 0 ? Math.PI * (180 - 25) / 180 : Math.PI * 25 / 180, a1 = s < 0 ? Math.PI * (270 - 48) / 180 : Math.PI * (270 + 48) / 180 - TAU;
-      c.strokeStyle = '#c8901c'; c.lineWidth = Math.max(1, r * 0.06); c.beginPath();
+      c.strokeStyle = '#c8901c'; c.lineWidth = Math.max(2, r * 0.06); c.beginPath();
       if (s < 0) c.arc(x, y, R, a0, a1, false); else c.arc(x, y, R, a0, a1, true); c.stroke();
       c.fillStyle = g;
       for (let i = 0; i < n; i++) {
@@ -94,7 +100,7 @@
         leaf(c, px, py, dir - 0.55, size, W); leaf(c, px, py, dir + 0.55, size * 0.85, W * 0.85);   // a pair of leaves, splayed
       }
       const ex = x + Math.cos(a1) * R, ey = y + Math.sin(a1) * R;   // a berry at the branch's tip
-      c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(ex, ey, Math.max(1.2, r * 0.07), 0, TAU); c.fill();
+      c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(ex, ey, Math.max(1.8, r * 0.07), 0, TAU); c.fill();
     }
     if (!still()) {   // a glint runs along the leaves
       const u = (t * 0.35) % 1, s = u < 0.5 ? -1 : 1, v = (u % 0.5) * 2, a0 = s < 0 ? Math.PI * 155 / 180 : Math.PI * 25 / 180, a1 = s < 0 ? Math.PI * 222 / 180 : -Math.PI * 42 / 180;
@@ -107,7 +113,7 @@
 
   /* ---------- in a round: my own hero only ---------- */
   G.on('draw', (ctx, k, ox, oy) => {
-    const S = G.S; if (!S || !S.me || S.me.bot || !st.gold || !st.gold.mine) return;
+    const S = G.S; if (!S || !S.me || S.me.bot || !mine()) return;
     const me = S.me, r = G.radius(me) * k, sx = me.x * k + ox, sy = me.y * k + oy;
     if (sx < -r - 40 || sx > G.W + r + 40 || sy < -r - 40 || sy > G.H + r + 40) return;
     crown(ctx, sx, sy, r, S.t || 0, me.inv > S.t ? 0.35 : 1); drawn.round++;
@@ -124,7 +130,7 @@
     const px = Math.round(size * dpr); if (fx.width !== px) fx.width = fx.height = px; fxSize = size;
   }
   const isOn = e => !!e && e.classList.contains('on');
-  const homeOn = () => isOn($('title')) && !isOn($('hud')) && !document.querySelector('.scr.on:not(#title)') && !document.hidden && !!(st.gold && st.gold.mine);
+  const homeOn = () => isOn($('title')) && !isOn($('hud')) && !document.querySelector('.scr.on:not(#title)') && !document.hidden && mine();
   let raf = 0, was = false, lastF = 0;
   function frame(now) {
     raf = 0; const on = homeOn();
@@ -145,18 +151,21 @@
   /* ---------- UI ---------- */
   const css = document.createElement('style');
   css.textContent = [
-    '#gdFx{position:absolute;pointer-events:none;z-index:2}',
-    '#gdChip{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;min-width:0;padding:0 14px 0 10px;border:0;border-radius:999px;cursor:pointer;flex:0 1 auto;',
+    '#gdFx{position:absolute;pointer-events:none;z-index:1}#stage>.arw{position:relative;z-index:3}',   /* the wreath under the ‹ › buttons */
+    '#gdChip{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;min-width:44px;padding:0 14px 0 10px;border:0;border-radius:999px;cursor:pointer;flex:0 1 auto;',
     '  background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(245,196,81,.45),0 0 18px rgba(245,196,81,.16);',
     '  color:var(--ink);font:600 15px/1 var(--f);letter-spacing:-.01em;white-space:nowrap;transition:transform .15s}',
-    '#gdChip:active{transform:scale(.97)}#gdChip .gdN{overflow:hidden;text-overflow:ellipsis;min-width:0}#gdChip .gdT{color:var(--gold);flex:none}',
+    '#gdChip:active{transform:scale(.97)}#gdChip .gdI{font-size:18px;line-height:1;flex:none}',
+    '#gdChip .gdTx{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left}',
+    '#gdChip .gdT{font:700 10px/1 var(--f);letter-spacing:.07em;text-transform:uppercase;color:var(--gold);white-space:nowrap}',
+    '#gdChip .gdN{font:600 14px/1.1 var(--f);max-width:min(120px,30vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#gdChip.mine{box-shadow:inset 0 0 0 1.5px var(--gold),0 0 22px rgba(245,196,81,.3)}',
-    '@media (max-height:520px){#gdChip{font-size:14px}#gdChip .gdT{display:none}}',
-    /* a short upright phone (320×480): the chip shrinks to a 44 px 👑 in the day-god row, so the tab bar's disc never covers it */
-    '@media (max-height:520px) and (max-aspect-ratio:1/1){#titleExtra.gdRow{flex-flow:row nowrap;justify-content:center;max-width:100%}',
-    '  #titleExtra.gdRow>#hkRow,#titleExtra.gdRow>.dg-ban{min-width:0;flex:0 1 auto}#titleExtra.gdRow .dg-ban{flex-shrink:1;min-width:0}',
-    '  #titleExtra.gdRow .dg-ban span{overflow:hidden;text-overflow:ellipsis;min-width:0}',
-    '  #gdChip{width:44px;padding:0;justify-content:center;flex:none}#gdChip .gdN{display:none}}',
+    /* the day-god row holds the chip: one row of 44 px, the chips shrink (the day-god rule ellipsised), never a second row */
+    '#hkRow{flex-wrap:nowrap}#hkRow>.dg-ban{flex:0 1 auto;min-width:44px}#hkRow>.dg-ban span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
+    '#hkRow>#hkStreak,#hkRow>#gdChip{flex:none}',   /* the day-god chip gives way first: a tap on it unfolds its rule */
+    /* a narrow row (a small upright phone, a phone held sideways below ~700 px): 👑 + the caption, the name hides (aria-label, sheet) */
+    '@media (max-width:379px) and (max-aspect-ratio:1/1),(max-width:700px) and (min-aspect-ratio:4/3){#gdChip .gdN{display:none}#gdChip{padding:0 12px 0 10px}}',
+    '@media (max-width:330px) and (max-aspect-ratio:1/1),(max-width:520px) and (min-aspect-ratio:4/3){#gdChip .gdTx{display:none}#gdChip{width:44px;padding:0;justify-content:center;flex:none}}',
     '#gdSheet{z-index:21;justify-content:flex-start}#gdSheet>.sheetH{width:min(100%,520px)}',
     '#gdSheet .gdBody{width:min(100%,520px);display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:40px}',
     '#gdHero{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px;border-radius:var(--r2);background:linear-gradient(180deg,rgba(245,196,81,.14),rgba(245,196,81,0) 70%),var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.12)}',
@@ -165,21 +174,21 @@
     '#gdHero .gdSc{font:800 28px/1.1 var(--f);color:var(--gold);font-variant-numeric:tabular-nums}',
     '#gdList>div{justify-content:space-between}#gdList b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}',
     '#gdList span{color:var(--muted);white-space:nowrap}#gdList em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}',
-    '#gdHow{text-align:center;color:var(--muted);font:500 13px/1.35 var(--f)}',
+    '#gdHow{text-align:center;color:var(--muted);font:500 13px/1.35 var(--f);text-wrap:balance}#gdHow b{color:var(--ink);font-weight:600;white-space:nowrap}',
     '#meList>#gdClaim .gdNew{margin-left:auto;font:700 13px var(--f);font-style:normal;color:#1a1206;background:var(--gold);border-radius:999px;padding:4px 10px}#meList>#gdClaim::after{content:none}',
     '@media (max-height:500px) and (min-aspect-ratio:4/3){#gdHero{flex-direction:row;justify-content:center;gap:12px;padding:10px 16px}#gdHero .gdC{font-size:26px}#gdHero .gdSc{font-size:22px}#gdSheet .gdBody{gap:8px}}'
   ].join('\n');
   document.head.appendChild(css);
 
   const chipB = document.createElement('button'); chipB.type = 'button'; chipB.id = 'gdChip';
-  chipB.innerHTML = '<span>👑</span><span class="gdN"></span><span class="gdT">· Golden Hero</span>';
+  chipB.innerHTML = '<span class="gdI">👑</span><span class="gdTx"><span class="gdT">Golden Hero</span><span class="gdN"></span></span>';
   chipB.addEventListener('click', () => { try { G.haptic && G.haptic('light'); } catch (e) {} open(); });
 
   const scr = document.createElement('div'); scr.className = 'scr'; scr.id = 'gdSheet';
   scr.innerHTML = '<div class="sheetH"><h2>Golden Hero</h2><button class="xbtn" id="gdX" aria-label="Close"></button></div>'
     + '<div class="gdBody"><div id="gdHero"><div class="gdC">👑</div><div class="gdW">Last week</div><div class="gdNm"></div><div class="gdSc"></div></div>'
     + '<div class="list" id="gdList"><div><span>👑 This week</span><em id="gdLead"></em></div><div><span>Your best</span><b id="gdMe"></b></div></div>'
-    + '<div id="gdHow">Best single round of the week · crown next week</div></div>';
+    + '<div id="gdHow"><span>Best round this week wins the crown</span> <b id="gdEnd"></b></div></div>';
   document.body.appendChild(scr);
   $('gdX').addEventListener('click', close);
 
@@ -202,21 +211,22 @@
     if (l) { $('gdLead').textContent = (l.flag ? l.flag + ' ' : '') + l.name + ' '; const b = document.createElement('b'); b.textContent = fmt(l.score); $('gdLead').appendChild(b); }
     else $('gdLead').textContent = '—';
     $('gdMe').textContent = g ? fmt(g.best) : '—';
+    $('gdEnd').textContent = g && g.until > Date.now() ? '· ends in ' + left(g.until - Date.now()) : '';
   }
+  function left(ms) { const h = Math.floor(ms / 36e5); return h >= 48 ? Math.floor(h / 24) + ' d' : h >= 1 ? h + ' h' : Math.max(1, Math.ceil(ms / 6e4)) + ' min'; }
   function paint() {
-    const box = $('titleExtra'), g = st.gold, h = g && g.hero && (!g.until || g.until > Date.now()) ? g.hero : null;
+    const box = $('titleExtra'), g = st.gold, h = live() ? g.hero : null;
     if (box) {
       if (h) {
-        chipB.querySelector('.gdN').textContent = (h.flag ? h.flag + ' ' : '') + h.name;
+        chipB.querySelector('.gdN').textContent = g.mine ? 'You' : (h.flag ? h.flag + ' ' : '') + h.name;
         chipB.classList.toggle('mine', !!g.mine); chipB.setAttribute('aria-label', 'Golden Hero: ' + h.name);
-        const anchor = $('hkRow') || $('dgBanner');   // right under the day-god chip (and the streak chip beside it)
-        if (anchor && anchor.parentNode === box) { if (anchor.nextSibling !== chipB) box.insertBefore(chipB, anchor.nextSibling); }
-        else if (chipB.parentNode !== box) box.appendChild(chipB);
-      } else if (chipB.parentNode) chipB.remove();
-      box.classList.toggle('gdRow', !!h);
+        const row = G.hook && G.hook.row ? G.hook.row() : null;   // beside the day-god chip (and the 🔥 chip), in the same row
+        if (row) { if (chipB.parentNode !== row || chipB.nextSibling) row.appendChild(chipB); }
+        else { const anchor = $('dgBanner'); if (anchor && anchor.parentNode === box) { if (anchor.nextSibling !== chipB) box.insertBefore(chipB, anchor.nextSibling); } else if (chipB.parentNode !== box) box.appendChild(chipB); }
+      } else if (chipB.parentNode) { chipB.remove(); if (G.hook && G.hook.chip) G.hook.chip(); }
     }
     /* the streak: the server's days for 65_hook's chip, the claim row in Me */
-    if (G.hook && typeof G.hook.setServer === 'function') G.hook.setServer(online() && st.streak ? st.streak.days : null);
+    if (G.hook && typeof G.hook.setServer === 'function') G.hook.setServer(online() && st.streak ? st.streak.days : null, online() && st.streak ? { claimed: st.streak.claimed } : null);
     const me = $('meList'), can = !!(online() && st.streak && st.streak.can);
     if (can && me) { if (claimB.parentNode !== me) me.insertBefore(claimB, me.firstChild); claimB.disabled = st.busy; }
     else if (claimB.parentNode) claimB.remove();
@@ -230,5 +240,5 @@
   G.on('end', () => { setTimeout(() => load(true), 3000); });
   window.addEventListener('load', () => { setTimeout(() => { layoutHome(); paint(); }, 60); });
 
-  G.golden = { load, claim, open, close, state: st, crown, drawn, paint, mine: () => !!(st.gold && st.gold.mine), streak: () => st.streak };
+  G.golden = { load, claim, open, close, state: st, crown, drawn, paint, mine, streak: () => st.streak };
 })();
