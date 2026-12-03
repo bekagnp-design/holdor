@@ -66,6 +66,11 @@ function offer(g) {
   if (open.length === 1) return open;
   const i = used(g) % open.length; return [open[i], open[(i + 1) % open.length]];
 }
+/* the two gifts the next level would offer (the same rotation as offer(), as if a level were waiting): the heroes page shows them ahead */
+function upcoming(g) {
+  const open = order(g).filter(id => takes(g, id) < MAXT); if (!open.length) return []; if (open.length === 1) return open;
+  const i = used(g) % open.length; return [open[i], open[(i + 1) % open.length]];
+}
 function get(g) {
   const xp = xpOf(g), lvl = lvlOf(xp), perks = {};
   for (const id of order(g)) { const n = takes(g, id); if (n) perks[id] = n; }
@@ -101,6 +106,11 @@ st.textContent = '.god{position:relative}' +
   '.trn-lv{position:absolute;left:8px;top:7px;padding:3px 7px;border-radius:999px;background:rgba(245,196,81,.16);color:var(--gold);font:700 10px/1 var(--f);letter-spacing:.01em;pointer-events:none;font-variant-numeric:tabular-nums}' +
   '.trn-cb{position:absolute;left:8px;top:26px;width:32px;height:3px;border-radius:999px;background:var(--fill);overflow:hidden;pointer-events:none}' +
   '.trn-cb>span{display:block;height:100%;border-radius:999px;background:var(--gold)}.trn-lv[hidden],.trn-cb[hidden]{display:none}' +
+  /* the picker card (the review, 2026-12-03): the capsule top left at 11 px, the bar a hairline along the card's foot (it no longer strikes the
+     capsule), a gold dot top right when a gift waits (the core's card rules carry !important, so these do too and come later) */
+  '#gods .god .trn-lv{top:6px!important;left:6px!important;right:auto!important;font-size:11px;padding:2px 6px}' +
+  '#gods .god .trn-cb{top:auto!important;bottom:5px;left:10px!important;right:10px!important;width:auto!important;height:2px}' +
+  '#gods .god.trn-pend::after{content:"";position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#f5c451;box-shadow:0 0 0 2px #000,0 0 8px rgba(245,196,81,.8);pointer-events:none}' +
   '.trn-end{width:min(100%,max(260px,var(--tw,300px)));display:flex;flex-direction:column;align-items:stretch;gap:8px}' +
   '.trn-head{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--f);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}' +
   '.trn-head .x{color:var(--gold);font-weight:700}' +
@@ -117,7 +127,8 @@ st.textContent = '.god{position:relative}' +
   '.trn-pick{flex-direction:row;align-items:center;gap:8px}.trn-pick .trn-up{flex:0 0 auto;text-align:left;font-size:12px}.trn-row .sec{min-height:48px;padding:4px 8px}.trn-row .sec b{font-size:14px}}' +
   /* a short landscape window: the cards are one row high (sign | name): the capsule shrinks to the number alone (a badge, top right, clear of
      the longest name at Lv 10) and the bar runs along the card's foot */
-  '@media (max-height:430px) and (min-aspect-ratio:4/3){#gods .god .trn-lv{top:5px;right:6px;min-width:18px;padding:3px 5px;text-align:center}#gods .god .trn-lv .w{display:none}#gods .god .trn-cb{top:auto;bottom:4px;left:12px;right:12px;width:auto;height:2px}}';
+  '@media (max-height:430px) and (min-aspect-ratio:4/3){#gods .god .trn-lv{top:5px;right:6px;min-width:18px;padding:3px 5px;text-align:center}#gods .god .trn-lv .w{display:none}#gods .god .trn-cb{top:auto;bottom:4px;left:12px!important;right:12px!important;width:auto;height:2px}' +
+  '#gods .god .trn-lv{left:auto!important;right:6px!important;top:5px!important}#gods .god.trn-pend::after{right:auto;left:6px;top:7px}}';
 document.head.appendChild(st);
 
 /* ---------- the title cards ---------- */
@@ -130,6 +141,7 @@ function decorate() {
     if (!cb) { cb = document.createElement('span'); cb.className = 'trn-cb'; cb.appendChild(document.createElement('span')); b.appendChild(cb); }
     const s = get(g), fresh = !s.xp && s.lvl < 2; lv.innerHTML = '<span class="w">Lv </span>' + s.lvl; lv.setAttribute('aria-label', 'Level ' + s.lvl); cb.firstChild.style.width = Math.round(frac(s) * 100) + '%';
     lv.hidden = cb.hidden = fresh;   // a god never played: no badge, no empty bar (four "Lv 1" say nothing)
+    b.classList.toggle('trn-pend', s.pending > 0); b.setAttribute('aria-description', s.pending > 0 ? 'A gift to pick' : '');   // a gift waits: a gold dot
   }
 }
 decorate();
@@ -183,7 +195,7 @@ G.on('end', (S, res) => {
 
 const doPick = pick;
 G.train = {
-  get, offer, factor, history, PERKS, LEVELS: LV.slice(), order,
+  get, offer, upcoming, factor, history, PERKS, LEVELS: LV.slice(), order,
   pick(g, id) { const ok = doPick(g, id); if (ok) { decorate(); if (last && last.god === g && document.getElementById('trainEnd')) { last.took = id; last.fresh = false; renderEnd(); } } return ok; }, XP: { rob: XP_ROB, finish: XP_FINISH }, MAX_TAKES: MAXT, CAP,
   reset() { T = { v: 1, g: {} }; try { localStorage.removeItem(KEY); } catch (e) {} last = null; const el = document.getElementById('trainEnd'); if (el) el.remove(); decorate(); },
 };
