@@ -1,9 +1,11 @@
 # g6 (FLEECE, Friends): the friend code (random, 8 signs, kept, never the Telegram id), hg_friend_add (mutual at once, idempotent,
 # the 'f_' prefix and any case, bad_code / self / full / no_profile / auth, the rate limit of 30 an hour and 10 wrong codes),
 # hg_friend_remove (both sides, by the opaque fid only, a stranger's or malformed fid removes nothing), hg_seen (the server-side
-# throttle: 50 s, 10 s when `playing` changes), hg_friends (status online / playing / today / week / away from the heartbeat and
-# the last round, ago_min rounded and null past 7 days, the last god, best_week, the order), rights (RLS, no table rights,
-# grants, security definer, search_path with pg_temp), no Telegram id in any answer, re-running g6.
+# throttle: 50 s, 3 s when `playing` changes), hg_friends (status online / playing / today / week / away from the heartbeat and
+# the last round (a round submitted after the last beat ends 'playing'), ago_min rounded and null past 7 days, the last god, best_week, the order), rights (RLS, no table rights,
+# grants, security definer, search_path with pg_temp), no Telegram id in any answer, re-running g6; peek (whose code, nothing added,
+# allowed without a profile), renew (a new code at most once per 10 min, the old one dead), a removal that lasts (the removed one
+# cannot re-add with the remover's old code; the remover's renew or own add lifts it), the generator's alphabet.
 # Loads g1, g3 and g6 itself on a database prepared like run_all.sh (players + sessions of holdor_supabase.sql); g2, g4, g5 not needed.
 # Local database only (HG_DB picks another local database); never a Supabase project.
 import os, json, uuid, re
@@ -49,7 +51,7 @@ ALL = tuple(PID.values())
 CROWD = tuple(BASE + 100 + i for i in range(101))   # for the cap
 EVERY = ALL + CROWD
 q('delete from hg_friends where tg_id in %s or friend_id in %s', EVERY, EVERY)
-for t in ('hg_friend_codes', 'hg_seen', 'hg_friend_tries'): q(f'delete from {t} where tg_id in %s', EVERY)
+for t in ('hg_friend_codes', 'hg_seen', 'hg_friend_tries', 'hg_friend_blocks'): q(f'delete from {t} where tg_id in %s', EVERY)
 q('delete from hg_rounds where tg_id in %s', EVERY); q('delete from hg_profiles where tg_id in %s', EVERY)
 q('delete from sessions where tg_id in %s', EVERY); q('delete from players where tg_id in %s', EVERY)
 for pid in EVERY: q('insert into players (tg_id, name) values (%s, %s)', pid, f'tg{pid}')
@@ -75,6 +77,17 @@ many = {A('hg_friend_code', token=t)['code'] for t in CTOK[:40]}
 check('40 more players: 40 different codes', len(many) == 40)
 check('an unknown token: {error:auth}', A('hg_friend_code', token=BAD) == {'error': 'auth'})
 check('no profile: {error:no_profile}', A('hg_friend_code', token=TOK['N']) == {'error': 'no_profile'})
+gen = ''.join(q1('select hg_fr_gen()') for _ in range(400))
+check('the generator: 3200 signs use all 31 of the alphabet and nothing else', set(gen) == set('abcdefghjkmnpqrstuvwxyz23456789'), sorted(set(gen)))
+
+# ---- peek: whose code, nothing added ----
+pk = A('hg_friend_add', token=TOK['N'], code='f_' + codes['A'], peek=True)
+check('peek without a profile: ok + peek + friend {name, country, flag, god}, not already', pk.get('ok') is True and pk.get('peek') is True and pk.get('already') is False
+      and set(pk['friend']) == {'name', 'country', 'flag', 'god'} and pk['friend']['name'] == 'NinoT6', pk)
+check('peek adds nothing', q1('select count(*) from hg_friends where tg_id = %s or friend_id = %s', PID['N'], PID['N']) == 0)
+check('peek: a bad code {error:bad_code}, self {error:self}', A('hg_friend_add', token=TOK['N'], code='qqqqqqqq', peek=True) == {'error': 'bad_code'}
+      and A('hg_friend_add', token=TOK['A'], code=codes['A'], peek=True) == {'error': 'self'})
+q('delete from hg_friend_tries where tg_id = %s', PID['N'])
 
 # ---- adding ----
 r = A('hg_friend_add', token=TOK['A'], code=codes['B'])
@@ -135,9 +148,23 @@ check('an unknown token: {error:auth}', A('hg_friend_remove', token=BAD, fid=fid
 check('C removes A: both rows go', A('hg_friend_remove', token=TOK['C'], fid=fid_ac) == {'ok': True, 'removed': True}
       and q1('select count(*) from hg_friends where fid = %s', fid_ac) == 0 and [f['name'] for f in A('hg_friends', token=TOK['A'])['friends']] == ['GiorgiT6'])
 check('removing again: removed false', A('hg_friend_remove', token=TOK['C'], fid=fid_ac) == {'ok': True, 'removed': False})
+check("the removed one (A) cannot re-add with the remover's (C's) old code: bad_code", A('hg_friend_add', token=TOK['A'], code=codes['C']) == {'error': 'bad_code'}
+      and A('hg_friend_add', token=TOK['A'], code=codes['C'], peek=True) == {'error': 'bad_code'} and q1('select count(*) from hg_friends where tg_id = %s and friend_id = %s', PID['A'], PID['C']) == 0)
 r = A('hg_friend_add', token=TOK['C'], code=codes['A'])
-check('re-adding after a remove: a new fid', r.get('ok') and 'already' not in r and r['friend']['fid'] != fid_ac, r)
+check('the remover re-adds himself: a new fid, his block lifted', r.get('ok') and 'already' not in r and r['friend']['fid'] != fid_ac
+      and q1('select count(*) from hg_friend_blocks where tg_id = %s', PID['C']) == 0, r)
 fid_ac = r['friend']['fid']
+check('C removes A again', A('hg_friend_remove', token=TOK['C'], fid=fid_ac)['removed'] is True)
+check('renew within 10 min of the code: {error:rate}', A('hg_friend_code', token=TOK['C'], renew=True) == {'error': 'rate'})
+q("update hg_friend_codes set at = now() - interval '11 minutes' where tg_id = %s", PID['C'])
+nc = A('hg_friend_code', token=TOK['C'], renew=True)
+check('renew after 10 min: a new valid code, kept on the next call', re.fullmatch(r'[a-hjkmnp-z2-9]{8}', nc.get('code', '')) and nc['code'] != codes['C']
+      and A('hg_friend_code', token=TOK['C']) == nc, nc)
+check('renew lifts the blocks of the removals', q1('select count(*) from hg_friend_blocks where tg_id = %s', PID['C']) == 0)
+check('the old code is dead (bad_code for anyone)', A('hg_friend_add', token=TOK['E'], code=codes['C'], peek=True) == {'error': 'bad_code'})
+r = A('hg_friend_add', token=TOK['A'], code=nc['code'])
+check('the new link re-invites the removed one: a new fid', r.get('ok') and 'already' not in r and r['friend']['fid'] != fid_ac, r)
+fid_ac = r['friend']['fid']; codes['C'] = nc['code']
 
 # ---- the heartbeat ----
 check('hg_seen: an unknown token {error:auth}', A('hg_seen', token=BAD, playing=False) == {'error': 'auth'})
@@ -145,9 +172,9 @@ s1 = A('hg_seen', token=TOK['B'], playing=False)
 check('the first beat is saved', s1 == {'ok': True, 'saved': True}, s1)
 s2 = A('hg_seen', token=TOK['B'], playing=False)
 check('a second beat at once: not written (the 50 s throttle)', s2 == {'ok': True, 'saved': False}, s2)
-check('playing changed at once (< 10 s): not written', A('hg_seen', token=TOK['B'], playing=True) == {'ok': True, 'saved': False})
-q("update hg_seen set at = now() - interval '12 seconds' where tg_id = %s", PID['B'])
-check('playing changed after 12 s: written', A('hg_seen', token=TOK['B'], playing=True) == {'ok': True, 'saved': True} and q1('select in_round from hg_seen where tg_id = %s', PID['B']) is True)
+check('playing changed at once (< 3 s): not written', A('hg_seen', token=TOK['B'], playing=True) == {'ok': True, 'saved': False})
+q("update hg_seen set at = now() - interval '4 seconds' where tg_id = %s", PID['B'])
+check('playing changed after 4 s: written', A('hg_seen', token=TOK['B'], playing=True) == {'ok': True, 'saved': True} and q1('select in_round from hg_seen where tg_id = %s', PID['B']) is True)
 q("update hg_seen set at = now() - interval '30 seconds' where tg_id = %s", PID['B'])
 check('the same flag after 30 s: not written', A('hg_seen', token=TOK['B'], playing=True)['saved'] is False)
 q("update hg_seen set at = now() - interval '51 seconds' where tg_id = %s", PID['B'])
@@ -178,9 +205,13 @@ order = [f['name'] for f in A('hg_friends', token=TOK['A'])['friends']]
 check('the order: online, playing, today, week', order == ['AnaT6', 'GiorgiT6', 'LukaT6', 'MariamT6'], order)
 setseen('B', '150 seconds', True)
 check('seen 150 s ago in a round: no longer playing (2 min), today, ago 2 (whole minutes, floored)', fl()['Giorgi']['status'] == 'today' and fl()['Giorgi']['ago_min'] == 2, fl()['Giorgi'])
-round_('B', '2 minutes', 'hermes', 50, 120)
-check('a round submitted 2 min ago: playing, god hermes', fl()['Giorgi']['status'] == 'playing' and fl()['Giorgi']['god'] == 'hermes', fl()['Giorgi'])
-q("update hg_rounds set at = now() - interval '4 minutes' where tg_id = %s", PID['B'])
+round_('B', '30 seconds', 'hermes', 50, 120)
+check('a round submitted 30 s ago, no beat since: not playing (the round is over), today, god hermes', fl()['Giorgi']['status'] == 'today' and fl()['Giorgi']['god'] == 'hermes', fl()['Giorgi'])
+setseen('B', '20 seconds', True)
+check('a beat in a round after that round: playing again', fl()['Giorgi']['status'] == 'playing', fl()['Giorgi'])
+q("update hg_rounds set at = now() - interval '5 seconds' where tg_id = %s", PID['B'])
+check('a round submitted after the last in-round beat: online, not playing (no stuck Playing)', fl()['Giorgi']['status'] == 'online', fl()['Giorgi'])
+setseen('B', '150 seconds', True); q("update hg_rounds set at = now() - interval '4 minutes' where tg_id = %s", PID['B'])
 check('the round 4 min ago and the beat 150 s ago: today', fl()['Giorgi']['status'] == 'today')
 setseen('E', '8 days')
 check('E seen 8 days ago: away, ago_min null', fl()['Mariam']['status'] == 'away' and fl()['Mariam']['ago_min'] is None, fl()['Mariam'])
@@ -204,10 +235,10 @@ check('D sees only his friends (A and E, not B)', sorted(f['name'] for f in A('h
       [f['name'] for f in A('hg_friends', token=TOK['D'])['friends']])
 
 # ---- rights ----
-for t in ('hg_friend_codes', 'hg_friends', 'hg_seen', 'hg_friend_tries'):
+for t in ('hg_friend_codes', 'hg_friends', 'hg_seen', 'hg_friend_tries', 'hg_friend_blocks'):
     check(f'{t}: RLS on, anon / authenticated have no rights', q1('select relrowsecurity from pg_class where relname = %s', t)
           and not any(q1('select has_table_privilege(%s, %s, %s)', r, t, p) for r in ('anon', 'authenticated') for p in ('select', 'insert', 'update', 'delete')))
-PUB = {'hg_friend_code(uuid)', 'hg_friend_add(uuid,text)', 'hg_friend_remove(uuid,text)', 'hg_seen(uuid,boolean)', 'hg_friends(uuid)'}
+PUB = {'hg_friend_code(uuid,boolean)', 'hg_friend_add(uuid,text,boolean)', 'hg_friend_remove(uuid,text)', 'hg_seen(uuid,boolean)', 'hg_friends(uuid)'}
 INT = {'hg_fr_who(uuid)', 'hg_fr_flag(text)', 'hg_fr_gen()'}
 def ex(role, sig): return q1('select has_function_privilege(%s, %s, %s)', role, sig.replace(',', ', '), 'execute')
 check('anon / authenticated execute the five public functions', all(ex(r, f) for r in ('anon', 'authenticated') for f in PUB))
@@ -231,7 +262,7 @@ blob = json.dumps(seen)
 check('no answer holds a Telegram id', not any(str(p) in blob for p in EVERY), [str(p) for p in EVERY if str(p) in blob][:3])
 
 q('delete from hg_friends where tg_id in %s or friend_id in %s', EVERY, EVERY)
-for t in ('hg_friend_codes', 'hg_seen', 'hg_friend_tries'): q(f'delete from {t} where tg_id in %s', EVERY)
+for t in ('hg_friend_codes', 'hg_seen', 'hg_friend_tries', 'hg_friend_blocks'): q(f'delete from {t} where tg_id in %s', EVERY)
 q('delete from hg_rounds where tg_id in %s', EVERY); q('delete from hg_profiles where tg_id in %s', EVERY)
 q('delete from sessions where tg_id in %s', EVERY); q('delete from players where tg_id in %s', EVERY)
 print('g6:', 'ALL OK' if not fails else f'{len(fails)} FAILED')
