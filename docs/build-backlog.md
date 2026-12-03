@@ -1106,3 +1106,10 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
   in drawImage, a negative radius, a colour stop outside 0..1), so no Chromium test saw it; a 288-round fuzz under a Safari emulation did not
   reproduce the exact state either. Fix in the core: those canvas calls are guarded (bad values draw nothing instead of throwing); a draw
   error is logged once, shown for 4 s, and the canvas state is reset; the round never stops. `t_safe.js`.
+
+## FLEECE v11 friends (2026-12-04)
+- Backend g6 (`holdor_g6.sql`, applied as `holdor_g6_fleece_friends`; additive; all 8 function hashes equal the file): random friend
+  codes (not from the tg id), mutual friendships with an opaque fid, a throttled heartbeat (`hg_seen`), `hg_friends` with
+  online / playing / today / week / away; rate limits (30 adds an hour, 10 wrong codes); no tg id in any answer. Local test `g6_test.py`.
+- Client `67_friends.js` on the 🌐 Online page: ＋ Add friends (the Telegram share sheet with `startapp=f_<code>`; opening it adds both
+  sides), the list with status dots, Play together (a friends' room + the invite link), Remove. `t_friends.js`.
