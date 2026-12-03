@@ -19,6 +19,7 @@ button,input{font-family:var(--f)}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,rgba(245,196,81,.10),rgba(0,0,0,0) 60%),rgba(0,0,0,.78);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);z-index:10;overflow:auto}
 .scr.on{display:flex}
 .scr{justify-content:flex-start}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+#title>*,#end>*,#help>*{flex-shrink:0}   /* the screen scrolls; a child (the god picker: overflow-x) never collapses under its content */
 @media (max-height:430px){.scr{gap:8px}.big{font-size:38px}.lines{font-size:13px;line-height:1.35}.sec{min-height:44px}h1{font-size:30px}.god{min-height:72px}}
 h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;background:linear-gradient(180deg,#ffe08a 0%,#f5c451 45%,#c98a1c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(245,196,81,.25))}
 .rule{margin:0;font:400 16px/1.35 var(--f);color:var(--muted);text-align:center;max-width:440px}
@@ -33,7 +34,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 .gdesc{font:400 15px/1.3 var(--f);color:var(--muted);text-align:center;min-height:18px}
 /* the home screen (the owner's pick): the chosen god big in the middle, a compact picker under it, an iOS tab bar at the bottom */
 #title,.scr{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-#hud.on~#titleLinks{display:none!important}#titleLinks{z-index:28!important}
+#hud.on~#titleLinks{display:none!important}
+#onlineScr,#meScr{justify-content:flex-start}#onlineScr>.sheetH,#meScr>.sheetH{margin-top:0!important;width:min(100%,520px)}#onCv{width:min(44vw,26vh,180px);height:min(44vw,26vh,180px);margin-top:auto}.onTag{font:500 15px var(--f);color:var(--muted)}#onPlay{margin-bottom:auto}
+#meList{width:min(100%,520px)}#meList>.ib{flex-direction:row;justify-content:flex-start;gap:14px;width:100%;min-height:52px;border-radius:0;background:transparent;box-shadow:none;padding:8px 16px;font:500 16px var(--f);color:var(--ink)}#meList>.ib i{font-size:22px;width:28px;text-align:center}#meList>.ib span{color:var(--ink);font-size:16px;max-width:none}#meList>.ib::after{content:"›";margin-left:auto;color:var(--dim);font-size:22px}
+#meList>.ib.on{box-shadow:none}#meList>.ib .lgBadge{position:static;margin-left:auto}#titleLinks{z-index:28!important}
 #stage{position:relative;display:grid;grid-template-columns:44px auto 44px;align-items:center;justify-items:center;gap:6px}
 #stCv{width:min(46vw,190px);height:min(46vw,190px);touch-action:pan-y;filter:drop-shadow(0 14px 40px rgba(245,196,81,.22))}
 #stName{grid-column:1/4;font:800 30px/1 var(--f);letter-spacing:-.02em;margin-top:2px}
@@ -93,7 +97,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 .win{font-size:15px;color:var(--muted)}.nb{color:var(--gold);font-weight:700}
 /* a short upright window (a small phone, or Telegram's header taking room): shrink the stage, the primary button comes first */
 @media (max-height:720px) and (max-aspect-ratio:1/1){
-  #title,#end{gap:8px}#title>h1{font-size:30px}#stCv{width:min(40vw,24vh,170px);height:min(40vw,24vh,170px)}#stName{font-size:24px}.arw{width:40px;height:40px}
+  #title,#end{gap:8px}#title>h1{font-size:30px}#stCv{width:min(40vw,24vh,170px);height:min(40vw,24vh,170px)}#stName{font-size:24px}
   #gods .god{flex:0 0 64px;min-height:66px!important;padding-top:18px!important}#gdesc{display:none}.pri{min-height:50px}
   #end>.small{display:none}#end .big{font-size:40px}#end .bk{font-size:32px}.tile{min-width:72px;padding:6px 8px}.tile b{font-size:18px}
   #end>#eRank{order:1}#end>#eGold{order:2}#end>#again{order:3}#end>#eLines{order:4}#end>#endExtra{order:5}#end>#endLinks{order:6}
@@ -103,7 +107,11 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   #title>#play{order:3}#title>#stage{order:1}#title>h1{order:0}#title>#gods{order:2}#title>#titleExtra{order:4}#title>#best{order:5}
   #gods .god{flex:0 0 56px;min-height:58px!important;padding-top:16px!important}#gods .god b{font-size:10px}
   #end .big{font-size:34px}#end .bk{font-size:28px}.tiles{gap:6px}.tile{min-width:64px;padding:4px 6px}#titleLinks .ib{min-height:46px}#titleLinks .ib i{font-size:20px}
+  #title,.scr{padding-bottom:calc(66px + env(safe-area-inset-bottom))}#title{gap:6px}   /* the tab bar is 58 px tall here */
 }
+/* a very short upright window (<= 520 / 500 px): the end screen's extras get compact, the title drops the map line */
+@media (max-height:520px) and (max-aspect-ratio:1/1){#end>#eLines .tiles{display:none}#end{gap:6px}#end .big{font-size:30px}#end .bk{font-size:24px}.trn-pick .trn-up{display:none}#endExtra{gap:4px}.trn-row .sec{min-height:46px;padding:2px 8px}#end .win{font-size:13px}}
+@media (max-height:500px) and (max-aspect-ratio:1/1){#title>h1{font-size:20px}#best{display:none}#stCv{width:min(30vw,18vh,84px);height:min(30vw,18vh,84px)}#hgPod .hgPodH{display:none}}
 @media (max-height:340px) and (min-aspect-ratio:4/3){#end .big{font-size:34px}#end .bk{font-size:28px}.tile{min-width:60px;padding:4px 6px}.tile b{font-size:16px}#end>.small{display:none}.tiles{gap:6px}#endExtra{gap:4px}}
 /* a short landscape window (a phone held sideways): the title and end screens in two columns, so PLAY stays on screen */
 @media (max-height:430px) and (min-aspect-ratio:4/3){
@@ -115,8 +123,16 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   #end>.small{grid-column:1;grid-row:1}#eRank{grid-column:1;grid-row:2}#eGold{grid-column:1;grid-row:3}#eLines{grid-column:1;grid-row:4/8}
   #endExtra{grid-column:2;grid-row:1/3}#again{grid-column:2;grid-row:3}#endLinks{grid-column:2;grid-row:4}
   .pri,.sec{width:100%}
-  #gods.gods{grid-template-columns:repeat(4,minmax(0,64px))}#gods .god{min-height:58px}
+  #gods.gods{grid-template-columns:repeat(4,minmax(0,64px))}
+  #title>#stage{grid-row:2/7}
+  #end>.small{grid-row:1}#eRank{grid-row:2}#eGold{grid-row:3}#eLines{grid-row:4/7}#endExtra{grid-row:1/4}#again{grid-row:4}#endLinks{grid-row:5}#end .tile{padding:3px 6px}#end .win{font-size:13px}
 }
+@media (max-height:380px) and (min-aspect-ratio:4/3){#title,.scr{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#best{display:none}#hgPod .hgPodH{display:none}}
+@media (max-height:340px) and (min-aspect-ratio:4/3){#title>h1{font-size:28px}#stCv{width:min(28vh,90px);height:min(28vh,90px)}#stName{font-size:20px}#again,#play{min-height:48px}#endLinks .ib{min-height:44px}#title.on,#end.on{row-gap:4px}}
+/* the in-round HUD on a narrow upright phone: the clock right, the top 4 under it; a toast low, over nothing */
+@media (max-width:389px) and (max-aspect-ratio:1/1){.tc{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none}.tr{top:calc(74px + env(safe-area-inset-top))}}
+@media (max-aspect-ratio:1/1){#toast{top:auto;bottom:calc(120px + env(safe-area-inset-bottom))}}
+@media (max-width:330px){#titleLinks{padding-left:2px;padding-right:2px}}
 .links{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(100%,600px)}.links .sec{width:auto;flex:1 1 140px}
 @media (max-height:430px) and (min-aspect-ratio:4/3){.links .ib{min-height:48px}#end>.links,#title>.links{width:100%}
   #gods .god{display:flex;flex-direction:column;min-height:58px;padding:4px 2px}#gods .god canvas{width:28px!important;height:28px!important}#gods .god .trn-lv{left:6px;right:auto}#gods .god .trn-cb{left:6px;right:auto}
@@ -148,6 +164,17 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   <div id="endExtra" class="extra"></div>
   <button class="pri" id="again">PLAY AGAIN</button>
   <div id="endLinks" class="links"><button class="ib" id="share"><i>📤</i><span>Invite</span></button><button class="ib" id="change"><canvas width="48" height="48"></canvas><span>God</span></button></div>
+</div>
+<div class="scr" id="onlineScr">
+  <div class="sheetH"><h2>Online</h2><button class="xbtn" id="onlineX" aria-label="Close"></button></div>
+  <canvas id="onCv" width="240" height="240"></canvas>
+  <div class="onTag">Real players · 2-minute rounds</div>
+  <button class="pri" id="onPlay">PLAY ONLINE</button>
+  <div class="small" id="onNote"></div>
+</div>
+<div class="scr" id="meScr">
+  <div class="sheetH"><h2>Me</h2><button class="xbtn" id="meX" aria-label="Close"></button></div>
+  <div class="list" id="meList"></div>
 </div>
 <div class="scr" id="help">
   <button class="ib" id="helpX" aria-label="Close"><i>✕</i></button>
@@ -514,11 +541,32 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   const bestLine = () => { $('best').textContent = 'Map #' + mapNo + (best() ? ' · best ' + best() : ''); };
   drawGods(); bestLine();
   (BUS.profile = BUS.profile || []).push(() => drawGods());   // the country decides the free legends
-  window.addEventListener('load', () => $('titleLinks').appendChild($('helpB')));   // after the modules' links: Rules comes last
+  /* the tab bar (the owner, 2026-12-03: "too many items; sound into settings; online and offline apart"): five tabs —
+     Play (home, solo), Online (its own page), Boards, Chat, Me (profile, ladder, sound, rules) */
+  window.addEventListener('load', () => {
+    const tb = $('titleLinks'), me = $('meList'), mk = (id, icon, word) => { const b = document.createElement('button'); b.className = 'ib'; b.id = id; b.innerHTML = '<i>' + icon + '</i><span>' + word + '</span>'; return b; };
+    const tPlay = mk('tabPlay', '🎮', 'Play'), tOn = mk('tabOnline', '🌐', 'Online'), tMe = mk('tabMe', '👤', 'Me');
+    for (const id of ['hgMe', 'lgBtn', 'hgSound', 'helpB']) { const e = $(id); if (e) me.appendChild(e); }
+    const onTile = $('hgOnline'); if (onTile) { onTile.style.display = 'none'; document.body.appendChild(onTile); }   // the Online page's PLAY ONLINE presses it
+    const order = [tPlay, tOn, $('hgTitleBoard'), $('hgChatBtn'), tMe].filter(Boolean);
+    for (const e of [...tb.children]) if (!order.includes(e)) me.appendChild(e);   // any other module tile goes to Me
+    for (const e of order) tb.appendChild(e);
+    const show = id => { for (const sc of document.querySelectorAll('.scr.on')) sc.classList.remove('on'); $(id).classList.add('on'); };
+    tPlay.addEventListener('click', () => { show('title'); emit('title'); });
+    tOn.addEventListener('click', () => { show('onlineScr'); drawOnline(); });
+    tMe.addEventListener('click', () => show('meScr'));
+    $('onlineX').addEventListener('click', () => show('title')); $('meX').addEventListener('click', () => show('title'));
+    $('onPlay').addEventListener('click', () => { const t = $('hgOnline'); if (t && !t.hidden) { show('title'); t.click(); } else $('onNote').textContent = 'Online play opens inside Telegram'; });
+    for (const id of ['hgMe', 'lgBtn', 'hgSound', 'helpB']) { const e = $(id); if (e) e.addEventListener('click', () => { if (id !== 'hgSound') { $('meScr').classList.remove('on'); $('title').classList.add('on'); } }, true); }   // a sheet from Me opens over home, as before
+  });
+  function drawOnline() { const c = $('onCv').getContext('2d'); c.clearRect(0, 0, 240, 240); const pts = [[120, 70, 'thor'], [62, 160, 'hermes'], [178, 160, 'amirani']];
+    c.strokeStyle = 'rgba(245,196,81,.5)'; c.lineWidth = 3; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(120, 70); c.lineTo(62, 160); c.lineTo(178, 160); c.closePath(); c.stroke(); c.setLineDash([]);
+    for (const [x, y, g] of pts) { c.fillStyle = 'rgba(245,196,81,.18)'; c.beginPath(); c.arc(x, y, 44, 0, TAU); c.fill(); c.fillStyle = GODS[g].c; c.beginPath(); c.arc(x, y, 34, 0, TAU); c.fill(); c.strokeStyle = '#f5c451'; c.lineWidth = 3; c.stroke(); sym(c, g, x, y, 28); }
+    $('onNote').textContent = ''; }
   /* the tab bar stays on every menu (the owner, 2026-11-29): it lives on <body>, hides only while a round runs (#hud.on),
      and a tab first closes whatever menu is open, so the tab's own screen opens on top of the home screen */
   { const tb = $('titleLinks'); document.body.appendChild(tb);
-    tb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgChatBtn') return;
+    tb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgChatBtn' || /^tab/.test(b.id)) return;
       for (const sc of document.querySelectorAll('.scr.on')) if (sc.id !== 'title') sc.classList.remove('on');
       if (!S || S.over) { $('title').classList.add('on'); } }, true); }
   /* ---------- How to play: four looping pictures, one short line each ---------- */
@@ -1104,7 +1152,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
        the two .seg controls under it in portrait, between the count and the icons in a landscape phone */
     '#hgBoard .hgBtop{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"h t l x" "s s s s";align-items:center;gap:10px 10px}',
     '#hgBoard .hgBtop h2{grid-area:h;align-self:baseline;line-height:44px}',   /* a 44 px line box: the title sits centred with the round buttons, the count on its baseline */
-    '.hgTot{grid-area:t;align-self:baseline;min-width:0;display:flex;align-items:baseline;gap:4px;font:500 15px var(--f);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.hgTot:empty{display:none}',
+    '.hgTot{grid-area:t;align-self:baseline;min-width:0;display:flex;align-items:baseline;gap:4px;font:500 15px var(--f);color:var(--muted);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.hgTot:empty{display:none}',
     '.hgPp{flex:none;width:13px;height:13px;align-self:center;opacity:.9}',
     '.hgBtop .xbtn{grid-area:x}',
     /* a link another module puts in the header (the ladder) draws like the ✕: a round glyph button (its 52 px hit box kept; the label
@@ -1113,7 +1161,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '#hgBoard .hgBtop>.ib i{width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font:normal 15px/1 var(--f);color:var(--gold)}',
     '#hgBoard .hgBtop>.ib span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#hgBoard .hgBtop>.ib:active i{background:var(--fill2)}',
     '.hgTabs{grid-area:s;min-width:0;display:flex;gap:8px;flex-wrap:wrap}.hgTabs[hidden]{display:none}',
-    '.hgTabs .seg{flex:1 1 220px;min-width:0}.hgTabs #hgKind{flex:1 1 160px}',
+    '.hgTabs .seg{flex:1 1 240px;min-width:0}.hgTabs #hgKind{flex:1 1 160px}',
     /* native-weight segmented controls: a 36 px track and a 32 px thumb drawn inside 44 px tap targets */
     '.hgTabs .seg{position:relative;isolation:isolate;background:transparent;padding:0 2px}',
     '.hgTabs .seg::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;border-radius:9px;background:var(--fill);z-index:-1}',
@@ -1152,10 +1200,15 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     /* my own card: gold name text only (the gold tint and outline belong to #1) */
     '.hgPl.me:not(.p1) .nm{color:var(--gold)}',
     '.hgCr{flex:none;font-style:normal}.hgRow .n .hgCr{margin-right:.3em}.hgPl .nm .hgCr{font-size:.85em}.hgPl.crown .rk{display:none}',
+    /* a narrow card (320 px wide, a short landscape window): the crown sits above the name at the card's top, so the champion's name keeps its room */
+    '@media (max-width:359px),(max-height:340px){.hgPl.crown{position:relative;padding-top:13px}.hgPl .nm .hgCr{position:absolute;top:1px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1}}',
     '@media (max-height:430px){.hgPl{padding:5px 6px}.hgPl .nm{font-size:13px}.hgPl.p1 .nm{font-size:14px}.hgPl .g{font-size:12px}.hgPodRow{gap:6px}.hgPod{gap:4px}}',
     /* the end screen: one glass chip */
     '.hgEnd{display:flex;justify-content:center;width:100%;min-width:0}',
     '.hgWeek{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.hgWeek:empty{display:none}.hgWeek.soft{color:var(--muted);font-weight:500}',
+    '@media (max-height:340px) and (min-aspect-ratio:4/3){#hgPod{display:none}}',
+    '@media (orientation:landscape) and (max-height:540px) and (max-width:700px){.hgTabs .seg>button{font-size:12px;padding:0 4px}}',
+    '@media (orientation:landscape) and (max-height:540px) and (max-width:600px){.hgTot{display:none}}',
     '@media (orientation:landscape) and (max-height:540px){.hgBtop h2{font-size:24px}.hgB{gap:8px;width:min(100%,680px)}.hgB .hgRow{min-height:44px;padding:4px 16px}' +
       '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}'
   ].join('\n');
@@ -1573,22 +1626,25 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '#hgChat.dock .hgChTab{position:relative}#hgChat.dock .hgChTab .hgDot{position:absolute;top:6px;right:6px}',
     '#hgChat.dock .hgChMenu .q{-webkit-line-clamp:1}',
     /* portrait: the sheet stops left of the skill button (#sk: 88 px, 18 px from the right edge) */
-    '@media (orientation:portrait){#hgChat.dock{right:calc(116px + env(safe-area-inset-right))}}',
+    '#hgChat.dock.port{right:calc(116px + env(safe-area-inset-right))}',
+    '#hgChat.dock.port.kb{top:calc(6px + env(safe-area-inset-top));height:auto}#hgChat.dock.port.kb .hgChBar{display:none}',
     /* landscape: a side panel right of the hero, from under the live board (#hTR; --hgTop = its bottom + 8 px) down to just above
        the skill button (#sk; --hgBot = the space under its top + 6 px), both measured by placeHud */
-    '@media (orientation:landscape){#hgChat.dock{left:max(58%,calc(100% - 368px - env(safe-area-inset-right)));top:var(--hgTop,calc(96px + env(safe-area-inset-top)));bottom:var(--hgBot,calc(122px + env(safe-area-inset-bottom)));width:auto;height:auto}}',
+    '#hgChat.dock.land{left:max(58%,calc(100% - 368px - env(safe-area-inset-right)));top:var(--hgTop,calc(96px + env(safe-area-inset-top)));bottom:var(--hgBot,calc(122px + env(safe-area-inset-bottom)));width:auto;height:auto}',
     /* landscape with the soft keyboard up (the WebView shrinks to the space above it): typing, the panel takes the full height and
        drops the tabs and ✕, so the list, the input and SEND stay visible; they come back when the keyboard goes */
     /* a short landscape window: no tab row over the list; ✕ and the two flag tabs stand in a 44 px column on the left (✕ on top,
        the tabs down by the input), so the list gets the panel\'s full height above the input */
-    '@media (orientation:landscape) and (max-height:540px){#hgChat.dock{padding:4px}',
-    '#hgChat.dock>.hgCh{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"bar wrap" "bar msg" "bar form";gap:4px 6px}',
-    '#hgChat.dock .hgChBar{grid-area:bar;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:0;min-height:0}',
-    '#hgChat.dock .hgChX{order:-1}#hgChat.dock .hgChTabs.seg{flex-direction:column;padding:0;gap:0;border-radius:12px}#hgChat.dock .hgChTabs.seg>.hgChTab{flex:none;height:44px;padding:0;border-radius:12px}',
-    '#hgChat.dock .hgChWrap{grid-area:wrap}#hgChat.dock .hgChMsg{grid-area:msg}#hgChat.dock .hgChForm{grid-area:form}#hgChat.dock .hgChList{padding:0 2px 4px 0}}',
-    '@media (orientation:landscape) and (max-height:300px){#hgChat.dock.typing{top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom))}#hgChat.dock.typing .hgChBar{display:none}#hgChat.dock.typing .hgChList{min-height:0}',
-    '#hgChat.dock.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
-    '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}}'
+    '@media (max-height:540px){#hgChat.dock.land{padding:4px}',
+    '#hgChat.dock.land>.hgCh{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"bar wrap" "bar msg" "bar form";gap:4px 6px}',
+    '#hgChat.dock.land .hgChBar{grid-area:bar;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:0;min-height:0}',
+    '#hgChat.dock.land .hgChX{order:-1}#hgChat.dock.land .hgChTabs.seg{flex-direction:column;padding:0;gap:0;border-radius:12px}#hgChat.dock.land .hgChTabs.seg>.hgChTab{flex:none;height:44px;padding:0;border-radius:12px}',
+    '#hgChat.dock.land .hgChWrap{grid-area:wrap}#hgChat.dock.land .hgChMsg{grid-area:msg}#hgChat.dock.land .hgChForm{grid-area:form}#hgChat.dock.land .hgChList{padding:0 2px 4px 0}}',
+    '@media (max-height:300px){#hgChat.dock.land.typing{top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom))}#hgChat.dock.land.typing .hgChBar{display:none}#hgChat.dock.land.typing .hgChList{min-height:0}',
+    '#hgChat.dock.land.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
+    '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}.hgChActs .sec,.hgChActs #hgChBlock,.hgChActs #hgChCancel{padding:0 4px;font-size:15px}}',
+    '@media (max-height:340px){#hgChat.dock.land .hgChTab.on{display:none}}',
+    'body.hgTyping #titleLinks{display:none!important}#hgChat.full.typing{padding-bottom:calc(8px + env(safe-area-inset-bottom))}@media (orientation:landscape) and (max-height:300px){#hgChat.full.typing .hgChBar{display:none}#hgChat.full.typing{padding-top:calc(6px + env(safe-area-inset-top))}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -1625,8 +1681,13 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   box.append(bar, wrap, msgEl, form, menu); scr.append(box, scrim); document.body.appendChild(scr);
 
   /* the core's keys (space / J = skill, WASD) must not see what is typed here; Escape closes */
-  input.addEventListener('focus', () => scr.classList.add('typing'));
-  input.addEventListener('blur', () => scr.classList.remove('typing'));
+  input.addEventListener('focus', () => { scr.classList.add('typing'); document.body.classList.add('hgTyping'); });
+  input.addEventListener('blur', () => { scr.classList.remove('typing'); document.body.classList.remove('hgTyping'); scr.classList.remove('kb'); });
+  /* the orientation from the height before the soft keyboard: an upright phone typing is wider than tall but stays upright */
+  let baseH = innerHeight; const land = () => innerWidth > baseH;
+  const orient = () => { scr.classList.toggle('land', land()); scr.classList.toggle('port', !land()); scr.classList.toggle('kb', document.activeElement === input && innerHeight < baseH - 100); };
+  addEventListener('resize', () => { if (document.activeElement !== input) baseH = innerHeight; orient(); under(); });
+  new MutationObserver(() => { if (isOpen && !scr.classList.contains('on')) close(); }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   for (const t of ['keydown', 'keyup', 'keypress']) input.addEventListener(t, e => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') { if (!menu.hidden) closeMenu(); else close(); } });
   window.addEventListener('keydown', e => { if (isOpen && e.key === 'Escape') { if (!menu.hidden) closeMenu(); else close(); } });
 
@@ -1634,7 +1695,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   const tBtn = el('button', 'ib'); tBtn.id = 'hgChatBtn'; tBtn.type = 'button';
   const tDot = el('b', 'hgDot'); tDot.hidden = true; tBtn.append(el('i', null, '💬'), el('span', null, 'Chat'), tDot);
   const links = G.$('titleLinks'); if (links) links.insertBefore(tBtn, links.firstChild);   // first: its dot must be on screen (landscape)
-  tBtn.addEventListener('click', () => open());
+  tBtn.addEventListener('click', () => { for (const sc of document.querySelectorAll('.scr.on')) if (sc !== scr && sc.id !== 'title') sc.classList.remove('on'); open(); });
   const hb = el('button'); hb.id = 'hgChatHud'; hb.type = 'button'; hb.setAttribute('aria-label', 'Chat');
   { const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('width', '22'); sv.setAttribute('height', '22'); sv.setAttribute('aria-hidden', 'true');
     const pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.8V16.5h-1A1.5 1.5 0 0 1 3 15V6a1.5 1.5 0 0 1 1.5-1.5z');
@@ -1714,9 +1775,9 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     else { list.scrollTop = top; if (ms.some(m => m.id > lastShown && !m.mine)) pill.hidden = false; }
   }
   /* landscape: the docked panel lies over the HUD button (under the board); hide it there so its dot does not peek out */
-  const under = () => hb.classList.toggle('under', isOpen && mode === 'dock' && innerWidth > innerHeight);
+  const under = () => hb.classList.toggle('under', isOpen && mode === 'dock' && land());
   function render() {
-    paintTabs(); under();
+    paintTabs(); under(); orient();
     if (!isOpen) { paintDots(); return; }
     scr.classList.toggle('dock', mode === 'dock'); scr.classList.toggle('full', mode === 'full');
     const ch = chan(tab); let txt = null, retry = null, pick = false, showForm = true, showTabs = true;
@@ -1750,7 +1811,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   }
   function close() {
     if (!isOpen) return;
-    isOpen = false; closeMenu(); try { input.blur(); } catch (e) {}
+    isOpen = false; closeMenu(); try { input.blur(); } catch (e) {} document.body.classList.remove('hgTyping');
     scr.classList.remove('on', 'dock', 'full'); msg(null); paintDots(); under();
     kick(C.CLOSED_MS);
   }
@@ -1955,12 +2016,14 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '.lgBadge.up::after{background:var(--green)}.lgBadge.down::after{background:var(--red)}.lgBadge[hidden]{display:none}',
     /* the board header's link: a tinted capsule, not a box */
     '#lgFromBoard{margin-left:auto;flex:none;align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--fill);color:var(--gold);font:600 15px var(--f);cursor:pointer;white-space:nowrap;transition:transform .12s}',
+    '@media (max-width:379px),(orientation:landscape) and (max-height:540px) and (max-width:700px){#lgFromBoard{position:relative;width:44px;padding:0;justify-content:center}#lgFromBoard span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}',
     '#lgFromBoard:active{transform:scale(.96)}#lgFromBoard i{font-style:normal;font-size:15px;line-height:1}',
     /* a short landscape window: the header across, the duel and last week on the left, the list on the right */
     '@media (orientation:landscape) and (max-height:540px){.lgBox{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"head head" "mine list" "last list";gap:8px 16px;width:min(100%,860px)}',
-    '.lgLast{max-height:none;align-self:start}.lgHead h2{font-size:24px}',
+    '.lgLast{max-height:none;align-self:stretch}.lgHead h2{font-size:24px}',
     '.lgMine{padding:10px 12px;gap:6px}.lgMine .fl{font-size:26px}.lgMine .sc{font-size:24px}.lgMine .mid{gap:4px}.lgMine.one{font-size:15px;padding:10px 12px}',
-    '.lgLastL>.lgLastR{min-height:32px;padding:4px 12px;font-size:14px}.lgLastH{padding-bottom:4px}.lgDuel>.lgRow{min-height:48px;padding:4px 14px}}'
+    '.lgLastL>.lgLastR{min-height:32px;padding:4px 12px;font-size:14px}.lgLastH{padding-bottom:4px}.lgDuel>.lgRow{min-height:48px;padding:4px 14px}}',
+    '@media (max-aspect-ratio:1/1) and (max-height:600px){.lgLast{max-height:18vh}.lgBox{gap:8px}.lgMine{padding:8px 12px}.lgMine .fl{font-size:24px}.lgMine .sc{font-size:22px}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -3155,7 +3218,8 @@ G.train = {
     '.hgSh:active i{transform:scale(.94);background:var(--fill2)}.hgSh span{color:var(--muted)}',
     '.hgCdBtns{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}',
     '.hgCdPri{width:100%}.hgCdPri:empty{display:none}.hgCdSide .pri{width:100%}',
-    '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}'
+    '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}',
+    '@media (orientation:portrait) and (max-height:600px){.hgCdSide{gap:8px}.hgSh{gap:4px}.hgSh i{width:48px;height:48px;font-size:22px}}'   /* a short upright phone: more room for the card */
   ].join('\n');
   document.head.appendChild(css);
 
@@ -3210,6 +3274,7 @@ G.train = {
   }
   /* the card as large as the screen allows: beside the buttons in a wide window, above them in a tall one */
   const SIDE_H = 18 + 74 + 54 + 14 * 2;   // the message, the share row and a primary
+  const sideH = () => innerHeight <= 600 ? 18 + 64 + 50 + 8 * 2 : SIDE_H;   // the smaller share row and gaps of a short upright phone
   function fitScr() {
     if (!isOpen()) return;
     const cs = getComputedStyle(scr), px = v => parseFloat(v) || 0;
@@ -3219,7 +3284,7 @@ G.train = {
     if (land && hdr.parentNode !== side) side.prepend(hdr); else if (!land && hdr.parentNode !== scr) scr.prepend(hdr);
     let h;
     if (land) { h = ah; const maxW = Math.max(110, aw - 24 - Math.min(340, aw * 0.5)); if (h * 9 / 16 > maxW) h = maxW * 16 / 9; }
-    else { h = Math.min(640, ah - hdr.offsetHeight - 12 - Math.max(side.offsetHeight, SIDE_H) - 14); if (h * 9 / 16 > aw) h = aw * 16 / 9; }   // room for the longest set of buttons: no jump
+    else { h = Math.min(640, ah - hdr.offsetHeight - 12 - Math.max(side.offsetHeight, sideH()) - 14); if (h * 9 / 16 > aw) h = aw * 16 / 9; }   // room for the longest set of buttons: no jump
     h = Math.max(96, Math.floor(h)); const w = Math.floor(h * 9 / 16);
     pv.style.width = w + 'px'; pv.style.height = h + 'px';
     paintBig(w, h);
@@ -3901,6 +3966,10 @@ G.train = {
   tb.addEventListener('click', () => play());
   /* first on screen (CSS order -1), but appended: 35_chat keeps the DOM's first place for its Chat button */
   const links = G.$('titleLinks'); if (links) links.appendChild(tb);
+  /* a tab while waiting leaves the room (the core's capture handler has already closed #hgOn, so look at the phase, not the sheet);
+     🌐 keeps it and so does 💬, which the core does not close either: a round never runs behind another sheet */
+  if (links) links.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgOnline' || b.id === 'hgChatBtn') return;
+    if (O.phase !== 'off' && O.phase !== 'play') leave(); }, true);
   const vis = () => { tb.hidden = !online(); };
   /* the HUD chip during an online round */
   const ch_ = el('div', 'chip'); ch_.id = 'onChip'; const hx = G.$('hudExtra'); if (hx) hx.appendChild(ch_);

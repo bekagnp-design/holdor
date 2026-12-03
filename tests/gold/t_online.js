@@ -158,9 +158,9 @@ const longText = (pg, sel, max) => pg.evaluate(([sel, max]) => { const root = do
 /* the title with the core and this module alone (the other modules' links and #titleExtra hidden for a moment): the Online icon
    adds no height (the same scroll as the core alone, Online hidden too) and no scroll at all where the core alone has none */
 const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('title'), q = e => { const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; };
-  const inV = r => r.t >= 0 && r.l >= 0 && r.b <= innerHeight && r.r <= innerWidth, on = document.getElementById('hgOnline'), play = document.getElementById('play');
+  const inV = r => r.t >= 0 && r.l >= 0 && r.b <= innerHeight && r.r <= innerWidth, on = document.getElementById('tabOnline'), play = document.getElementById('play');
   const all = { scroll: T.scrollHeight - T.clientHeight, on: inV(q(on)), play: inV(q(play)) };
-  const others = [...document.querySelectorAll('#titleLinks>*,#titleExtra>*')].filter(e => e.id !== 'hgOnline' && e.id !== 'helpB'), d = others.map(e => e.style.display);
+  const others = [...document.querySelectorAll('#titleLinks>*,#titleExtra>*')].filter(e => e.id !== 'tabOnline' && e.id !== 'tabPlay'), d = others.map(e => e.style.display);
   others.forEach(e => { e.style.display = 'none'; });
   const alone = { scroll: T.scrollHeight - T.clientHeight, on: inV(q(on)), play: inV(q(play)), box: q(on) };
   const h0 = on.hidden; on.hidden = true; alone.core = T.scrollHeight - T.clientHeight; on.hidden = h0;
@@ -179,7 +179,7 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     ok(offB && !offB.shown, 'outside Telegram PLAY ONLINE is hidden', offB);
     await off.ctx.close();
     const I6 = await mkPage(b, { name: 'Ivy', cc: 'NO', w: 640, h: 360, url: URL_ });
-    const r6 = await box(I6.pg, '#hgOnline'), f6 = await titleFit(I6.pg);
+    const r6 = await box(I6.pg, '#tabOnline'), f6 = await titleFit(I6.pg);
     ok(r6 && r6.shown && r6.h >= 48 && r6.w >= 52 && f6.ib && !f6.sec && f6.icon === '🌐' && f6.word === 'Online', '640x360: the 🌐 "Online" icon button (.ib, >= 52 px), no text button', { r6, f6 });
     ok(f6.alone.scroll <= f6.alone.core && f6.alone.play && (f6.alone.core > 1 || (f6.alone.scroll <= 1 && f6.alone.on)), '640x360: the Online icon adds no height to the title (PLAY in view)', f6);
     if (f6.alone.core > 1) console.log('INFO 640x360: the core title alone scrolls ' + f6.alone.core + ' px (the links row ends at ' + f6.alone.box.b + ' of 360)');
@@ -190,17 +190,17 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     await I6.pg.screenshot({ path: path.join(SHOTS, 'online_title_640.png') }); await I6.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_title_640.png') }); await I6.ctx.close();
 
     const A = await mkPage(b, { name: 'Ann', cc: 'GE', w: 390, h: 844, url: URL_, god: 'thor', cfg: { WAIT: 60 } }); pages.push(A);
-    const tb = await box(A.pg, '#hgOnline'), pb = await box(A.pg, '#play');
+    const tb = await box(A.pg, '#tabOnline'), pb = await box(A.pg, '#play');
     const first = await A.pg.evaluate(() => { const bs = [...document.getElementById('titleLinks').children].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { id: e.id, x: r.left, y: Math.round(r.top) }; }); bs.sort((a, b) => a.y - b.y || a.x - b.x); return bs[0] && bs[0].id; });   // first on screen
     const pri = await A.pg.evaluate(() => [...document.querySelectorAll('#title .pri')].filter(e => getComputedStyle(e).display !== 'none').length);
     const f3 = await titleFit(A.pg);
-    ok(tb && tb.shown && tb.h >= 48 && tb.w >= 52 && f3.ib && first === 'hgOnline' && pri === 1 && pb.shown, 'in Telegram the 🌐 Online icon shows first in #titleLinks, >= 52 px; PLAY stays the one primary button', { tb, first, pri });
+    ok(tb && tb.shown && tb.h >= 48 && tb.w >= 52 && f3.ib && first === 'tabPlay' && await A.pg.evaluate(() => document.getElementById('tabPlay').nextElementSibling.id === 'tabOnline') && pri === 1 && pb.shown, 'the 🌐 Online tab sits right after Play, >= 52 px; PLAY stays the one primary button', { tb, first, pri });
     ok(f3.alone.scroll <= 1 && f3.alone.on && f3.alone.play, '390x844: the title with the core and Online fits with no scroll, PLAY and Online in view', f3);
     if (f3.all.scroll > 1 || !f3.all.on) console.log('INFO 390x844: with every module the title scrolls ' + f3.all.scroll + ' px (the other modules\' links)');
     await A.pg.screenshot({ path: path.join(SHOTS, 'online_title_390.png') }); await A.pg.screenshot({ path: path.join(AFTER, 'ios_card-online_title_390.png') });
 
     /* -- Ann opens a room -- */
-    await A.pg.locator('#hgOnline').tap();
+    await A.pg.locator('#tabOnline').tap(); await A.pg.locator('#onPlay').tap();
     ok(await until(A.pg, () => G.online.phase === 'wait' && G.online.isHost() && G.online.R.ch.joined), 'Ann taps PLAY ONLINE: no room in the lobby, she opens one and hosts it');
     const code = await A.pg.evaluate(() => G.online.room);
     ok(/^[0-9a-z]{6}$/.test(code), 'a room code', code);
@@ -225,7 +225,7 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     ok(f8.alone.scroll <= f8.alone.core && f8.alone.on && f8.alone.play && (f8.alone.core > 1 || f8.alone.scroll <= 1), '844x390: the Online icon adds no height to the title (PLAY and Online in view)', f8);
     if (f8.alone.core > 1) console.log('INFO 844x390: the core title alone scrolls ' + f8.alone.core + ' px');
     if (f8.all.scroll > 1) console.log('INFO 844x390: with every module the title scrolls ' + f8.all.scroll + ' px (the other modules\' links)');
-    await B.pg.locator('#hgOnline').tap();
+    await B.pg.locator('#tabOnline').tap(); await B.pg.locator('#onPlay').tap();
     ok(await until(B.pg, c => G.online.room === c && G.online.R && G.online.R.ch.joined && G.online.R.hk, code), 'Bob taps PLAY ONLINE and the lobby puts him in Ann\'s room', await B.pg.evaluate(() => G.online.debug()));
     const C = await mkPage(b, { name: 'Cat', cc: 'US', w: 640, h: 360, url: URL_, god: 'loki', sp: 'room_' + code }); pages.push(C);
     ok(await until(C.pg, c => G.online.room === c && G.online.R && G.online.R.ch.joined, code), 'Cat opens the friend link (start_param room_<code>) and joins the same room');
@@ -441,9 +441,9 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const D = await mkPage(b, { name: 'Dan', cc: 'DE', w: 390, h: 844, url: URL_, cfg: { MAX: 2, WAIT: 60 } }); pages.push(D);
     const E = await mkPage(b, { name: 'Eve', cc: 'JP', w: 390, h: 844, url: URL_, cfg: { MAX: 2, WAIT: 60 } }); pages.push(E);
     for (const P of [D, E]) await P.pg.evaluate(() => G.setDayGod('thor'));   // Thor's day: lightning every 30 s
-    await D.pg.locator('#hgOnline').tap(); await until(D.pg, () => G.online.phase === 'wait' && G.online.isHost());
+    await D.pg.locator('#tabOnline').tap(); await D.pg.locator('#onPlay').tap(); await until(D.pg, () => G.online.phase === 'wait' && G.online.isHost());
     await sleep(300);
-    const tE = Date.now(); await E.pg.locator('#hgOnline').tap();
+    const tE = Date.now(); await E.pg.locator('#tabOnline').tap(); await E.pg.locator('#onPlay').tap();
     const both = (await until(D.pg, () => G.S && G.S.online && G.online.phase === 'play', null, 6000)) && (await until(E.pg, () => G.S && G.S.online && G.online.phase === 'play', null, 6000));
     const nm = await E.pg.evaluate(() => G.S.ps.map(p => p.name).slice(0, 2).join());
     ok(both && Date.now() - tE < 5000 && nm === 'Dan,Eve', 'with the room full (MAX) the round starts at once, no wait', { ms: Date.now() - tE, nm });
@@ -476,7 +476,7 @@ const titleFit = pg => pg.evaluate(() => { const T = document.getElementById('ti
     const g4 = await gold(D.pg);
     ok(bt && g4.total === g4.minted, 'a bot robs Eve online: her toast says "−N · ' + thief + ' (bot) robbed you"; gold conserved on the host', { toasts: await E.pg.evaluate(() => window.__toasts.slice(-3)), g4 });
     const F = await mkPage(b, { name: 'Fay', cc: 'BR', w: 390, h: 844, url: URL_, cfg: { WAIT: 2 } }); pages.push(F);
-    await F.pg.locator('#hgOnline').tap();
+    await F.pg.locator('#tabOnline').tap(); await F.pg.locator('#onPlay').tap();
     const solo = await until(F.pg, () => G.S && G.S.online && G.online.phase === 'play', null, 7000);
     const fs_ = await F.pg.evaluate(() => ({ humans: G.S.ps.filter(p => !p.bot).length, bots: G.S.ps.filter(p => p.bot).length, client: G.S.client, host: G.online.isHost() }));
     await sleep(800); const sentF = await F.pg.evaluate(() => G.online.stats.states);

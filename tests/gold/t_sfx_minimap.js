@@ -57,13 +57,13 @@ const HELP = () => {
   {
     const { pg, errs } = await open(b, 390, 844);
     await pg.evaluate(HELP);
-    const s0 = await pg.evaluate(() => { const btn = document.getElementById('hgSound'), r = btn && btn.getBoundingClientRect();
+    const s0 = await pg.evaluate(() => { document.getElementById('meScr').classList.add('on'); const btn = document.getElementById('hgSound'), r = btn && btn.getBoundingClientRect(); document.getElementById('meScr').classList.remove('on');
       return { made: __ac.made, api: typeof G.sfx.play === 'function' && Array.isArray(G.sfx.log) && G.sfx.muted === false, early: G.sfx.play('bank'), made2: __ac.made,
-        btn: btn && btn.textContent, on: !!(btn && btn.classList.contains('on')), inLinks: !!(btn && btn.parentElement && btn.parentElement.id === 'titleLinks'), ib: !!(btn && btn.classList.contains('ib')),
+        btn: btn && btn.textContent, on: !!(btn && btn.classList.contains('on')), inLinks: !!(btn && btn.parentElement && btn.parentElement.id === 'meList'), ib: !!(btn && btn.classList.contains('ib')),
         word: btn && btn.querySelector('span') && btn.querySelector('span').textContent, beforeRules: !!(btn && document.getElementById('helpB') && (btn.compareDocumentPosition(document.getElementById('helpB')) & 4)),
         h: r ? r.height : 0, w: r ? r.width : 0 }; });
     ok(s0.made === 0 && s0.made2 === 0 && s0.early === false && s0.api, 'no AudioContext before the first gesture (play() does not make one either); G.sfx = {play, muted, log}', s0);
-    ok(s0.btn === '🔊Sound' && s0.word === 'Sound' && s0.on && s0.inLinks && s0.ib && s0.beforeRules && s0.h >= 48 && s0.w >= 52, 'a 🔊 "Sound" .ib icon button (.on) in #titleLinks, before Rules, >= 52 px', s0);
+    ok(s0.btn === '🔊Sound' && s0.word === 'Sound' && s0.on && s0.inLinks && s0.ib && s0.beforeRules && s0.h >= 48 && s0.w >= 52, 'a 🔊 "Sound" .ib icon button (.on) in Me, before Rules, >= 52 px', s0);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_sfx_title.png') });
     await play(pg, 'thor');
     const s1 = await pg.evaluate(() => ({ made: __ac.made, state: G.sfx.state, on: !!G.S && !G.S.over }));
@@ -144,9 +144,10 @@ const HELP = () => {
     // mute: the title button, saved, nothing plays, kept after a reload
     await pg.waitForTimeout(300);
     await pg.locator('#change').tap(); await pg.waitForTimeout(200);
-    await pg.locator('#hgSound').tap();
+    await pg.locator('#tabMe').tap(); await pg.locator('#hgSound').tap();
     const m1 = await pg.evaluate(() => { const b = document.getElementById('hgSound'); return { btn: b.textContent, on: b.classList.contains('on'), saved: localStorage.getItem('hg_sound'), muted: G.sfx.muted }; });
     ok(m1.btn === '🔇Sound' && !m1.on && m1.saved === 'off' && m1.muted === true, 'the button mutes: 🔇, not .on, saved in hg_sound', m1);
+    await pg.locator('#tabPlay').tap();
     await play(pg, null);
     const m2 = await pg.evaluate(() => { const S = G.S, me = S.me; __mark(); const c = S.coins[0]; c.x = me.x; c.y = me.y; G.step(1);
       me.cd = 0; G.useSkill(me); const p = G.sfx.play('bank'); return { log: G.sfx.log.slice(), osc: __ac.osc, src: __ac.src, play: p }; });
@@ -154,7 +155,7 @@ const HELP = () => {
     await pg.reload(); await pg.waitForFunction(() => window.G && G.sfx); await pg.evaluate(() => { if (G.setDayGod) G.setDayGod('none'); });
     const m3 = await pg.evaluate(() => ({ muted: G.sfx.muted, btn: document.getElementById('hgSound').textContent, on: document.getElementById('hgSound').classList.contains('on'), made: __ac.made }));
     ok(m3.muted && m3.btn === '🔇Sound' && !m3.on && m3.made === 0, 'mute survives a reload', m3);
-    await pg.locator('#hgSound').tap();
+    await pg.locator('#tabMe').tap(); await pg.locator('#hgSound').tap();
     const m4 = await pg.evaluate(() => ({ muted: G.sfx.muted, btn: document.getElementById('hgSound').textContent, on: document.getElementById('hgSound').classList.contains('on'), saved: localStorage.getItem('hg_sound'), made: __ac.made, log: G.sfx.log.slice() }));
     ok(!m4.muted && m4.btn === '🔊Sound' && m4.on && m4.saved === 'on' && m4.made === 1, 'tapping it again turns the sound on (🔊, .on; the tap makes the context)', m4);
     const err = await pg.evaluate(() => getComputedStyle(document.getElementById('err')).display);

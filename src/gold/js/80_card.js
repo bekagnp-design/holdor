@@ -220,7 +220,8 @@
     '.hgSh:active i{transform:scale(.94);background:var(--fill2)}.hgSh span{color:var(--muted)}',
     '.hgCdBtns{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}',
     '.hgCdPri{width:100%}.hgCdPri:empty{display:none}.hgCdSide .pri{width:100%}',
-    '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}'
+    '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}',
+    '@media (orientation:portrait) and (max-height:600px){.hgCdSide{gap:8px}.hgSh{gap:4px}.hgSh i{width:48px;height:48px;font-size:22px}}'   /* a short upright phone: more room for the card */
   ].join('\n');
   document.head.appendChild(css);
 
@@ -275,6 +276,7 @@
   }
   /* the card as large as the screen allows: beside the buttons in a wide window, above them in a tall one */
   const SIDE_H = 18 + 74 + 54 + 14 * 2;   // the message, the share row and a primary
+  const sideH = () => innerHeight <= 600 ? 18 + 64 + 50 + 8 * 2 : SIDE_H;   // the smaller share row and gaps of a short upright phone
   function fitScr() {
     if (!isOpen()) return;
     const cs = getComputedStyle(scr), px = v => parseFloat(v) || 0;
@@ -284,7 +286,7 @@
     if (land && hdr.parentNode !== side) side.prepend(hdr); else if (!land && hdr.parentNode !== scr) scr.prepend(hdr);
     let h;
     if (land) { h = ah; const maxW = Math.max(110, aw - 24 - Math.min(340, aw * 0.5)); if (h * 9 / 16 > maxW) h = maxW * 16 / 9; }
-    else { h = Math.min(640, ah - hdr.offsetHeight - 12 - Math.max(side.offsetHeight, SIDE_H) - 14); if (h * 9 / 16 > aw) h = aw * 16 / 9; }   // room for the longest set of buttons: no jump
+    else { h = Math.min(640, ah - hdr.offsetHeight - 12 - Math.max(side.offsetHeight, sideH()) - 14); if (h * 9 / 16 > aw) h = aw * 16 / 9; }   // room for the longest set of buttons: no jump
     h = Math.max(96, Math.floor(h)); const w = Math.floor(h * 9 / 16);
     pv.style.width = w + 'px'; pv.style.height = h + 'px';
     paintBig(w, h);

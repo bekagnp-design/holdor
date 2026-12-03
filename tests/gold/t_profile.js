@@ -52,7 +52,7 @@ async function setup(b, o) {
 }
 const vis = (pg, sel) => pg.evaluate(s => { const e = document.querySelector(s); return !!e && e.classList.contains('on') && getComputedStyle(e).display !== 'none'; }, sel);
 const msg = pg => pg.evaluate(() => document.getElementById('hgPErr').textContent);
-const chip = pg => pg.evaluate(() => { const b = document.getElementById('hgMe'); return { ib: b.classList.contains('ib'), i: b.querySelector('i').textContent, s: b.querySelector('span').textContent, bad: b.classList.contains('bad'), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, inLinks: b.parentNode.id === 'titleLinks' }; });
+const chip = pg => pg.evaluate(() => { const b = document.getElementById('hgMe'), me = document.getElementById('meScr'), was = me.classList.contains('on'); me.classList.add('on'); const res = { ib: b.classList.contains('ib'), i: b.querySelector('i').textContent, s: b.querySelector('span').textContent, bad: b.classList.contains('bad'), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, inMe: b.parentNode.id === 'meList' }; if (!was) me.classList.remove('on'); return res; });
 /* UI rules: no visible text on the profile screen longer than 40 characters (country names in the grid are data) */
 const shortTexts = pg => pg.evaluate(() => { const scr = document.getElementById('hgProf'), long = [], w = document.createTreeWalker(scr, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (!t || !e.offsetParent || e.closest('.hgC')) continue; if ([...t].length > 40) long.push(t); }
@@ -60,13 +60,13 @@ const shortTexts = pg => pg.evaluate(() => { const scr = document.getElementById
   return { long, all: [...scr.querySelectorAll('h2,.hgMsg,.hgSel,button:not(.hgC),.hgLbl')].filter(e => e.offsetParent).map(e => e.textContent) }; });
 /* the title with this module's chip (other modules' title items set aside: they have their own tests): no added scroll, the chip in the
    Rules row. `base` = the scroll of the core title alone: when the core fits (base 0), the title must fit with no scroll and every icon on screen. */
-const CORE_MINE = ['hgPod', 'hgMe', 'hgTitleBoard', 'helpB'];
+const CORE_MINE = ['hgPod', 'tabPlay', 'tabOnline', 'hgTitleBoard', 'hgChatBtn', 'tabMe'];
 const titleFits = (pg, w, h) => pg.evaluate(([keep, w, h]) => {
   const scr = document.getElementById('title'), r = e => e.getBoundingClientRect(), on = b => b.top >= 0 && b.bottom <= h && b.left >= 0 && b.right <= w;
   const hid = [], hide = ids => { for (const id of ['titleExtra', 'titleLinks']) for (const c of document.getElementById(id).children) if (ids.indexOf(c.id) < 0 && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; } };
-  hide(['helpB']); const base = scr.scrollHeight - scr.clientHeight; for (const c of hid.splice(0)) c.style.display = '';
+  hide(['tabPlay']); const base = scr.scrollHeight - scr.clientHeight; for (const c of hid.splice(0)) c.style.display = '';
   hide(keep);
-  const help = r(document.getElementById('helpB'));
+  const help = r(document.getElementById('tabPlay'));
   const out = { base, scroll: scr.scrollHeight - scr.clientHeight, play: on(r(document.getElementById('play'))),
     links: [...document.querySelectorAll('#titleLinks > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.abs(r(e).top - help.top) < 2]) };
   for (const c of hid) c.style.display = ''; out.ok = (base > 1 ? out.scroll <= base + 1 : out.scroll <= 1 && out.play) && out.links.every(l => l[1] && l[2] >= 52 && l[3] >= 44 && l[4]); return out; }, [CORE_MINE, w, h]);
@@ -98,7 +98,7 @@ async function fits(pg, w, h, label) {
     const tf0 = await titleFits(pg, 390, 844);
     ok(tf0.ok, '390x844: the title with the profile chip fits (no scroll, PLAY and the icons on screen, the chip in the Rules row)', tf0); titleNote('390x844', tf0);
     const btn0 = await chip(pg);
-    ok(btn0.ib && btn0.inLinks && btn0.i === '👤' && btn0.s === 'You' && btn0.w >= 52 && btn0.h >= 52, 'the title has a profile icon button in #titleLinks: 👤 "You" with no profile (≥ 52 px)', btn0);
+    ok(btn0.ib && btn0.inMe && btn0.i === '👤' && btn0.s === 'You' && btn0.w >= 52 && btn0.h >= 52, 'the profile row in Me: 👤 "You" with no profile (≥ 52 px)', btn0);
     await pg.locator('#play').tap(); await pg.waitForTimeout(200);
     const s0 = await pg.evaluate(() => ({ round: !!G.S, val: document.getElementById('hgName').value }));
     ok(await vis(pg, '#hgProf') && !s0.round, 'the first PLAY opens the profile screen, no round starts', s0);
@@ -163,7 +163,7 @@ async function fits(pg, w, h, label) {
     ok(await pg.evaluate(() => !!G.S && !G.S.over) && !(await vis(pg, '#hgProf')), 'with a profile PLAY starts the round at once', null);
     // the edit button
     await pg.reload(); await pg.waitForFunction(() => window.G && G.profileUI); await pg.waitForTimeout(300);
-    await pg.locator('#hgMe').tap(); await pg.waitForTimeout(200);
+    await pg.locator('#tabMe').tap(); await pg.locator('#hgMe').tap(); await pg.waitForTimeout(200);
     const ed = await pg.evaluate(() => ({ val: document.getElementById('hgName').value, sel: [...document.querySelectorAll('#hgList .hgC.sel')].map(b => b.dataset.cc) }));
     const edc = await pg.evaluate(() => document.querySelector('#hgSel .f').textContent + ' ' + document.querySelector('#hgSel .n').textContent);
     ok(await vis(pg, '#hgProf') && ed.val === 'Jaja Nino' && ed.sel.indexOf('GE') >= 0 && edc === '\u{1F1EC}\u{1F1EA} Georgia', 'the flag + name button opens the screen with the saved name and the Country row', { ed, edc });
@@ -171,7 +171,7 @@ async function fits(pg, w, h, label) {
     await pg.screenshot({ path: path.join(SHOTS, 'gold_profile_folded_390.png') });
     await pg.locator('#hgBack').tap(); await pg.waitForTimeout(80);
     ok(!(await vis(pg, '#hgProf')), 'the ✕ closes the screen', null);
-    await pg.locator('#hgMe').tap(); await pg.waitForTimeout(150);
+    await pg.locator('#tabMe').tap(); await pg.locator('#hgMe').tap(); await pg.waitForTimeout(150);
     await pg.locator('#hgSel').tap(); await pg.waitForTimeout(80);
     await pg.locator('#hgSearch').fill('fran'); await pg.locator('#hgList .hgC[data-cc="FR"]').tap(); await pg.locator('#hgSave').tap(); await pg.waitForTimeout(400);
     const ed2 = await pg.evaluate(() => ({ on: document.getElementById('hgProf').classList.contains('on'), round: !!G.S, btn: document.getElementById('hgMe').querySelector('i').textContent + '|' + document.getElementById('hgMe').querySelector('span').textContent, c: G.profile.country }));
@@ -186,7 +186,7 @@ async function fits(pg, w, h, label) {
     const T = await setup(b, { tg: { id: TGID, first_name: 'Ana', language_code: 'en' }, local: { name: 'Local Name', country: 'DE' }, profile: { name: 'Server Name', country: 'FR' } });
     const r = await T.pg.evaluate(() => ({ p: Object.assign({}, G.profile), ls: JSON.parse(localStorage.getItem('hg_profile')), btn: document.getElementById('hgMe').textContent }));
     ok(r.p.name === 'Server Name' && r.p.country === 'FR' && r.ls.name === 'Server Name' && T.n('hg_profile_set').length === 0, 'online with a server profile: hg_profile_get first, the server profile replaces the local one', r);
-    await T.pg.locator('#hgMe').tap(); await T.pg.waitForTimeout(150);
+    await T.pg.locator('#tabMe').tap(); await T.pg.locator('#hgMe').tap(); await T.pg.waitForTimeout(150);
     ok(await T.pg.evaluate(() => !document.querySelector('#hgList .hgSug')), "language_code 'en': no country is suggested", null);
     await T.ctx.close();
   }
