@@ -11,7 +11,10 @@
       selectionChanged on a hero change and on a tab tap. A Haptics row (On / Off) in Me next to Sound, only where HapticFeedback exists
       (localStorage hg_haptics, default on); off silences every haptic of the game (the Telegram methods are wrapped; G.hook.wrapped).
    4) Streak: consecutive local days with a finished round (localStorage hg_streak {d, n}); a "🔥 N" chip beside the day-god chip on home
-      when N >= 2; a tap says "N days in a row".
+      when N >= 2; a tap says "N days in a row". Online the chip shows the server's UTC days instead (66_golden.js calls
+      G.hook.setServer(days, {claimed}) from hg_streak; the tap then says "(UTC)" and the 7-day gift, a 🎁 badge at 6+ days while it is
+      unclaimed). Offline (setServer(null)) it keeps the last server answer (localStorage hg_streak_srv {d: UTC day, n}, +1 for a round on
+      a later UTC day) while it is from today or yesterday, and the local count otherwise. G.hook.row() = the day-god row #hkRow.
    Test hooks: G.hook = { marks, robbedBy, bonus, pending, nearMiss, streak, haptics, hlog, wrapped, friendRooms, day, last } */
 (function () {
   const G = window.G; if (!G || !G.on) return;
@@ -224,18 +227,47 @@
   /* ================= 4) the streak ================= */
   const dayNo = d => { d = d || new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };   // the local calendar day
   function readStreak() { try { const o = JSON.parse(ls.get('hg_streak') || 'null'); if (o && isFinite(o.d) && isFinite(o.n)) return { d: o.d | 0, n: Math.max(0, o.n | 0) }; } catch (e) {} return { d: 0, n: 0 }; }
-  function streak() { const o = readStreak(), t = hook.day(); return t - o.d <= 1 && t >= o.d ? o.n : 0; }   // alive while today or yesterday was played
-  function streakBump() { const o = readStreak(), t = hook.day(); if (o.d === t) return; o.n = t - o.d === 1 ? o.n + 1 : 1; o.d = t; ls.set('hg_streak', JSON.stringify(o)); chip(); }
+  /* online: the server's days (66_golden: hg_streak, UTC days) and its gift state; offline: the last server answer (kept with its UTC
+     day, plus one when a round finished on a later UTC day), and the pure local count only when the server never answered */
+  let srv = null, gift = null;
+  const utcDay = () => Math.floor(Date.now() / 864e5);
+  function readSnap() { try { const o = JSON.parse(ls.get('hg_streak_srv') || 'null'); if (o && isFinite(o.d) && isFinite(o.n)) return { d: o.d | 0, n: Math.max(0, o.n | 0) }; } catch (e) {} return null; }
+  function streak() {
+    if (srv != null) return srv;
+    const s = readSnap(), t = utcDay();
+    if (s && t - s.d <= 1 && t >= s.d) { const u = +(ls.get('hg_streak_u') || 0) || 0; return s.n + (t > s.d && u === t ? 1 : 0); }
+    const o = readStreak(), d = hook.day(); return d - o.d <= 1 && d >= o.d ? o.n : 0;   // alive while today or yesterday was played
+  }
+  function setServer(n, g) {
+    const v = n == null || !isFinite(n) ? null : Math.max(0, n | 0);
+    if (v != null) ls.set('hg_streak_srv', JSON.stringify({ d: utcDay(), n: v }));
+    const gv = g && typeof g === 'object' ? { claimed: !!g.claimed } : (v == null ? gift : null);
+    if (v === srv && JSON.stringify(gv) === JSON.stringify(gift)) return; srv = v; gift = gv; chip();
+  }
+  function streakBump() { ls.set('hg_streak_u', String(utcDay())); const o = readStreak(), t = hook.day(); if (o.d === t) { chip(); return; } o.n = t - o.d === 1 ? o.n + 1 : 1; o.d = t; ls.set('hg_streak', JSON.stringify(o)); chip(); }
+  /* the day-god row (#hkRow): the day-god chip, the 🔥 chip, 66_golden's Golden Hero chip; it exists while one of the two others does */
+  function row() {
+    const box = $('titleExtra'); if (!box) return null;
+    let r = $('hkRow'); const ban = $('dgBanner');
+    if (!r) { r = document.createElement('div'); r.id = 'hkRow'; if (ban && ban.parentNode === box) box.insertBefore(r, ban); else box.appendChild(r); }
+    if (ban && ban.parentNode !== r) r.insertBefore(ban, r.firstChild);
+    return r;
+  }
   function chip() {
     const n = streak(), box = $('titleExtra'); let c = $('hkStreak');
-    if (n < 2 || !box) { if (c) c.remove(); const row = $('hkRow'); if (row) { const b = $('dgBanner'); if (b) row.parentNode.insertBefore(b, row); row.remove(); } return; }
+    if (n < 2 || !box) {
+      if (c) c.remove(); const r = $('hkRow');
+      if (r && !r.querySelector('#gdChip')) { const b = $('dgBanner'); if (b) r.parentNode.insertBefore(b, r); r.remove(); }
+      return;
+    }
     if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'hkStreak';
-      c.addEventListener('click', () => { const k = streak(); hap('selectionChanged'); G.toast('🔥 ' + k + ' days in a row · play daily to keep it', 2200); }); }
-    c.textContent = '🔥 ' + n; c.setAttribute('aria-label', n + ' days in a row');
-    let row = $('hkRow'); const ban = $('dgBanner');
-    if (!row) { row = document.createElement('div'); row.id = 'hkRow'; if (ban && ban.parentNode === box) box.insertBefore(row, ban); else box.appendChild(row); }
-    if (ban && ban.parentNode !== row) row.appendChild(ban);
-    if (c.parentNode !== row) row.appendChild(c);
+      c.addEventListener('click', () => { const k = streak(); hap('selectionChanged');
+        const tail = gift && !gift.claimed ? (k >= 7 ? ' · 🎁 gift ready in the shop' : ' · 🎁 gift at 7') : ' · play daily to keep it';
+        G.toast('🔥 ' + k + (srv != null ? ' days in a row (UTC)' : ' days in a row') + tail, 2400); }); }
+    const badge = !!(gift && !gift.claimed && n >= 6);
+    c.textContent = '🔥 ' + n + (badge ? ' 🎁' : ''); c.setAttribute('aria-label', n + ' days in a row' + (badge ? ', a gift at 7' : ''));
+    const r = row(); const g = $('gdChip');
+    if (c.parentNode !== r) { if (g && g.parentNode === r) r.insertBefore(c, g); else r.appendChild(c); }
   }
   G.on('title', () => setTimeout(chip, 0));
   window.addEventListener('load', () => setTimeout(chip, 50));
@@ -243,7 +275,7 @@
   const hook = G.hook = {
     get marks() { return [...marks].map(p => p.id); }, get robbedBy() { const o = {}; for (const [p, v] of robbedBy) o[p.id] = v; return o; },
     get bonus() { return bonus; }, get pending() { return pend; }, friendRooms,
-    nearMiss: () => (G.S ? nearMiss(G.S) : ''), streak, chip, get haptics() { return hapOn; }, set haptics(v) { setHap(v, true); }, hlog, wrapped,
+    nearMiss: () => (G.S ? nearMiss(G.S) : ''), streak, chip, row, setServer, get haptics() { return hapOn; }, set haptics(v) { setHap(v, true); }, hlog, wrapped,
     day: () => dayNo(), last: null
   };
 })();

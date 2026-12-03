@@ -1113,3 +1113,14 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
   online / playing / today / week / away; rate limits (30 adds an hour, 10 wrong codes); no tg id in any answer. Local test `g6_test.py`.
 - Client `67_friends.js` on the 🌐 Online page: ＋ Add friends (the Telegram share sheet with `startapp=f_<code>`; opening it adds both
   sides), the list with status dots, Play together (a friends' room + the invite link), Remove. `t_friends.js`.
+
+## FLEECE v9 Golden Hero + v10 reel (2026-12-04)
+- Backend g5 (`holdor_g5.sql`, applied as `holdor_g5_fleece_golden`; the replaced `hg_shop` / `hg_shop_equip` and the two widened checks
+  backed up in `holdor_backup.fn_pre_g5` / `con_pre_g5`; all 12 function hashes equal the file): the Golden Hero of last week (best single
+  round, ties to the earlier, a round at the theoretical maximum never counts, a deleted round forgets its week), `crown_golden` worn by the
+  holder for a week, the 7-day streak (`hg_streak`) and its gift `trail_laurel` (`hg_streak_claim`, a 'gift' order: never revenue, never
+  refundable). Never sold, never a tg id. Local test `g5_test.py`. Live check: last week's hero 🇬🇪 N_B 451.
+- Client `66_golden.js`: 👑 Golden Hero chip + sheet; the laurel crown on the holder's hero; the 🔥 chip from the server's days; 🎁 Claim in
+  the shop and Me at 7 days. `t_golden.js`.
+- v10 (docs only): `docs/marketing/fleece/fleece_reel_v2_1080x1920.mp4` (+1080×1080, stills), recorded from the real build by
+  `docs/marketing/fleece/src/reel.js`; `week1.md` (7-day calendar, per-channel start params), `todo-mr-b.md`.
