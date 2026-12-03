@@ -5,6 +5,8 @@
 --  (payments, pay_create / pay_precheck / pay_confirm / pay_refund / pay_shop / pay_status) is not touched: FLEECE orders live
 --  in their own table and the Edge Function `stars` routes them by the invoice payload ('hg:' + order id; a TD payload is a
 --  bare uuid), so a TD payment runs exactly as before.
+--  WARNING: holdor_g5.sql replaces hg_shop / hg_shop_equip (the Golden Hero's crown). Re-running this file after g5 silently puts
+--  back the bodies below and the crown vanishes from the shop: always re-run holdor_g5.sql right after this file.
 --  hg_shop_items   the catalogue: sku, kind (aura | trail | frame | medal), title (<= 32, Telegram's invoice title), description
 --                  (<= 255), stars (the price; the server is the only price source: the invoice is made from this row),
 --                  sort, active (false = withdrawn: no longer sold, still worn by those who own it; re-running the file
