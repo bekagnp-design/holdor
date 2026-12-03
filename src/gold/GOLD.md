@@ -68,6 +68,7 @@ Every screen must read in one glance. These rules hold for the core and for ever
   - `hud(S)` (10 times a second during a round), `title()` (the title screen shows again).
 - Modifiers, `G.addMod(name, (p, value) => newValue)`:
   - per hero: `speed`, `cd` (skill cooldown s), `dash` (s), `thorR` (radius), `thorShare`, `lokiT` (s), `chainT` (s), `rob` (the share a victim loses), `bankT` (s);
+  - legends: `hasteT` (Dali, s), `outlawT` (Robin Hood, s), `leapD` (Sun Wukong, units), `webR` / `webT` (Anansi), `foxT` (Kitsune, s), `judgeT` (Anubis, s), `strikeShare` (Perun); Koroglu uses `dash`;
   - `coinValue` (p = null; the worth of the next coin);
   - `view` (p = me; camera scale).
 - Slots, empty `<div>`s you may fill:
