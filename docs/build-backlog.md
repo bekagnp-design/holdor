@@ -1076,3 +1076,8 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
   looks that show (aura Lv 3, sparks Lv 5, gold ring Lv 7, crown + "the Golden" Lv 10) at home and in a round; legend gifts in
   `50_training.js`. Opens from "Lv N ›" under the hero's name, the medallion, a double tap or a long press on a card.
 - Leave: the second tap's click no longer lands on the tab bar that appears under the finger.
+
+## FLEECE v7 "the hook" (2026-12-03)
+- `65_hook.js`: Revenge (a hero that robbed you wears a red ⚔; robbing it back pays half of what it took as score, solo only, capped at
+  banked × 3; online the mark and the end line stay, no score; a Revenge button only in a friends' room), a near-miss line from the
+  round's real numbers, Telegram haptics with a Me row (📳 Haptics, hg_haptics), a 🔥 streak chip from 2 days. `t_hook.js`.
