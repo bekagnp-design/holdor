@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>FLEECED</title>
+<title>FLEECE</title>
 <style>
 /* ===== Design system (the owner, 2026-11-28: "a super modern iPhone look"). iOS dark: system font (SF on Apple), true black,
    grouped surfaces, frosted glass, 12-24 px radii, one gold accent. Modules use these tokens and classes (GOLD.md "Design"). */
@@ -129,7 +129,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 <button id="sk">SKILL</button>
 <div id="toast"></div>
 <div class="scr on" id="title">
-  <h1>FLEECED</h1>
+  <h1>FLEECE</h1>
   <div id="stage"><button class="arw" id="stPrev" aria-label="Previous god">‹</button><canvas id="stCv" width="320" height="320"></canvas><button class="arw" id="stNext" aria-label="Next god">›</button><div id="stName"></div></div>
   <div class="gods" id="gods"></div>
   <div class="gdesc" id="gdesc"></div>
@@ -291,7 +291,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     const G = GODS[p.god];
     if (S.client) {   // an online client: the press goes to the host (90_online.js hears 'skill'); only Hermes's dash moves here
       if (p !== S.me) return false; p.cdT = mod('cd', p, G.cd); p.cd = S.t + p.cdT;
-      if (p.god === 'hermes') p.dash = S.t + mod('dash', p, 0.3); else if (p.god === 'koroglu') p.dash = S.t + mod('dash', p, 0.5); else if (p.god === 'dali') p.haste = S.t + 3; else if (p.god === 'loki') p.inv = S.t + mod('lokiT', p, 3); else if (p.god === 'amirani') p.imm = S.t + mod('chainT', p, 3);
+      if (p.god === 'hermes') p.dash = S.t + mod('dash', p, 0.3); else if (p.god === 'koroglu') p.dash = S.t + mod('dash', p, 0.5); else if (p.god === 'dali') p.haste = S.t + mod('hasteT', p, 3); else if (p.god === 'loki') p.inv = S.t + mod('lokiT', p, 3); else if (p.god === 'amirani') p.imm = S.t + mod('chainT', p, 3);
       fx({ kind: 'ring', x: p.x, y: p.y, r: p.god === 'thor' ? mod('thorR', p, 170) : 50, c: G.c, life: 0.6 }); haptic('medium'); emit('skill', p); return true;
     }
     p.cdT = mod('cd', p, G.cd); p.cd = S.t + p.cdT;
@@ -305,17 +305,17 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     }
     else if (p.god === 'loki') { const LT = mod('lokiT', p, 3); p.inv = S.t + LT; const da = Math.atan2(p.fy, p.fx) + (rnd() < 0.5 ? 1.57 : -1.57); S.decoys.push({ owner: p, x: p.x, y: p.y, vx: Math.cos(da) * 200, vy: Math.sin(da) * 200, carry: Math.max(p.carry, 40), until: S.t + LT }); fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
     else if (p.god === 'amirani') { p.imm = S.t + mod('chainT', p, 3); fx({ kind: 'ring', x: p.x, y: p.y, r: 60, c: G.c }); }
-    else if (p.god === 'dali') { p.haste = S.t + 3; fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
-    else if (p.god === 'robin') { p.outlaw = S.t + 4; fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
+    else if (p.god === 'dali') { p.haste = S.t + mod('hasteT', p, 3); fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
+    else if (p.god === 'robin') { p.outlaw = S.t + mod('outlawT', p, 4); fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
     else if (p.god === 'koroglu') { p.dash = S.t + mod('dash', p, 0.5); fx({ kind: 'ring', x: p.x, y: p.y, r: 44, c: G.c }); }
-    else if (p.god === 'wukong') { fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); p.x = clamp(p.x + p.fx * 320, radius(p), WORLD - radius(p)); p.y = clamp(p.y + p.fy * 320, radius(p), WORLD - radius(p)); p.vx = p.vy = 0; fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
-    else if (p.god === 'anansi') { fx({ kind: 'ring', x: p.x, y: p.y, r: 200, c: G.c, life: 0.6 }); for (const q of S.ps) if (q !== p && dist(p, q) < 200 && q.imm <= S.t) q.slow = S.t + 2.5; }
-    else if (p.god === 'kitsune') { for (const sg of [1.57, -1.57]) { const da = Math.atan2(p.fy, p.fx) + sg; S.decoys.push({ owner: p, x: p.x, y: p.y, vx: Math.cos(da) * 220, vy: Math.sin(da) * 220, carry: Math.max(p.carry, 40), until: S.t + 3 }); } fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
+    else if (p.god === 'wukong') { fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); const LD = mod('leapD', p, 320); p.x = clamp(p.x + p.fx * LD, radius(p), WORLD - radius(p)); p.y = clamp(p.y + p.fy * LD, radius(p), WORLD - radius(p)); p.vx = p.vy = 0; fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
+    else if (p.god === 'anansi') { const WR = mod('webR', p, 200), WT = mod('webT', p, 2.5); fx({ kind: 'ring', x: p.x, y: p.y, r: WR, c: G.c, life: 0.6 }); for (const q of S.ps) if (q !== p && dist(p, q) < WR && q.imm <= S.t) q.slow = S.t + WT; }
+    else if (p.god === 'kitsune') { for (const sg of [1.57, -1.57]) { const da = Math.atan2(p.fy, p.fx) + sg; S.decoys.push({ owner: p, x: p.x, y: p.y, vx: Math.cos(da) * 220, vy: Math.sin(da) * 220, carry: Math.max(p.carry, 40), until: S.t + mod('foxT', p, 3) }); } fx({ kind: 'ring', x: p.x, y: p.y, r: 50, c: G.c }); }
     else if (p.god === 'anubis' || p.god === 'perun') { const RR = p.god === 'anubis' ? 240 : 220; let tq = null; for (const q of S.ps) { if (q === p || q.imm > S.t || q.inv > S.t || dist(p, q) > RR) continue; if (!tq || q.carry > tq.carry) tq = q; }
       fx({ kind: 'ring', x: p.x, y: p.y, r: RR, c: G.c, life: 0.6 });
       if (!tq || (p.god === 'perun' && tq.carry <= 0)) { p.cd = S.t + 1; if (p === S.me) toast('No rival near'); }
-      else if (p.god === 'anubis') { tq.slow = S.t + 2.5; fx({ kind: 'text', x: tq.x, y: tq.y - 30, s: 'judged', c: G.c }); }
-      else { const loss = Math.ceil(tq.carry * 0.3); tq.carry -= loss; tq.lost += loss; tq.bankT = 0; tq.mult = 1; spill(tq.x, tq.y, loss, radius(tq) + 26); fx({ kind: 'text', x: tq.x, y: tq.y - 30, s: '-' + loss, c: '#cfd8e3' }); if (tq === S.me) { toast('⚡ −' + loss + ' · ' + nm(p)); haptic('heavy'); } } }
+      else if (p.god === 'anubis') { tq.slow = S.t + mod('judgeT', p, 2.5); fx({ kind: 'text', x: tq.x, y: tq.y - 30, s: 'judged', c: G.c }); }
+      else { const loss = Math.ceil(tq.carry * mod('strikeShare', p, 0.3)); tq.carry -= loss; tq.lost += loss; tq.bankT = 0; tq.mult = 1; spill(tq.x, tq.y, loss, radius(tq) + 26); fx({ kind: 'text', x: tq.x, y: tq.y - 30, s: '-' + loss, c: '#cfd8e3' }); if (tq === S.me) { toast('⚡ −' + loss + ' · ' + nm(p)); haptic('heavy'); } } }
     if (p === S.me) haptic('medium');
     emit('skill', p);
     return true;
@@ -451,7 +451,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     return !np ? 'The other ' + nb + ' heroes are bots.' : np + ' other player' + (np === 1 ? '' : 's') + (nb ? ' and ' + nb + ' bot' + (nb === 1 ? '' : 's') : '') + '.'; }
   function share() {
     const me = S ? S.me : null, url = 'https://t.me/HoldorTDBot/play';
-    const text = me ? 'I banked ' + me.bank + ' gold as ' + GODS[me.god].n + ' in FLEECED (#' + lastRank + ' of ' + (BOTS + 1) + '). The lighter one robs the heavier one. Beat me:' : 'FLEECED: the lighter one robs the heavier one.';
+    const text = me ? 'I banked ' + me.bank + ' gold as ' + GODS[me.god].n + ' in FLEECE (#' + lastRank + ' of ' + (BOTS + 1) + '). The lighter one robs the heavier one. Beat me:' : 'FLEECE: the lighter one robs the heavier one.';
     try { if (TG && TG.openTelegramLink) { TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text)); return; } } catch (e) {}
     if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
     try { navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } catch (e) { toast(url); }
@@ -2927,7 +2927,7 @@ G.train = {
 /* Heavy Gold — share card (80_card.js), wave 5 of src/gold/GOLD.md.
    - The round: the biggest take of a 'rob' where the thief is G.S.me (the victim's name, whether he is a bot, the take).
    - On 'end': a 1080×1920 story card on an offscreen canvas (GOLD.md "Design": true black, the system font, one gold accent):
-     a "FLEECED" wordmark, the god's disc with his sign (G.sym),
+     a "FLEECE" wordmark, the god's disc with his sign (G.sym),
      the player's name, his flag, one grouped card with "#rank of N", the banked gold big in gold over a drawn vault (🏦), the best robbery
      ("Robbed Odin (bot) +45", nothing when there was none), "Map #N · <the day god's rule>", t.me/HoldorTDBot/play in a gold pill. The 📤 "Share" icon button (.ib)
      takes the core's 📤 "Invite" slot in #endLinks: it replaces #share and takes its id (the card screen's Send / Copy do that
@@ -3030,7 +3030,7 @@ G.train = {
     if (!lite) { halo(c, CX, 490, 150, 240, rgbOf(d.gcol), 0.26, 12); }   // one soft glow, about 1.6× the disc, fading to nothing: no visible edge
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     // the wordmark
-    c.font = font(800, 44); c.fillStyle = GOLD; spaced(c, 'FLEECED', CX, 190, 14); lines.push('FLEECED');
+    c.font = font(800, 44); c.fillStyle = GOLD; spaced(c, 'FLEECE', CX, 190, 14); lines.push('FLEECE');
     if (d.crown) { const tag = 'CHAMPION', y = 262; c.font = font(700, 30); const tw = c.measureText(tag).width + 7 * 7 + 64;
       rr(c, CX - tw / 2, y - 40, tw, 56, 28); c.fillStyle = 'rgba(245,196,81,.16)'; c.fill(); c.fillStyle = GOLD; spaced(c, tag, CX, y, 7); lines.push(tag); }
     // the god's disc with his sign
@@ -3173,7 +3173,7 @@ G.train = {
   /* a sheet: the header (title + the round ✕), the card, a status line, the share row (round icons, one word each), one primary */
   const scr = el('div', 'scr hgCardScr'); scr.id = 'hgCard';
   const hdr = el('div', 'sheetH hgCdH'), box = el('div', 'hgCd'), pv = el('div', 'hgCdPv'), img = el('img'), big = el('canvas'), side = el('div', 'hgCdSide');
-  img.id = 'hgCardImg'; img.alt = 'Your FLEECED card'; img.hidden = true; big.id = 'hgCardBig';
+  img.id = 'hgCardImg'; img.alt = 'Your FLEECE card'; img.hidden = true; big.id = 'hgCardBig';
   const msgEl = el('div', 'hgCdMsg'); msgEl.id = 'hgCardMsg'; msgEl.setAttribute('role', 'status');
   const btns = el('div', 'hgCdBtns'); btns.id = 'hgCardBtns';
   const priBox = el('div', 'hgCdPri'), rowEl = el('div', 'hgCdRow');
@@ -3240,14 +3240,14 @@ G.train = {
 
   /* ---------- sharing ---------- */
   const cardUrl = () => (up && card && up.sig === card.sig ? up.url : '');
-  const line = () => { const d = data; if (!d) return 'FLEECED';
-    return '🏦 ' + fmt(d.bank) + (d.rank > 0 && d.of > 0 ? ' · #' + d.rank + ' of ' + d.of : '') + ' · FLEECED — beat it?'; };
+  const line = () => { const d = data; if (!d) return 'FLEECE';
+    return '🏦 ' + fmt(d.bank) + (d.rank > 0 && d.of > 0 ? ' · #' + d.rank + ' of ' + d.of : '') + ' · FLEECE — beat it?'; };
   const storyText = () => line().slice(0, 200);
   const chatText = () => line() + (cardUrl() ? ' ' + cardUrl() : '');
   const chatLink = () => 'https://t.me/share/url?url=' + encodeURIComponent(GAME) + '&text=' + encodeURIComponent(chatText());
   function story() {
     const u = cardUrl(); if (!u || !storyOK()) { setState('chat'); return false; }
-    try { G.TG.shareToStory(u, { text: storyText(), widget_link: { url: GAME, name: 'Play FLEECED' } }); stats.stories++; try { G.haptic('light'); } catch (e) {} return true; }
+    try { G.TG.shareToStory(u, { text: storyText(), widget_link: { url: GAME, name: 'Play FLEECE' } }); stats.stories++; try { G.haptic('light'); } catch (e) {} return true; }
     catch (e) { setState('chat'); return false; }
   }
   function chat() {
@@ -3812,7 +3812,7 @@ G.train = {
   /* ---- invite a friend ---- */
   function invite() {
     if (!R) return;
-    const url = 'https://t.me/HoldorTDBot/play?startapp=room_' + R.code, text = 'Join my FLEECED room';
+    const url = 'https://t.me/HoldorTDBot/play?startapp=room_' + R.code, text = 'Join my FLEECE room';
     hold();
     try { if (G.TG && G.TG.openTelegramLink) { G.TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text)); return; } } catch (e) {}
     if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
