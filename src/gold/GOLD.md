@@ -260,3 +260,18 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
 - **Online (`90_online.js`):** a remote hero sends his legend number too (hasteT, outlawT, leapD, webR/webT, foxT, judgeT, strikeShare,
   dash), and the host clamps each to its legal range (base .. +15 %, the strike +12 %; dash per god: Hermes 0.3-0.345, Koroğlu 0.5-0.575).
 - Test hooks: `G.heroes = { open, close, shift, list, locked, level, looks, scene, frameAt, frames, drawn, god, on, playing, sparks, COS, STORY, medal }`.
+
+## v8: the Stars shop (cosmetics only; 2026-12-03)
+- **Server (`backend/holdor_g4.sql`, additive; test `backend/test/g4_test.py`):** the catalogue `hg_shop_items` (8 looks: 3 auras,
+  3 trails, a gold name frame, an enamel medallion; 25–150 Stars; the server is the only price source), `hg_orders` (pending → paid |
+  failed | orphan | refunded, the charge id unique), `hg_owned` (one row per look, `equipped`, one per kind).
+  - App (anon): `hg_shop(token) → {items:[{sku, kind, title, description, stars}], owned:[sku], equipped:[sku]}`;
+    `hg_shop_equip(token, sku, wear) → {ok, equipped} | {error:'auth'|'not_owned'}`.
+  - Service role only: `hg_shop_create(token, sku) → {id, sku, title, description, stars} | {error:'auth'|'bad_item'|'owned'|'too_many'}`,
+    `hg_pay_precheck`, `hg_pay_confirm` (idempotent on the charge id), `hg_pay_refund` (the look leaves `hg_owned`).
+  - The TD's `pay_*` of `holdor_v9.sql` are untouched.
+- **Edge Function `stars`:** `POST {op:'hg_invoice', token, sku} → {ok, link, id, sku, stars}` (the invoice payload is `'hg:' + order id`);
+  the webhook sends `hg:` payloads to `hg_pay_*`, every other payload to `pay_*` as before.
+- **Client (`src/gold/js/95_shop.js`, test `tests/gold/t_shop.js`):** a 🛍 Shop row in Me, the sheet `#hgShop` (cards with canvas
+  previews, "⭐ 50" / Equip / Equipped), buying with `Telegram.WebApp.openInvoice` inside Telegram only. The worn looks are drawn on the
+  player's own hero (`G.on('draw')`) and on the home overlay `#hgShopFx`; they never touch `G.S`, `G.rnd` or a modifier. `G.shop` = test hooks.
