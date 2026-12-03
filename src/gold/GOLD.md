@@ -68,6 +68,7 @@ Every screen must read in one glance. These rules hold for the core and for ever
   - `hud(S)` (10 times a second during a round), `title()` (the title screen shows again).
 - Modifiers, `G.addMod(name, (p, value) => newValue)`:
   - per hero: `speed`, `cd` (skill cooldown s), `dash` (s), `thorR` (radius), `thorShare`, `lokiT` (s), `chainT` (s), `rob` (the share a victim loses), `bankT` (s);
+  - legends: `hasteT` (Dali, s), `outlawT` (Robin Hood, s), `leapD` (Sun Wukong, units), `webR` / `webT` (Anansi), `foxT` (Kitsune, s), `judgeT` (Anubis, s), `strikeShare` (Perun); Koroglu uses `dash`;
   - `coinValue` (p = null; the worth of the next coin);
   - `view` (p = me; camera scale).
 - Slots, empty `<div>`s you may fill:
@@ -227,8 +228,8 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   (vector / canvas, $0), replaceable by AI art later if the game takes off.
 - **Home screen:** the chosen hero big in the centre (swipe or ‹ › to change), name + skill + level under it, PLAY (+ PLAY ONLINE),
   an iOS tab bar at the bottom (Home, Boards, Chat, Ladder, Profile). Replaces the 2×2 god grid and the icon row.
-- **The game is FLEECED** (2026-11-28; "Heavy Gold" is taken on itch.io by a game with the same weight idea). Brand kit and the first
-  posts: `docs/marketing/fleeced/`. Channels first: Telegram channels, TikTok / Reels / Shorts, Georgian Facebook / Instagram.
+- **The game is FLEECE** (2026-12-03, shortened from FLEECE of 2026-11-28; "Heavy Gold" is taken on itch.io by a game with the same weight idea). Brand kit and the first
+  posts: `docs/marketing/fleece/`. Channels first: Telegram channels, TikTok / Reels / Shorts, Georgian Facebook / Instagram.
 - **Greed multiplier (the owner's pick, inspired by Aviator's cash-out tension, with no money involved):** gold you carry gains
   ×0.1 per second unbanked, up to ×3; banking locks in carry × multiplier as **score**; being robbed resets the multiplier to ×1.
   Gold itself stays conserved (`G.total() === minted`); only the score is multiplied. The server needs a g3 change: the score cap

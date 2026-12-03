@@ -31,7 +31,7 @@ const last = () => calls[calls.length - 1];
 const url = c => c && c.body.reply_markup && c.body.reply_markup.inline_keyboard[0][0].url;
 
 calls = []; let r = await post(upd('/start'));
-check('/start: one photo with the welcome and a Play button (English for an English user)', r.status === 200 && calls.length === 1 && last().method === 'sendPhoto' && last().tokOk && /Welcome, defender/.test(last().body.caption) && /bot_banner_1280x720\.png$/.test(last().body.photo) && last().body.chat_id === 555, calls);
+check('/start: one photo with the welcome and a Play button (English for an English user)', r.status === 200 && calls.length === 1 && last().method === 'sendPhoto' && last().tokOk && /Welcome to FLEECE/.test(last().body.caption) && /fleece_tg_1280x720\.png$/.test(last().body.photo) && last().body.chat_id === 555, calls);
 check('the button opens the Mini App with startapp=s_bot (a plain /start)', url(last()) === 'https://t.me/HoldorTDBot/play?startapp=s_bot', url(last()));
 calls = []; await post(upd('/start s_x', { lang: 'ka' }));
 check('a deep link carries its payload into the Mini App (s_x) and a Georgian user gets Georgian', url(last()) === 'https://t.me/HoldorTDBot/play?startapp=s_x' && /კეთილი იყოს/.test(last().body.caption) && /თამაში უფასოა/.test(last().body.reply_markup.inline_keyboard[0][0].text), last());
@@ -76,7 +76,7 @@ r = await dpost({ op: 'remind', code: 'wrong' });
 check('the reminder without the code is refused (403)', r.status === 403 && calls.length === 0);
 r = await dpost({ op: 'remind', code: 'dig-1' });
 const sentTo = calls.filter(c => c.method === 'sendMessage').map(c => c.body.chat_id);
-check('one message to each person due, in his language, with a Play button (startapp=s_remind)', sentTo.join() === '101,102,777,888' && /door is still open/.test(calls[0].body.text) && /კარი ჯერ კიდევ ღიაა/.test(calls[1].body.text) && url(calls[0]).endsWith('startapp=s_remind'), calls.map(c => c.body.text));
+check('one message to each person due, in his language, with a Play button (startapp=s_remind)', sentTo.join() === '101,102,777,888' && /Golden Fleece is still up for grabs/.test(calls[0].body.text) && /ოქროს საწმისი ჯერ ისევ/.test(calls[1].body.text) && url(calls[0]).endsWith('startapp=s_remind'), calls.map(c => c.body.text));
 check('sent ones are marked; a blocked bot is marked blocked; a busy Telegram is left for the next hour', JSON.stringify(reminded) === JSON.stringify([{ tg: 101, blocked: false }, { tg: 102, blocked: false }, { tg: 777, blocked: true }]) && r.body.sent === 2 && r.body.blocked === 1 && r.body.failed === 1, [reminded, r.body]);
 // the invitation gift news (backend v30)
 RDUE = [{ tg: 201, lang: 'en', friends: [11], names: ['Bob'] }, { tg: 202, lang: 'ka', friends: [12, 13], names: ['Dee', 'Ed'] },
@@ -86,7 +86,7 @@ r = await dpost({ op: 'refgift', code: 'nope' });
 check('the gift news without the code is refused (403)', r.status === 403 && calls.length === 0);
 r = await dpost({ op: 'refgift', code: 'dig-1' });
 const gm = calls.filter(c => c.method === 'sendMessage');
-check('one message per inviter naming the friends, in his language, with a Play button (startapp=s_refgift)', gm.map(c => c.body.chat_id).join() === '201,202,203,777,888' && /Your friend Bob has cleared/.test(gm[0].body.text) && /მეგობრებმა Dee, Ed .*გაიარეს/.test(gm[1].body.text) && url(gm[0]).endsWith('startapp=s_refgift'), gm.map(c => c.body.text));
+check('one message per inviter naming the friends, in his language, with a Play button (startapp=s_refgift)', gm.map(c => c.body.chat_id).join() === '201,202,203,777,888' && /Your friend Bob has joined FLEECE/.test(gm[0].body.text) && /მეგობრები Dee, Ed FLEECE-ში შემოვიდნენ/.test(gm[1].body.text) && url(gm[0]).endsWith('startapp=s_refgift'), gm.map(c => c.body.text));
 check('at most five names, then …', /a, b, c, d, e, …/.test(gm[2].body.text) && !/\bf\b/.test(gm[2].body.text.split('.')[0]), gm[2].body.text);
 check('sent and blocked ones are marked with their friends; a busy Telegram is left for the next hour', JSON.stringify(rnote) === JSON.stringify([{ tg: 201, friends: [11], blocked: false }, { tg: 202, friends: [12, 13], blocked: false }, { tg: 203, friends: [1, 2, 3, 4, 5, 6, 7], blocked: false }, { tg: 777, friends: [14], blocked: true }]) && r.body.sent === 3 && r.body.blocked === 1 && r.body.failed === 1, [rnote, r.body]);
 const flat = JSON.stringify(calls);

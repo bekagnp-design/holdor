@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:I;src:url(file:///usr/share/fonts/opentype/inter/InterDisplay-Black.otf)}
+@font-face{font-family:IM;src:url(file:///usr/share/fonts/opentype/inter/InterDisplay-Medium.otf)}
+html,body{margin:0;background:#000}canvas{display:block}
+</style></head><body><canvas id="c"></canvas><script>
+/* FLEECE brand renderer: node docs/marketing/fleece/src/render.js writes the PNGs next to this folder */
+const TAU=Math.PI*2, NAME='FLEECE';
+function gold(c,R){const g=c.createLinearGradient(-R,-R,R,R);g.addColorStop(0,'#fff0b0');g.addColorStop(.35,'#f5c451');g.addColorStop(.7,'#b97f17');g.addColorStop(1,'#ffe08a');return g}
+function medal(c,x,y,R){c.save();c.translate(x,y);
+  const gl=c.createRadialGradient(0,0,R*.6,0,0,R*1.6);gl.addColorStop(0,'rgba(245,196,81,.35)');gl.addColorStop(1,'rgba(245,196,81,0)');c.fillStyle=gl;c.beginPath();c.arc(0,0,R*1.6,0,TAU);c.fill();
+  c.fillStyle=gold(c,R);c.beginPath();c.arc(0,0,R,0,TAU);c.fill();
+  c.fillStyle='#0d1b4a';c.beginPath();c.arc(0,0,R*.9,0,TAU);c.fill();
+  const n=12;for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU;c.fillStyle=i%2?'#7a0f1f':'#a3162b';c.beginPath();c.arc(0,0,R*.9,a0,a1);c.arc(0,0,R*.74,a1,a0,true);c.closePath();c.fill();}
+  c.strokeStyle=gold(c,R);c.lineWidth=R*.025;for(let i=0;i<n;i++){const a=i/n*TAU;c.beginPath();c.moveTo(Math.cos(a)*R*.74,Math.sin(a)*R*.74);c.lineTo(Math.cos(a)*R*.9,Math.sin(a)*R*.9);c.stroke();}
+  c.beginPath();c.arc(0,0,R*.9,0,TAU);c.stroke();c.beginPath();c.arc(0,0,R*.74,0,TAU);c.stroke();
+  const f=c.createRadialGradient(-R*.2,-R*.25,R*.05,0,0,R*.74);f.addColorStop(0,'#2a4fb8');f.addColorStop(1,'#0a1440');c.fillStyle=f;c.beginPath();c.arc(0,0,R*.74,0,TAU);c.fill();
+  /* a ram's head: two curled horns over a gold face, the fleece below */
+  const horn=s=>{c.save();c.scale(s,1);c.beginPath();for(let t=0;t<=1;t+=.01){const a=-Math.PI/2-.2+t*TAU*1.15,r=R*(.30-.20*t);const px=R*.26+Math.cos(a)*r*1.05,py=-R*.12+Math.sin(a)*r;t?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=gold(c,R);c.lineWidth=R*.09;c.lineCap='round';c.stroke();c.strokeStyle='rgba(80,40,0,.5)';c.lineWidth=R*.018;c.stroke();c.restore();};
+  c.fillStyle=gold(c,R);for(let row=0;row<3;row++)for(let k=-3+row*0.5;k<=3-row*0.5;k++){c.beginPath();c.arc(k*R*.1,R*(.2+row*.11),R*.065,0,TAU);c.fill();}
+  c.strokeStyle='rgba(110,60,0,.55)';c.lineWidth=R*.014;for(let row=0;row<3;row++)for(let k=-3+row*0.5;k<=3-row*0.5;k++){c.beginPath();c.arc(k*R*.1,R*(.2+row*.11),R*.035,0,TAU*.8);c.stroke();}
+  horn(1);horn(-1);
+  c.fillStyle=gold(c,R);c.beginPath();c.moveTo(-R*.13,-R*.16);c.quadraticCurveTo(0,-R*.24,R*.13,-R*.16);c.lineTo(R*.09,R*.12);c.quadraticCurveTo(0,R*.26,-R*.09,R*.12);c.closePath();c.fill();
+  c.fillStyle='#0a1440';c.beginPath();c.arc(-R*.06,-R*.04,R*.022,0,TAU);c.arc(R*.06,-R*.04,R*.022,0,TAU);c.fill();
+  
+  c.restore();}
+function word(c,x,y,size,txt){c.save();c.font='900 '+size+'px I';c.textAlign='center';if(c.letterSpacing!==undefined)c.letterSpacing=(size*.06)+'px';
+  const g=c.createLinearGradient(0,y-size,0,y);g.addColorStop(0,'#fff0b0');g.addColorStop(.45,'#f5c451');g.addColorStop(1,'#c98a1c');c.shadowColor='rgba(245,196,81,.35)';c.shadowBlur=size*.4;c.fillStyle=g;c.fillText(txt,x,y);c.restore();}
+function line(c,x,y,size,txt,col){c.save();c.font='500 '+size+'px IM';c.textAlign='center';c.fillStyle=col||'rgba(235,235,245,.72)';c.fillText(txt,x,y);c.restore();}
+function bg(c,W,H){c.fillStyle='#000';c.fillRect(0,0,W,H);const g=c.createRadialGradient(W/2,H*.35,10,W/2,H*.35,Math.max(W,H)*.8);g.addColorStop(0,'rgba(245,196,81,.16)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(let i=0;i<26;i++){const x=(i*397)%W,y=(i*263)%H,r=3+(i*7)%9;c.globalAlpha=.22;c.fillStyle='#f5c451';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}c.globalAlpha=1;}
+function pill(c,x,y,txt,size){c.save();c.font='600 '+size+'px IM';const w=c.measureText(txt).width+size*1.6,h=size*2;c.fillStyle='rgba(28,28,30,.85)';c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();c.strokeStyle='rgba(255,255,255,.15)';c.stroke();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y+1);c.restore();}
+const K=location.hash.slice(1),cv=document.getElementById('c'),c=cv.getContext('2d');
+const S={logo:[1024,1024],avatar:[640,640],tg:[1280,720],botpic:[640,360],sq:[1080,1080],story:[1080,1920]}[K];cv.width=S[0];cv.height=S[1];const W=S[0],H=S[1];
+document.fonts.load('900 10px I').then(()=>document.fonts.load('500 10px IM')).then(()=>{
+ if(K==='logo'){medal(c,W/2,H/2,W*.36);}
+ if(K==='avatar'){bg(c,W,H);medal(c,W/2,H/2,W*.38);}
+ if(K==='tg'){bg(c,W,H);medal(c,W*.22,H/2,H*.3);word(c,W*.63,H*.47,130,NAME);line(c,W*.63,H*.6,38,'Rob the rich. Become a legend.');pill(c,W*.63,H*.76,'▶  Play in Telegram · 2-min rounds',26);}
+ if(K==='botpic'){bg(c,W,H);medal(c,W*.24,H/2,H*.3);word(c,W*.64,H*.46,66,NAME);line(c,W*.64,H*.6,19,'Grab gold. Rob the heavy.');pill(c,W*.64,H*.76,'▶  Play free',15);}
+ if(K==='sq'){bg(c,W,H);medal(c,W/2,H*.36,W*.22);word(c,W/2,H*.7,150,NAME);line(c,W/2,H*.79,40,'The lighter one robs the heavier one.');pill(c,W/2,H*.89,'▶  Play free in Telegram',30);}
+ if(K==='story'){bg(c,W,H);medal(c,W/2,H*.3,W*.27);word(c,W/2,H*.56,170,NAME);line(c,W/2,H*.62,44,'Grab gold. Rob the heavy.');line(c,W/2,H*.655,44,'Bank it before they catch you.');pill(c,W/2,H*.78,'▶  Play free in Telegram',36);line(c,W/2,H*.86,34,'Your country vs the world','rgba(245,196,81,.9)');}
+ document.title='done';});
+</script></body></html>
