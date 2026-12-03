@@ -234,3 +234,18 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   ×0.1 per second unbanked, up to ×3; banking locks in carry × multiplier as **score**; being robbed resets the multiplier to ×1.
   Gold itself stays conserved (`G.total() === minted`); only the score is multiplied. The server needs a g3 change: the score cap
   becomes minted × 3 (and banked × rank ≤ minted × 3). Until g3 is applied the client sends the plain gold.
+
+## The heroes page and the meaning of levels (the owner, 2026-12-03)
+- **`src/gold/js/45_heroes.js`** (+ `tests/gold/t_heroes.js`): the sheet `#hgHero` (`.scr` + `.sheetH`), opened by a tap on the home medallion
+  (`#stCv`) or the name, a double tap or a long press on a picker card, or the lock tile. It shows the enamel medallion, the land's flags,
+  the lock state ("Unlocks in N rounds"; the own country's legend is free), **the skill video** (a 4 s looping canvas scene per hero,
+  60 fps, paused when the sheet closes or the page hides), the skill word + one line + the cooldown chip, a two-line story, the level road
+  and one `.pri` "Play as <Hero>" ("Locked" when locked). ‹ › and a swipe switch heroes; the tab bar stays visible.
+- **Levels show:** Lv 3 an aura in the hero's colour, Lv 5 sparks behind him when he moves, Lv 7 a gold enamel ring, Lv 10 a crown and the
+  epithet "the Golden". Drawn for the human hero only (`G.on('draw')`), on the home medallion (an overlay canvas `#hgStFx` with a slow
+  shine sweep) and in the sheet. The home stage shows "Lv N" + a thin XP bar under the name (`#hgStLv`).
+- **Training (`50_training.js`):** every legend has two gifts of his own on his own numbers (Dali hasteT/speed, Robin outlawT/cd, Koroğlu
+  dash/cd, Wukong leapD/cd, Anansi webR/webT, Kitsune foxT/cd, Anubis judgeT/cd, Perun strikeShare/cd), plus `bank` / `purse`; same rules
+  (3 takes, ±15 %, the human hero only). The save keeps the order of the gifts (`r.h`). New hooks: `G.train.history(g)`, `G.train.pick(g, id)`,
+  `G.train.order(g)`. Online, a remote player's legend numbers stay at base on the host (the host clamps only the first gods' numbers).
+- Test hooks: `G.heroes = { open, close, shift, list, locked, level, looks, frameAt, frames, drawn, god, on, playing, COS, STORY }`.

@@ -9,7 +9,9 @@
    - The title cards (#gods .god) get "Lv N" and a thin XP bar once the god has XP (a god never played shows none); the core rebuilds the cards on each tap, a MutationObserver re-decorates them.
    - The end screen (the owner: "too much text"): one line "Thor Lv 2 [bar] +141 XP"; on a pick, "Pick one" and two cards
      (the gift's name, "Reach +5%"); after it "✓ <gift>". No breakdowns.
-   - Test hooks: G.train = { get(god) → {lvl, xp, prev, next, perks, pending, offer}, reset(), offer(god), factor(god, mod), PERKS, LEVELS }. */
+   - Every god has two gifts of his own (the legends too, on their own numbers: hasteT, outlawT, dash, leapD, webR/webT, foxT, judgeT, strikeShare, cd)
+     plus the shared 'bank' / 'purse'. The save keeps the order the gifts were taken (r.h), so the heroes page (45_heroes.js) shows each level's gift.
+   - Test hooks: G.train = { get(god) → {lvl, xp, prev, next, perks, pending, offer}, reset(), offer(god), factor(god, mod), history(god), pick(god, id), order(god), PERKS, LEVELS }. */
 const G = window.G; if (!G || !G.on || !G.addMod) return;
 const KEY = 'hg_train', LV = [0, 60, 150, 280, 450, 670, 950, 1300, 1700, 2200], MAXL = LV.length, XP_ROB = 5, XP_FINISH = 10, MAXT = 3, CAP = 0.15;
 const num = (v, d) => String(+v.toFixed(d));
@@ -25,8 +27,27 @@ const PERKS = {
   a_cd:     { god: 'amirani', mod: 'cd',        n: 'Quick chains',   step: -0.05, what: 'Cooldown', base: () => (G.GODS.amirani || {}).cd || 10, f: v => num(v, 2) + ' s' },
   bank:     { god: '*',       mod: 'bankT',     n: 'Quick banker',   step: -0.05, what: 'Bank',     base: () => G.BANK_T || 1.5, f: v => num(v, 2) + ' s' },
   purse:    { god: '*',       mod: 'rob',       n: 'Tight purse',    step: -0.03, what: 'Robbed', base: () => G.ROB || 0.35, f: v => num(v * 100, 1) + '%' },
+  /* the legends' own gifts (2026-12-03, "give the levels a meaning"): two per legend, on the legend's own numbers (the core's legend mods) */
+  d_hunt:   { god: 'dali',    mod: 'hasteT',    n: 'Longer hunt',    step: 0.05,  what: 'Hunt',     base: () => 3,    f: v => num(v, 2) + ' s' },
+  d_speed:  { god: 'dali',    mod: 'speed',     n: 'Mountain legs',  step: 0.03,  what: 'Speed',    base: () => 1,    f: v => '+' + num((v - 1) * 100, 1) + '%' },
+  r_outlaw: { god: 'robin',   mod: 'outlawT',   n: 'Long ambush',    step: 0.05,  what: 'Outlaw',   base: () => 4,    f: v => num(v, 2) + ' s' },
+  r_cd:     { god: 'robin',   mod: 'cd',        n: 'Quick bow',      step: -0.05, what: 'Cooldown', base: () => (G.GODS.robin || {}).cd || 9, f: v => num(v, 2) + ' s' },
+  k_dash:   { god: 'koroglu', mod: 'dash',      n: 'Longer gallop',  step: 0.05,  what: 'Gallop',   base: () => 0.5,  f: v => num(v, 3) + ' s' },
+  k_cd:     { god: 'koroglu', mod: 'cd',        n: 'Fresh horse',    step: -0.05, what: 'Cooldown', base: () => (G.GODS.koroglu || {}).cd || 6, f: v => num(v, 2) + ' s' },
+  w_leap:   { god: 'wukong',  mod: 'leapD',     n: 'Farther leap',   step: 0.05,  what: 'Leap',     base: () => 320,  f: v => num(v, 0) },
+  w_cd:     { god: 'wukong',  mod: 'cd',        n: 'Quick cloud',    step: -0.05, what: 'Cooldown', base: () => (G.GODS.wukong || {}).cd || 9, f: v => num(v, 2) + ' s' },
+  n_web:    { god: 'anansi',  mod: 'webR',      n: 'Wider web',      step: 0.05,  what: 'Web',      base: () => 200,  f: v => num(v, 0) },
+  n_webT:   { god: 'anansi',  mod: 'webT',      n: 'Sticky web',     step: 0.05,  what: 'Slow',     base: () => 2.5,  f: v => num(v, 2) + ' s' },
+  f_fox:    { god: 'kitsune', mod: 'foxT',      n: 'Long foxfire',   step: 0.05,  what: 'Foxfire',  base: () => 3,    f: v => num(v, 2) + ' s' },
+  f_cd:     { god: 'kitsune', mod: 'cd',        n: 'Quick tails',    step: -0.05, what: 'Cooldown', base: () => (G.GODS.kitsune || {}).cd || 10, f: v => num(v, 2) + ' s' },
+  b_judge:  { god: 'anubis',  mod: 'judgeT',    n: 'Long judgement', step: 0.05,  what: 'Judge',    base: () => 2.5,  f: v => num(v, 2) + ' s' },
+  b_cd:     { god: 'anubis',  mod: 'cd',        n: 'Quick scales',   step: -0.05, what: 'Cooldown', base: () => (G.GODS.anubis || {}).cd || 9, f: v => num(v, 2) + ' s' },
+  p_strike: { god: 'perun',   mod: 'strikeShare', n: 'Heavier bolt', step: 0.04,  what: 'Strike',   base: () => 0.3,  f: v => num(v * 100, 1) + '%' },
+  p_cd:     { god: 'perun',   mod: 'cd',        n: 'Quick storm',    step: -0.05, what: 'Cooldown', base: () => (G.GODS.perun || {}).cd || 10, f: v => num(v, 2) + ' s' },
 };
-const ORDER = { hermes: ['h_dash', 'h_speed'], thor: ['t_reach', 't_share'], loki: ['l_vanish', 'l_cd'], amirani: ['a_chain', 'a_cd'] };
+const ORDER = { hermes: ['h_dash', 'h_speed'], thor: ['t_reach', 't_share'], loki: ['l_vanish', 'l_cd'], amirani: ['a_chain', 'a_cd'],
+  dali: ['d_hunt', 'd_speed'], robin: ['r_outlaw', 'r_cd'], koroglu: ['k_dash', 'k_cd'], wukong: ['w_leap', 'w_cd'],
+  anansi: ['n_web', 'n_webT'], kitsune: ['f_fox', 'f_cd'], anubis: ['b_judge', 'b_cd'], perun: ['p_strike', 'p_cd'] };
 const order = g => (ORDER[g] || []).concat(['bank', 'purse']);
 
 /* ---------- the save ---------- */
@@ -58,11 +79,18 @@ function factor(g, m) {
 }
 function pick(g, id) {
   if (!offer(g).includes(id)) return false;
-  const r = rec(g); r.p[id] = takes(g, id) + 1; save(); return true;
+  const r = rec(g); const h = history(g); r.p[id] = takes(g, id) + 1; r.h = h.concat([id]); save(); return true;
+}
+/* which gift each level gave (Lv 2, 3, …): the saved order when it matches the takes, else the takes in the god's order (an older save) */
+function history(g) {
+  const r = T.g[g], h = r && Array.isArray(r.h) ? r.h.filter(id => order(g).includes(id)) : null;
+  const cnt = {}; if (h) for (const id of h) cnt[id] = (cnt[id] || 0) + 1;
+  if (h && h.length === used(g) && order(g).every(id => (cnt[id] || 0) === takes(g, id))) return h.slice();
+  const out = []; for (const id of order(g)) for (let i = 0; i < takes(g, id); i++) out.push(id); return out;
 }
 
 /* ---------- the modifiers: the human hero only ---------- */
-for (const m of ['speed', 'cd', 'dash', 'thorR', 'thorShare', 'lokiT', 'chainT', 'bankT', 'rob'])
+for (const m of ['speed', 'cd', 'dash', 'thorR', 'thorShare', 'lokiT', 'chainT', 'bankT', 'rob', 'hasteT', 'outlawT', 'leapD', 'webR', 'webT', 'foxT', 'judgeT', 'strikeShare'])
   G.addMod(m, (p, v) => { const S = G.S; if (!p || !S || p !== S.me || p.bot) return v; const f = factor(p.god, m); return f === 1 ? v : v * f; });
 
 /* ---------- styles ---------- */
@@ -153,7 +181,9 @@ G.on('end', (S, res) => {
   renderEnd(); decorate();
 });
 
+const doPick = pick;
 G.train = {
-  get, offer, factor, PERKS, LEVELS: LV.slice(), XP: { rob: XP_ROB, finish: XP_FINISH }, MAX_TAKES: MAXT, CAP,
+  get, offer, factor, history, PERKS, LEVELS: LV.slice(), order,
+  pick(g, id) { const ok = doPick(g, id); if (ok) { decorate(); if (last && last.god === g && document.getElementById('trainEnd')) { last.took = id; last.fresh = false; renderEnd(); } } return ok; }, XP: { rob: XP_ROB, finish: XP_FINISH }, MAX_TAKES: MAXT, CAP,
   reset() { T = { v: 1, g: {} }; try { localStorage.removeItem(KEY); } catch (e) {} last = null; const el = document.getElementById('trainEnd'); if (el) el.remove(); decorate(); },
 };
