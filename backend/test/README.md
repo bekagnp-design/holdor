@@ -30,6 +30,7 @@ Every SQL file is verified here before it goes to Supabase: a local PostgreSQL 1
 
 17. `python3 backend/test/v11_test.py` — gear II (v11): tiers, tier-ups, sets' config, drop rates, gifts with items, selling, permissions.
 18. `python3 backend/test/v12_test.py` — gear III (v12): 54 kinds, main stats and perk pools per kind, perk counts by rarity, `ge_perk_rank`.
+19. `python3 backend/test/g4_test.py` — FLEECE's Stars shop (g4): the catalogue, `hg_shop` / `hg_shop_equip`, `hg_shop_create` and the payment path `hg_pay_precheck` / `hg_pay_confirm` / `hg_pay_refund` (service role only, idempotent confirm, orphans, refunds), rights, the TD `pay_*` untouched. `node backend/test/bot_test.mjs` covers the Edge Function's `hg_invoice` op and the webhook routing of `hg:` payloads.
 
 Or everything at once, from an empty database: `CHROMIUM_PATH=/path/to/chrome bash backend/test/run_all.sh`
 (the browser tests take `CHROMIUM_PATH` like the Playwright suites in `tests/`). If `holdor_v3.sql` is ever re-run, run `holdor_v4.sql` (and then `holdor_v5.sql` + `holdor_econ_data.sql`) right after it.
