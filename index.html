@@ -135,6 +135,13 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 }
 @media (max-height:380px) and (min-aspect-ratio:4/3){#title,.scr{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#best{display:none}#hgPod .hgPodH{display:none}}
 @media (max-height:340px) and (min-aspect-ratio:4/3){#title>h1{font-size:28px}#stCv{width:min(28vh,90px);height:min(28vh,90px)}#stName{font-size:20px}#again,#play{min-height:48px}#endLinks .ib{min-height:44px}#title.on,#end.on{row-gap:4px}}
+/* PLAY is the dominant button (the owner, 2026-12-03: "PLAY in the middle and bigger"): taller, wider, a bigger word; on a
+   short upright phone the page keeps clear of the tab bar's raised gold disc, so the disc never sits over PLAY */
+#title>#play{min-height:68px;width:min(100%,420px);border-radius:20px;font:800 24px/1 var(--f);letter-spacing:.08em}
+@media (max-height:720px) and (max-aspect-ratio:1/1){#title>#play{min-height:62px;font-size:22px}}
+@media (max-height:600px) and (max-aspect-ratio:1/1){#title>#play{min-height:58px}#title{padding-bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media (max-height:430px) and (min-aspect-ratio:4/3){#title>#play{min-height:62px;width:100%;font-size:22px}}
+@media (max-height:340px) and (min-aspect-ratio:4/3){#title>#play{min-height:54px;font-size:20px}}
 /* the in-round HUD on a narrow upright phone: the clock right, the top 4 under it; a toast low, over nothing */
 @media (max-width:389px) and (max-aspect-ratio:1/1){.tc{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none}.tr{top:calc(74px + env(safe-area-inset-top))}}
 @media (max-aspect-ratio:1/1){#toast{top:auto;bottom:calc(120px + env(safe-area-inset-bottom))}}
@@ -691,6 +698,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     if (p.bankT > 0) { ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.bankT / mod('bankT', p, BANK_T))); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
+  const RMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#070c16'; ctx.fillRect(0, 0, VW, VH);
     if (!S) return;
@@ -713,6 +721,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
       ctx.fillStyle = 'rgba(243,231,196,.85)'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); }
     // veins
     for (const v of S.veins) { const age = (S.t - v.t) / 1.2, sx = ox + v.x * k, sy = oy + v.y * k; ctx.strokeStyle = 'rgba(255,211,106,' + Math.max(0, 0.7 - age * 0.7) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, (8 + age * 40) * k, 0, TAU); ctx.stroke(); }
+    emit('under', ctx, k, ox, oy);   // ground light under coins and heroes (15_gamefx.js: vault pools, shadows, the carried-gold heat)
     // coins: few and worth more, a soft glow each
     let onScreen = 0;
     for (const c of S.coins) { const sx = ox + c.x * k, sy = oy + c.y * k; if (sx < -20 || sx > VW + 20 || sy < -20 || sy > VH + 20) continue; onScreen++;
@@ -726,7 +735,11 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     // fx
     for (const f of S.fx) { const age = (S.t - f.t) / f.life, sx = ox + f.x * k, sy = oy + f.y * k;
       if (f.kind === 'ring') { ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - age; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, f.r * k * (0.4 + age * 0.6), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-      else if (f.kind === 'text') { ctx.globalAlpha = 1 - age; ctx.font = '900 16px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(f.s, sx, sy - age * 30); ctx.fillStyle = f.c; ctx.fillText(f.s, sx, sy - age * 30); ctx.globalAlpha = 1; } }
+      else if (f.kind === 'text') {   // a quick scale-pop, then an eased rise and a late fade (reduced motion: no pop)
+        const sc = RMQ && RMQ.matches ? 1 : age < 0.12 ? 0.55 + age / 0.12 * 0.7 : age < 0.24 ? 1.25 - (age - 0.12) / 0.12 * 0.25 : 1, ey = (1 - (1 - age) * (1 - age)) * 34;
+        ctx.globalAlpha = age < 0.6 ? 1 : (1 - age) / 0.4; ctx.setTransform(DPR * sc, 0, 0, DPR * sc, sx * DPR, (sy - ey) * DPR);
+        ctx.font = '900 16px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(f.s, 0, 0); ctx.fillStyle = f.c; ctx.fillText(f.s, 0, 0);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.lineJoin = 'miter'; ctx.globalAlpha = 1; } }
     emit('draw', ctx, k, ox, oy);
     // arrows: the nearest vault while carrying, fresh veins
     if (me.carry > 0) { const bv = nearestVault(me); arrow(bv.x, bv.y, '#e8b84a', 'VAULT', k); }
@@ -843,6 +856,695 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 
 }catch(e){(window.G&&G.showErr?G.showErr:console.error)("module 10_net.js: "+(e&&e.message||e));}})();
 </script>
+<script>/* 12_menufx.js */
+(function(){try{
+/* 12_menufx.js — light and motion on the menu and the core pages (the owner, 2026-12-03: "polish every detail: lighting and
+   animations on the menu and on every page"). Decor only: every new layer has pointer-events:none and sits behind the content;
+   ids, texts, layout boxes and behaviour stay as they are.
+   - A living background (#mfxBg, fixed, under the menu screens): warm light pools (a tiny canvas, 10 fps, scaled up), gold dust
+     motes (one canvas, 24 fps, ≤ 28 sprites drawn from one pre-rendered gradient; the big soft ones stay in the upper half), a
+     static vignette. The core menu screens (#title, #onlineScr, #meScr, #help) drop their own frosted backdrop while it shows,
+     and the frozen game canvas #c is hidden under it (G.menufx.on: the draw owner may skip redrawing it).
+   - A halo behind the home medallion in the hero's colour: a breathing glow (the main light) + 9 soft CSS rays (a conic
+     gradient, masked to fade out, turned by the compositor; a hero change only swaps a colour variable). It is placed on
+     resize / scroll / a page or layout change (a ResizeObserver), never by polling. A hero change spins the medallion in with
+     a flash (≤ 320 ms). The Online page gets a gold halo.
+   - FLEECE gets a slow glint; PLAY / PLAY AGAIN / PLAY ONLINE a light sweep (a pseudo-element) and a press flash.
+   - The tab bar: a light that slides to the current tab; the gold Play disc breathes and sends out a pulse ring (pseudo-elements).
+   - Pages rise in (220 ms), the Me rows stagger in, Rules captions fade between slides.
+   - The end screen: rank and gold pop in; the gold counts up on an aria-hidden overlay (#eGold's own text is the final number at
+     once); a top-3 finish throws ≤ 32 small coins in from the sides after the page has risen (~1.2 s, a soft flash, behind the
+     text, faded over the rank and the gold).
+   - PLAY / PLAY AGAIN: the round opens with a soft gold light that grows from the tapped button (300 ms, compositor only).
+   - PLAY itself is the big dominant button (core CSS); the tab bar's disc drops its glow ring wherever it would touch PLAY.
+   - It pauses when the page is hidden, a round runs or another sheet covers the menu; prefers-reduced-motion keeps the light
+     and stops the motion. Test hooks: G.menufx. */
+const G = window.G; if (!G) return;
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, D = document.documentElement;
+const RMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const still = () => !!RMQ.matches;
+const MENU = ['title', 'onlineScr', 'meScr', 'help'];
+
+/* ---------- styles ---------- */
+const css = `
+@property --mfx-a{syntax:'<color>';inherits:true;initial-value:rgba(245,196,81,.22)}
+#mfxBg{position:fixed;inset:0;z-index:9;pointer-events:none;display:none;overflow:hidden;contain:strict;
+  background:radial-gradient(130% 95% at 50% 42%,rgba(0,0,0,0) 55%,rgba(0,0,0,.6) 100%),radial-gradient(120% 70% at 50% 0%,rgba(245,196,81,.09),rgba(0,0,0,0) 60%),#030407;--mfx-a:rgba(245,196,81,.22);transition:--mfx-a .45s}
+#mfxBg *{pointer-events:none}
+html.mfx-on #mfxBg{display:block}
+html.mfx-on #title,html.mfx-on #onlineScr,html.mfx-on #meScr,html.mfx-on #help{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#mfxPools{position:absolute;inset:0;width:100%;height:100%;opacity:.95}
+#mfxDust{position:absolute;inset:0;width:100%;height:100%}
+#mfxHalo{position:absolute;left:0;top:0;width:0;height:0;display:none;transition:--mfx-a .45s}
+#mfxHalo.on{display:block}
+#mfxRays{position:absolute;left:50%;top:50%;width:var(--rs,200px);height:var(--rs,200px);margin:calc(var(--rs,200px)/-2) 0 0 calc(var(--rs,200px)/-2);border-radius:50%;
+  background:repeating-conic-gradient(from 6deg,rgba(var(--mfx-rgb),0) 0deg,rgba(var(--mfx-rgb),var(--mfx-ra,.11)) 20deg,rgba(var(--mfx-rgb),0) 40deg);
+  -webkit-mask-image:radial-gradient(closest-side,#000 36%,rgba(0,0,0,.45) 56%,rgba(0,0,0,0) 76%);mask-image:radial-gradient(closest-side,#000 36%,rgba(0,0,0,.45) 56%,rgba(0,0,0,0) 76%);
+  animation:mfxSpin 140s linear infinite;will-change:transform}
+#mfxHalo.norays #mfxRays{display:none}
+#mfxGlow{position:absolute;left:50%;top:50%;width:var(--gw,100px);height:var(--gh,100px);margin:calc(var(--gh,100px)/-2) 0 0 calc(var(--gw,100px)/-2);border-radius:50%;
+  background:radial-gradient(closest-side,var(--mfx-a),rgba(0,0,0,0));animation:mfxBreath 4.8s ease-in-out infinite;will-change:transform,opacity}
+#mfxFlash{position:absolute;left:50%;top:50%;width:var(--gw,100px);height:var(--gw,100px);margin:calc(var(--gw,100px)/-2) 0 0 calc(var(--gw,100px)/-2);border-radius:50%;opacity:0;
+  background:radial-gradient(closest-side,rgba(255,244,214,.75),rgba(255,214,120,.25) 45%,rgba(0,0,0,0))}
+@keyframes mfxSpin{to{transform:rotate(360deg)}}
+@keyframes mfxBreath{0%,100%{opacity:.62;transform:scale(.95)}50%{opacity:1;transform:scale(1.05)}}
+html.mfx-paused #mfxBg *{animation-play-state:paused}
+html.mfx-on #c{visibility:hidden}   /* the opaque light layer covers it: no need to composite the frozen game under the menu */
+/* the lit background is warmer than the old flat black: the stage's round buttons and the level pill get a firmer backing */
+html.mfx-on #title .arw{background-color:rgba(26,26,30,.84);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.35)}
+html.mfx-on #hgStLv .cap{background-color:rgba(22,22,26,.78)}
+#mfxIris{position:fixed;left:0;top:0;width:10px;height:10px;z-index:9;pointer-events:none;border-radius:50%;opacity:0;display:none;
+  background:radial-gradient(closest-side,rgba(255,236,180,.62),rgba(245,196,81,.28) 42%,rgba(245,196,81,0) 72%)}
+
+/* FLEECE: metallic gold with a slow glint */
+#title>h1{background-image:linear-gradient(100deg,rgba(255,255,255,0) 42%,rgba(255,250,228,.95) 50%,rgba(255,255,255,0) 58%),linear-gradient(180deg,#fff0b8 0%,#f5c451 42%,#c98a1c 78%,#e8b04a 100%);
+  background-size:260% 100%,100% 100%;background-repeat:no-repeat;background-position:100% 0,0 0;animation:mfxGlint 7s ease-in-out 1.2s infinite}
+@keyframes mfxGlint{0%{background-position:100% 0,0 0}22%,100%{background-position:0% 0,0 0}}
+
+/* the primary buttons that start a round: a light sweep every few seconds, a flash under the finger */
+#play,#again,#onPlay{position:relative;overflow:hidden;isolation:isolate;box-shadow:0 10px 34px rgba(245,180,58,.34),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(150,90,0,.22)}
+#play::after,#again::after,#onPlay::after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:34%;pointer-events:none;
+  background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.55) 50%,rgba(255,255,255,0));transform:translateX(-170%) skewX(-18deg);animation:mfxShine 4.6s cubic-bezier(.45,0,.2,1) 1.4s infinite}
+@keyframes mfxShine{0%{transform:translateX(-170%) skewX(-18deg)}26%,100%{transform:translateX(420%) skewX(-18deg)}}
+#title .pri,#end .pri,#onlineScr .pri,#help .pri{position:relative}
+#title .pri::before,#end .pri::before,#onlineScr .pri::before,#help .pri::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(70% 120% at 50% 50%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
+#title .pri:active::before,#end .pri:active::before,#onlineScr .pri:active::before,#help .pri:active::before{opacity:1;transition:opacity 0s}
+
+/* the home stage and the picker */
+.arw{transition:transform .12s,background-color .2s}.arw:active{transform:scale(.9);background:rgba(245,196,81,.28)}
+#gods .god{transition:transform .15s,box-shadow .25s,background-color .25s}
+#gods .god::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(90% 70% at 50% 0%,rgba(255,255,255,.07),rgba(255,255,255,0) 70%);transition:opacity .2s}
+#gods .god.sel::before{background:radial-gradient(95% 80% at 50% 0%,rgba(255,224,138,.32),rgba(255,224,138,0) 72%)}
+#gods .god:active::before{opacity:.6}
+#gods .god.sel{box-shadow:inset 0 0 0 2px var(--gold),inset 0 -10px 22px rgba(245,196,81,.10);animation:mfxSel .34s ease-out}   /* inset only: #gods scrolls, so an outer blur is clipped into a box */
+#gods .god.sel canvas{animation:mfxPopIc .3s cubic-bezier(.2,.8,.3,1)}   /* no overshoot: the sign never grows past its box */
+@keyframes mfxSel{from{box-shadow:inset 0 0 0 2px #fff0b8,inset 0 -10px 30px rgba(245,196,81,.45)}}
+@keyframes mfxPopIc{from{transform:scale(.75)}}
+.glock{transition:transform .12s}.glock:active{transform:scale(.94)}
+
+/* the tab bar: a light that slides to the current tab, the Play disc breathes and pulses */
+#titleLinks::before{content:"";position:absolute;left:0;top:0;width:76px;height:58px;margin-left:-38px;pointer-events:none;opacity:var(--mfx-io,0);
+  transform:translateX(var(--mfx-ix,50vw));transition:transform .34s cubic-bezier(.3,1.25,.45,1),opacity .22s;
+  background:linear-gradient(90deg,rgba(245,196,81,0),#f5c451,rgba(245,196,81,0)) 50% 0/30px 2px no-repeat,radial-gradient(48% 78% at 50% 0%,rgba(245,196,81,.26),rgba(245,196,81,0) 100%)}
+#titleLinks .ib i{transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+#titleLinks .ib.mfx-cur:not(#tabPlay) i{transform:translateY(-1px) scale(1.1)}
+#titleLinks .ib.mfx-cur:not(#tabPlay) span{color:var(--gold)}
+#titleLinks #tabPlay{animation:none;box-shadow:0 0 0 5px rgba(0,0,0,.85),0 0 24px rgba(245,196,81,.55),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,70,0,.45)!important}
+#titleLinks #tabPlay::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px rgba(245,196,81,.75);opacity:0;animation:mfxRing 2.8s ease-out .6s infinite}
+#titleLinks #tabPlay::after{content:"";position:absolute;inset:-12px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(closest-side,rgba(245,196,81,.5),rgba(245,196,81,0));animation:mfxBreath2 2.8s ease-in-out infinite}
+html.mfx-tight #titleLinks #tabPlay::before,html.mfx-tight #titleLinks #tabPlay::after{display:none}
+@keyframes mfxRing{0%{transform:scale(1);opacity:.7}55%,100%{transform:scale(1.16);opacity:0}}
+@keyframes mfxBreath2{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* pages: rise in; the Me rows stagger; Rules captions fade between slides */
+@keyframes mfxRise{from{opacity:.25;transform:translateY(14px)}}
+@keyframes mfxFade{from{opacity:.4}}
+#onlineScr.on,#meScr.on,#help.on,#end.on{animation:mfxRise .22s cubic-bezier(.2,.8,.2,1)}
+#title.on{animation:mfxFade .2s ease-out}
+#meList{box-shadow:inset 0 .5px 0 rgba(255,255,255,.10),0 24px 60px rgba(0,0,0,.45)}
+#meScr.on #meList>*{animation:mfxRow .26s cubic-bezier(.2,.8,.2,1) backwards}
+${[1, 2, 3, 4, 5, 6, 7, 8].map(i => '#meScr.on #meList>:nth-child(' + (i + 1) + '){animation-delay:' + (i * 0.03).toFixed(2) + 's}').join('')}
+@keyframes mfxRow{from{opacity:.2;transform:translateX(-10px)}}
+#meList>.ib{transition:background-color .25s}#meList>.ib:active{background:rgba(245,196,81,.10)}
+#onCv{animation:mfxFloat 5.5s ease-in-out infinite}
+@keyframes mfxFloat{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
+#hCv{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 0 0 1px rgba(245,196,81,.08),0 18px 60px rgba(245,196,81,.10),var(--sh)}
+#hCap.mfx-in{animation:mfxCap .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes mfxCap{from{opacity:.15;transform:translateY(6px)}}
+#hCv.mfx-in{animation:mfxFade .26s ease-out}
+#hDots i.on{background-color:var(--ink);background-clip:content-box;animation:mfxDot .3s cubic-bezier(.2,.8,.3,1)}
+@keyframes mfxDot{from{transform:scale(.5)}}
+
+/* the end screen: an ambient light (stronger after a top-3 finish), the numbers pop in, the winner line shimmers */
+#end::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 45% at 50% 30%,rgba(245,196,81,.16),rgba(245,196,81,0) 70%)}
+#end.mfx-top::before{background:radial-gradient(80% 55% at 50% 30%,rgba(255,206,96,.30),rgba(245,196,81,0) 72%)}
+#mfxBurst{position:fixed;left:0;top:0;width:100%!important;height:100%;z-index:-1;pointer-events:none;display:none;margin:0!important}
+#end.on #eRank{animation:mfxPop .34s cubic-bezier(.2,.8,.3,1) backwards}
+#end.on #eGold{animation:mfxPop .34s cubic-bezier(.2,.8,.3,1) .06s backwards}
+#end.on .tile{animation:mfxRise .3s cubic-bezier(.2,.8,.2,1) backwards}
+#end.on .tile:nth-child(2){animation-delay:.04s}#end.on .tile:nth-child(3){animation-delay:.08s}
+@keyframes mfxPop{from{opacity:.3;transform:scale(.82)}}
+#eGold.mfx-done{animation:mfxThump .32s cubic-bezier(.2,.9,.3,1.5)!important}
+@keyframes mfxThump{50%{transform:scale(1.05)}}
+#eGold{position:relative}
+#eGold.mfx-counting{color:transparent}#eGold.mfx-counting>small{color:var(--gold)}
+#eGold.mfx-counting::after{content:attr(data-mfx-v);position:absolute;left:var(--cx,0);top:var(--cy,0);width:var(--cw,auto);height:var(--ch,auto);line-height:var(--ch,1);text-align:center;color:var(--gold);pointer-events:none;white-space:nowrap}
+#end .win .nb{display:inline-block;animation:mfxWin 3.2s ease-in-out .6s infinite}
+@keyframes mfxWin{0%,60%,100%{filter:none}30%{filter:brightness(1.4) drop-shadow(0 0 6px rgba(245,196,81,.55))}}
+
+/* reduced motion: the light stays, the motion stops */
+@media (prefers-reduced-motion:reduce){
+  #mfxRays,#mfxGlow,#title>h1,#play::after,#again::after,#onPlay::after,#titleLinks #tabPlay::before,#titleLinks #tabPlay::after,#onCv,#end .win .nb,
+  #onlineScr.on,#meScr.on,#help.on,#end.on,#title.on,#meScr.on #meList>*,#hCap.mfx-in,#hCv.mfx-in,#hDots i.on,#end.on #eRank,#end.on #eGold,#end.on .tile,#eGold.mfx-done,#gods .god.sel,#gods .god.sel canvas{animation:none!important}
+  #titleLinks::before,#titleLinks .ib i{transition:none}
+  #play::after,#again::after,#onPlay::after,#titleLinks #tabPlay::before{display:none}
+}
+`;
+const st = document.createElement('style'); st.id = 'mfxCss'; st.textContent = css; document.head.appendChild(st);
+
+/* ---------- the background layer ---------- */
+const bg = document.createElement('div'); bg.id = 'mfxBg'; bg.setAttribute('aria-hidden', 'true');
+bg.innerHTML = '<canvas id="mfxPools"></canvas><div id="mfxHalo"><div id="mfxRays"></div><div id="mfxGlow"></div><div id="mfxFlash"></div></div><canvas id="mfxDust"></canvas>';
+document.body.insertBefore(bg, document.body.firstChild);
+const pc = $('mfxPools'), dc = $('mfxDust'), halo = $('mfxHalo'), flash = $('mfxFlash');
+const iris = document.createElement('div'); iris.id = 'mfxIris'; iris.setAttribute('aria-hidden', 'true'); document.body.appendChild(iris);
+const px = pc.getContext('2d'), dx = dc.getContext('2d');
+
+/* the hero's colour, a little lifted toward gold so dark enamels still give light */
+const rgbOf = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim()); if (!m) return [245, 196, 81]; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const lift = (c, k) => c.map((v, i) => Math.round(v + ([255, 224, 138][i] - v) * k));
+let heroRGB = [245, 196, 81];
+let heroKey = '';
+const setHeroColour = () => { const g = G.GODS && G.GODS[G.god]; heroRGB = lift(rgbOf(g && g.c), 0.2); const k = heroRGB.join(','); if (k === heroKey) return; heroKey = k;
+  bg.style.setProperty('--mfx-a', 'rgba(' + k + ',.30)'); haloTint(); };
+
+/* one soft dot, drawn once */
+const spr = document.createElement('canvas'); spr.width = spr.height = 32;
+{ const c = spr.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,246,214,1)'); g.addColorStop(0.25, 'rgba(255,214,120,.75)'); g.addColorStop(1, 'rgba(245,170,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }
+
+/* ---------- sizes ---------- */
+let VW = 0, VH = 0, DQ = 1, motes = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+/* the big soft motes (bokeh) only live in the upper half, away from the picker and PLAY; they rise and fade out there */
+const newMote = (y) => { const big = Math.random() < 0.14; return { x: rnd(0, VW), y: big ? rnd(VH * 0.1, VH * 0.5) : (y == null ? rnd(-10, VH + 10) : y), r: big ? rnd(4, 6.5) : rnd(1.2, 2.8), vy: rnd(5, 15), ax: rnd(4, 14), sw: rnd(0.2, 0.6), tw: rnd(0.6, 1.8), ph: rnd(0, TAU), a: rnd(0.25, 0.75) }; };
+function size() {
+  VW = window.innerWidth || 1; VH = window.innerHeight || 1; DQ = 1;   // soft dots: one pixel per CSS pixel is enough
+  dc.width = Math.round(VW * DQ); dc.height = Math.round(VH * DQ);
+  pc.width = Math.max(16, Math.round(VW / 6)); pc.height = Math.max(16, Math.round(VH / 6));
+  const n = Math.max(14, Math.min(28, Math.round(VW * VH / 12000)));
+  while (motes.length < n) motes.push(newMote()); motes.length = n;
+  for (const m of motes) if (m.x > VW) m.x = rnd(0, VW);
+}
+
+/* ---------- drawing (cheap: a 1/6-scale pools canvas, sprite motes) ---------- */
+function drawPools(t) {
+  const w = pc.width, h = pc.height, s = Math.sin; px.setTransform(1, 0, 0, 1, 0, 0); px.clearRect(0, 0, w, h);
+  const blob = (x, y, r, rgb, a) => { const g = px.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(0.5, 'rgba(' + rgb + ',' + (a * 0.35).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); px.fillStyle = g; px.fillRect(0, 0, w, h); };
+  const m = Math.max(w, h);
+  blob(w * (0.22 + 0.14 * s(t * 0.05)), h * (0.2 + 0.08 * s(t * 0.037 + 1)), m * 0.62, '245,176,64', 0.22);
+  blob(w * (0.8 + 0.12 * s(t * 0.043 + 2)), h * (0.46 + 0.1 * s(t * 0.031)), m * 0.5, heroRGB.join(','), 0.17);
+  blob(w * (0.42 + 0.16 * s(t * 0.029 + 4)), h * (0.95 + 0.04 * s(t * 0.05)), m * 0.6, '60,96,190', 0.12);
+}
+function drawDust(t, dt) {
+  const c = dx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, dc.width, dc.height); c.setTransform(DQ, 0, 0, DQ, 0, 0); c.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    const big = m.r > 3.5;
+    if (dt) { m.y -= m.vy * dt; m.x += Math.sin(t * m.sw + m.ph) * m.ax * dt; if (m.y < -12 || (big && m.y < VH * 0.04)) Object.assign(m, newMote(VH + 10)); }
+    const a = m.a * (0.55 + 0.45 * Math.sin(t * m.tw + m.ph)) * (big ? 0.22 * Math.max(0, Math.min(1, (VH * 0.5 - m.y) / (VH * 0.12), (m.y - VH * 0.04) / (VH * 0.08))) : 1); if (a <= 0.02) continue;
+    const z = m.r * 6; c.globalAlpha = a; c.drawImage(spr, m.x - z / 2, m.y - z / 2, z, z);
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+/* the rays are CSS (a conic gradient in --mfx-rgb): a hero change only swaps the colour, nothing is painted by script */
+let haloGold = false;
+function haloTint() { const k = haloGold ? '245,196,81' : heroRGB.join(','); halo.style.setProperty('--mfx-rgb', k); halo.style.setProperty('--mfx-a', haloGold ? 'rgba(245,196,81,.26)' : 'rgba(' + k + ',.34)'); }
+
+/* ---------- state: which page shows, is the layer on, is it covered ---------- */
+const isOn = id => { const e = $(id); return !!e && e.classList.contains('on'); };
+const menuScreen = () => MENU.find(isOn) || null;
+const covered = () => !!document.querySelector('.scr.on:not(#title):not(#onlineScr):not(#meScr):not(#help)');
+const layerOn = () => !!menuScreen() && !isOn('hud');
+const running = () => layerOn() && !covered() && !document.hidden;
+let raf = 0, last = 0, lastPools = 0, t0 = performance.now(), frames = 0;
+
+function placeHalo() {
+  const scr = menuScreen(); let el = null, rays = true, gold = false;
+  if (scr === 'title') el = $('stCv'); else if (scr === 'onlineScr') { el = $('onCv'); gold = true; } else if (scr === 'help') { el = $('hCv'); rays = false; gold = true; }
+  const r = el && el.offsetParent ? el.getBoundingClientRect() : null;
+  if (!r || r.width < 4) { halo.classList.toggle('on', false); return; }
+  halo.classList.toggle('on', true); halo.classList.toggle('norays', !rays);
+  halo.style.transform = 'translate(' + Math.round(r.left + r.width / 2) + 'px,' + Math.round(r.top + r.height / 2) + 'px)';
+  const d = Math.min(r.width, r.height);
+  if (rays) { halo.style.setProperty('--gw', Math.round(d * 1.7) + 'px'); halo.style.setProperty('--gh', Math.round(d * 1.7) + 'px'); halo.style.setProperty('--rs', Math.round(d * 2.3) + 'px'); }
+  else { halo.style.setProperty('--gw', Math.round(r.width * 1.35) + 'px'); halo.style.setProperty('--gh', Math.round(r.height * 1.6) + 'px'); }
+  if (gold !== haloGold) { haloGold = gold; haloTint(); }
+  tight();
+}
+/* the tab bar's disc rises 30 px over the page: where its glow would touch PLAY (a very short window), the glow ring stays off */
+function tight() { const p = $('play'), t = $('tabPlay'); let on = false;
+  if (p && t && p.offsetParent && t.offsetParent && isOn('title')) { const a = p.getBoundingClientRect(), b = t.getBoundingClientRect(); on = a.bottom > b.top - 14 && a.right > b.left - 14 && a.left < b.right + 14; }
+  D.classList.toggle('mfx-tight', on); }
+/* the halo follows the medallion: placed in a frame after a resize, a scroll, a page change or a layout change — no polling */
+let haloQ = 0; const queueHalo = () => { if (!haloQ) haloQ = requestAnimationFrame(() => { haloQ = 0; if (layerOn()) placeHalo(); }); };
+const ro = window.ResizeObserver ? new ResizeObserver(queueHalo) : null, watched = new WeakSet();
+function watchKids() { if (!ro) return; for (const id of MENU) { const e = $(id); if (!e) continue; for (const k of [e, ...e.children]) if (!watched.has(k)) { watched.add(k); ro.observe(k); } } }
+function loop(now) {
+  raf = 0; if (!running()) return; raf = requestAnimationFrame(loop);
+  if (still()) return;   // reduced motion: the frame drawn by sync() stays
+  if (now - last < 40) return;   // 24 fps is plenty for slow dust
+  const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; const t = (now - t0) / 1000;
+  drawDust(t, dt); frames++;
+  if (now - lastPools > 100) { lastPools = now; drawPools(t); }
+}
+let syncQ = 0, wasOn = false;
+function sync() {
+  syncQ = 0; const on = layerOn(); clsOn = on; D.classList.toggle('mfx-on', on); D.classList.toggle('mfx-paused', on && covered());
+  if (on && !wasOn) { setHeroColour(); const t = (performance.now() - t0) / 1000; drawPools(t); drawDust(t, 0); }
+  if (on) { watchKids(); placeHalo(); }
+  wasOn = on; tabLight();
+  if (running() && !raf) { last = 0; raf = requestAnimationFrame(loop); }
+}
+const kick = () => { if (!syncQ) syncQ = requestAnimationFrame(sync); };
+
+/* ---------- the tab bar's light ---------- */
+let lastTab = null;
+function curTab() {
+  if (isOn('hud')) return null;
+  const tabFor = { onlineScr: 'tabOnline', hgOn: 'tabOnline', meScr: 'tabMe', hgProf: 'tabMe', lgLadder: 'tabMe', help: 'tabMe', hgBoard: 'hgTitleBoard', hgChat: 'hgChatBtn' };
+  const top = [...document.querySelectorAll('.scr.on')].filter(e => e.id !== 'title').pop();
+  if (!top) return isOn('title') ? 'tabPlay' : null;
+  return tabFor[top.id] || (top.id === lastScr ? lastTab : null);   // a module page opened by a tab keeps that tab lit
+}
+function tabLight() {
+  const tb = $('titleLinks'); if (!tb) return; const id = curTab(), b = id && $(id);
+  for (const e of tb.querySelectorAll('.mfx-cur')) if (e !== b) e.classList.remove('mfx-cur');
+  if (!b || b.parentNode !== tb || id === 'tabPlay') { tb.style.setProperty('--mfx-io', '0'); if (b && b.parentNode === tb) b.classList.toggle('mfx-cur', true); return; }
+  const r = b.getBoundingClientRect(), rt = tb.getBoundingClientRect(); if (!r.width) return;
+  b.classList.toggle('mfx-cur', true); tb.style.setProperty('--mfx-ix', Math.round(r.left + r.width / 2 - rt.left) + 'px'); tb.style.setProperty('--mfx-io', '1');
+}
+let lastScr = null;   // the page a tab tap opened (the first new .scr.on after the tap)
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#titleLinks>button'); if (!b) return; lastTab = b.id; lastScr = null;
+  const before = new Set([...document.querySelectorAll('.scr.on')]); setTimeout(() => { const n = [...document.querySelectorAll('.scr.on')].find(x => !before.has(x) && x.id !== 'title'); lastScr = n ? n.id : null; kick(); }, 0); }, true);
+
+/* ---------- a hero change: the medallion spins in with a flash ---------- */
+let lastGod = G.god;
+function heroChanged() {
+  const g = G.god; if (g === lastGod) return; const cards = [...document.querySelectorAll('#gods .god')].map(b => b.dataset.god);
+  const i0 = cards.indexOf(lastGod), i1 = cards.indexOf(g); let d = i1 >= i0 ? 1 : -1; if (i0 === 0 && i1 === cards.length - 1) d = -1; if (i1 === 0 && i0 === cards.length - 1) d = 1;
+  lastGod = g; setHeroColour();   // a colour variable only: no paint by script, no layout read
+  if (still() || !isOn('title')) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)', spin = [{ transform: 'rotate(' + (-d * 32) + 'deg) scale(.84)', opacity: 0.5 }, { transform: 'none', opacity: 1 }];
+  for (const el of [$('stCv'), $('hgStFx')]) if (el && el.animate) try { el.animate(spin, { duration: 300, easing: ease }); } catch (e) {}
+  for (const el of [$('stName'), $('gdesc')]) if (el && el.animate) try { el.animate([{ opacity: 0.2, transform: 'translateX(' + d * 10 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); } catch (e) {}
+  if (flash.animate) try { flash.animate([{ opacity: 0.95, transform: 'scale(.7)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 420, easing: 'ease-out' }); } catch (e) {}
+}
+{ const nm = $('stName'); if (nm) new MutationObserver(heroChanged).observe(nm, { childList: true, characterData: true, subtree: true }); }
+
+/* ---------- Rules: the caption and the picture fade between slides ---------- */
+{ const cap = $('hCap'), hc = $('hCv'); let prev = cap ? cap.textContent : '';
+  if (cap) new MutationObserver(() => { if (cap.textContent === prev) return; prev = cap.textContent; if (still()) return;
+    for (const el of [cap, hc]) { if (!el) continue; el.classList.remove('mfx-in'); void el.offsetWidth; el.classList.add('mfx-in'); } }).observe(cap, { childList: true, characterData: true, subtree: true });
+  for (const el of [cap, hc]) if (el) el.addEventListener('animationend', () => el.classList.remove('mfx-in')); }
+
+/* ---------- the end screen: the gold counts up; a top-3 finish bursts coins behind the text ---------- */
+const endEl = $('end'), bc = document.createElement('canvas'); bc.id = 'mfxBurst'; bc.setAttribute('aria-hidden', 'true');
+if (endEl) endEl.insertBefore(bc, $('eLines') || null);
+const coinSpr = document.createElement('canvas'); coinSpr.width = coinSpr.height = 40;
+{ const c = coinSpr.getContext('2d'), g = c.createRadialGradient(15, 13, 2, 20, 20, 19); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.45, '#f5c451'); g.addColorStop(1, '#a8700f');
+  c.fillStyle = g; c.beginPath(); c.arc(20, 20, 18, 0, TAU); c.fill(); c.strokeStyle = 'rgba(120,72,0,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(20, 20, 12.5, 0, TAU); c.stroke(); }
+let burst = null, bRaf = 0, bursts = 0, bLast = 0, bTimer = 0;
+/* coins come in from both sides, arc up and fall away; over the rank and the gold they all but vanish (the player reads those) */
+function startBurst(rank) {
+  bTimer = 0; if (!endEl || !bc.getContext || !endEl.classList.contains('on') || document.hidden) return;
+  const q = Math.min(1.5, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
+  bc.width = Math.round(w * q); bc.height = Math.round(h * q); bc.style.display = 'block';
+  const box = id => { const e = $(id), r = e && e.offsetParent ? e.getBoundingClientRect() : null; return r && r.width ? [r.left - 10, r.top - 8, r.right + 10, r.bottom + 8] : null; };
+  const avoid = [box('eRank'), box('eGold')].filter(Boolean), er = avoid[0];
+  const ox = er ? (er[0] + er[2]) / 2 : w / 2, oy = er ? (er[1] + er[3]) / 2 : h * 0.35, k = Math.min(1.15, Math.max(0.7, h / 800));
+  const n = rank === 1 ? 32 : 24, ps = [];
+  for (let i = 0; i < n; i++) { const side = i % 2 ? -1 : 1, coin = Math.random() < 0.75;
+    ps.push({ x: side < 0 ? rnd(-14, 4) : w + rnd(-4, 14), y: oy + rnd(-30, 90) * k, vx: -side * rnd(150, 380) * k * Math.min(1.3, w / 400), vy: -rnd(260, 560) * k,
+      s: coin ? rnd(5, 8.5) : rnd(2, 3.5), coin, f: rnd(5, 12), ph: rnd(0, TAU), life: rnd(0.85, 1.2), d: rnd(0, 0.18) }); }
+  burst = { ps, avoid, ox, oy, q, w, h, t0: performance.now(), rank }; bursts++; bLast = 0;
+  if (!bRaf) bRaf = requestAnimationFrame(burstFrame);
+}
+function stopBurst() { if (bTimer) clearTimeout(bTimer); bTimer = 0; burst = null; if (bRaf) cancelAnimationFrame(bRaf); bRaf = 0; bc.style.display = 'none'; const c = bc.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bc.width, bc.height); }
+const inBox = (x, y, bs) => { for (const r of bs) if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) return true; return false; };
+function burstFrame(now) {
+  bRaf = 0; if (!burst || !endEl.classList.contains('on') || document.hidden) { stopBurst(); return; }
+  const b = burst, t = Math.max(0, (now - b.t0) / 1000), dt = Math.min(0.05, (now - (bLast || now)) / 1000); bLast = now;
+  if (t > 1.4) { stopBurst(); return; }
+  bRaf = requestAnimationFrame(burstFrame);
+  const c = bc.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bc.width, bc.height); c.setTransform(b.q, 0, 0, b.q, 0, 0);
+  if (t < 0.45) { const u = t / 0.45, z = 90 + u * 170; c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * (1 - u) * 0.5; c.drawImage(spr, b.ox - z, b.oy - z * 0.7, z * 2, z * 1.4); c.globalCompositeOperation = 'source-over'; }
+  for (const p of b.ps) {
+    const tp = t - p.d; if (tp < 0) continue;
+    p.vy += 980 * dt; p.vx *= 1 - 0.6 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    let a = Math.max(0, Math.min(1, tp / 0.08, (p.life - tp) / 0.3)); if (inBox(p.x, p.y, b.avoid)) a *= 0.12; if (a <= 0.02) continue; c.globalAlpha = a;
+    if (p.coin) { const sx = Math.abs(Math.cos(tp * p.f + p.ph)) * 0.9 + 0.1; c.drawImage(coinSpr, p.x - p.s * sx, p.y - p.s, p.s * 2 * sx, p.s * 2); }
+    else { c.globalCompositeOperation = 'lighter'; c.drawImage(spr, p.x - p.s * 1.5, p.y - p.s * 1.5, p.s * 3, p.s * 3); c.globalCompositeOperation = 'source-over'; }
+  }
+  c.globalAlpha = 1;
+}
+/* the gold counts up on an overlay (#eGold::after, aria-hidden by nature); #eGold's own text is the final number all along */
+let countTok = 0;
+function countUp() {
+  const el = $('eGold'); if (!el) return; const tok = ++countTok; el.classList.remove('mfx-counting', 'mfx-done');
+  const tn = [...el.childNodes].filter(n => n.nodeType === 3 && /\d/.test(n.nodeValue)).pop(); if (!tn || still()) return;
+  const m = /(\d+)/.exec(tn.nodeValue), target = m ? +m[1] : 0; if (!target) return;
+  el.classList.add('mfx-counting'); el.setAttribute('data-mfx-v', '0');   // the digits hide at once; the overlay is placed in the next frame
+  requestAnimationFrame(() => {
+    if (tok !== countTok || !tn.isConnected || !el.offsetWidth) { el.classList.remove('mfx-counting'); return; }
+    const rg = document.createRange(); rg.setStart(tn, m.index); rg.setEnd(tn, m.index + m[1].length);
+    const rr = rg.getBoundingClientRect(), er = el.getBoundingClientRect(), sc = er.width / el.offsetWidth || 1;   // local units (the pop-in scales #eGold)
+    el.style.setProperty('--cx', ((rr.left - er.left) / sc).toFixed(1) + 'px'); el.style.setProperty('--cy', ((rr.top - er.top) / sc).toFixed(1) + 'px');
+    el.style.setProperty('--cw', (rr.width / sc).toFixed(1) + 'px'); el.style.setProperty('--ch', (rr.height / sc).toFixed(1) + 'px');
+    const T = Math.min(700, 380 + target), s0 = performance.now();
+    const f = now => { if (tok !== countTok || !tn.isConnected) { el.classList.remove('mfx-counting'); return; }
+      const u = Math.max(0, Math.min(1, (now - s0) / T)); el.setAttribute('data-mfx-v', String(Math.round(target * (1 - Math.pow(1 - u, 3)))));
+      if (u < 1) requestAnimationFrame(f); else { el.classList.remove('mfx-counting'); void el.offsetWidth; el.classList.add('mfx-done'); } };
+    requestAnimationFrame(f);
+  });
+}
+if (endEl) {
+  G.on('end', (S, res) => {
+    const top = !!res && res.rank >= 1 && res.rank <= 3; endEl.classList.toggle('mfx-top', top);
+    countUp(); stopBurst();
+    if (top && !still()) bTimer = setTimeout(() => startBurst(res.rank), 240);   // after the page's rise: measured on still boxes
+  });
+  $('eGold') && $('eGold').addEventListener('animationend', e => { if (e.animationName === 'mfxThump') $('eGold').classList.remove('mfx-done'); });
+}
+
+/* ---------- the round opens with a soft gold light from the tapped button ---------- */
+let priRect = null, priAt = 0;
+document.addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('#play,#again,#onPlay,#tabPlay'); if (!b) return; const r = b.getBoundingClientRect(); priRect = [r.left + r.width / 2, r.top + r.height / 2]; priAt = performance.now(); }, true);
+function irisOpen() {
+  if (still() || !iris.animate || document.hidden) return;
+  const w = window.innerWidth, h = window.innerHeight, fresh = priRect && performance.now() - priAt < 2500, x = fresh ? priRect[0] : w / 2, y = fresh ? priRect[1] : h / 2;
+  const R = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) * 1.15; priRect = null;
+  iris.style.cssText = 'display:block;width:' + Math.round(R * 2) + 'px;height:' + Math.round(R * 2) + 'px;left:' + Math.round(x - R) + 'px;top:' + Math.round(y - R) + 'px';
+  try { const an = iris.animate([{ transform: 'scale(.12)', opacity: 1 }, { transform: 'scale(.7)', opacity: 0.75, offset: 0.45 }, { transform: 'scale(1)', opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    an.onfinish = an.oncancel = () => { iris.style.display = 'none'; }; } catch (e) { iris.style.display = 'none'; }
+}
+
+/* ---------- wiring ---------- */
+size(); setHeroColour();
+window.addEventListener('resize', () => { size(); kick(); if (layerOn()) { const t = (performance.now() - t0) / 1000; drawPools(t); drawDust(t, 0); } });
+document.addEventListener('visibilitychange', kick);
+try { RMQ.addEventListener && RMQ.addEventListener('change', kick); } catch (e) {}
+/* a page change: the layer's class flips in the same task (so #c is never hidden in a round, nor shown under the menu), the rest
+   waits for the next frame; a round that starts from the menu opens with the light from the tapped button */
+let clsOn = D.classList.contains('mfx-on');
+try { new MutationObserver(() => { const on = layerOn(); if (on !== clsOn) { clsOn = on; D.classList.toggle('mfx-on', on); if (!on && isOn('hud')) irisOpen(); } kick(); })
+  .observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true }); } catch (e) {}
+for (const id of MENU) { const e = $(id); if (e) e.addEventListener('scroll', queueHalo, { passive: true }); }
+window.addEventListener('load', () => { setTimeout(kick, 0); setTimeout(kick, 400); });
+sync();
+
+G.menufx = {
+  get on() { return D.classList.contains('mfx-on'); }, get running() { return !!raf; }, get frames() { return frames; }, get bursting() { return !!burst; }, get bursts() { return bursts; },
+  get tight() { return D.classList.contains('mfx-tight'); }, still, curTab, motes: () => motes.length, sync
+};
+
+}catch(e){(window.G&&G.showErr?G.showErr:console.error)("module 12_menufx.js: "+(e&&e.message||e));}})();
+</script>
+<script>/* 15_gamefx.js */
+(function(){try{
+/* 15_gamefx.js — FLEECE in-round light and motion (the owner, 2026-12-03: "polish every detail: lighting and animations ... in the
+   game too"). Draw only: it never changes a rule, a number, a timer, gold (G.total() === S.minted) or G.step's determinism (no
+   G.rnd(), only Math.random for looks; nothing written into game objects). Two layers through the core's hooks:
+   - 'under' (after the ground and vaults, before coins and heroes, so names and numbers stay on top): vault light pools that breathe,
+     flare on a bank and tighten toward you while you bank (the core's bank arc glows and thickens), a rotating light ring when vaults
+     are about to move, the greed heat under each carrier (gold → deep orange as the multiplier rises, a white-hot rim past ×2.4;
+     rivals only from ×2, a cue that they are worth robbing), dash / haste speed streaks, and every light flash (skills, bank, rob);
+   - 'draw' (over everything the core draws): coin glints, pickup sparks and one "+N" counter that follows you through a spill, the
+     bank (a ring, coins flying from you into the vault), the robbery (coins flying to the thief, a tiny screen shake when it is you),
+     each skill's rings / bolts / web / column, embers on a hot carrier, chains / outlaw glows.
+   - DOM (compositor only): a soft edge vignette, full-screen tints (red when robbed, gold when you bank, blue on your thunder) and the
+     danger edge: the side of the screen toward the nearest lighter rival (the red ring) within 250 units pulses faintly red.
+   HUD: the ×N chip heats and pulses, carry / score bounce when they grow, the clock turns red and ticks in the last 10 s, the skill
+   button breathes when ready (a pseudo-element: the button itself never moves).
+   Cheap: big glows are gradient sprites cached at their exact device size and blitted unscaled (no gradient fills per frame, no
+   shadowBlur, no filters), small ones are 64 px sprites; at most 240 particles and 48 bursts; nothing runs while the page is hidden or the round is over.
+   prefers-reduced-motion: no shake, no flying coins, no embers, sparks fade in place, the vault ring stands still, no CSS pulses;
+   the light stays. G.gamefx = { CF, parts, flying, bursts, texts, drawn, shake, reduced, MAXP, MAXB, heatRgb, danger } for tests. */
+(() => {
+  const G = window.G; if (!G) return;
+  const TAU = Math.PI * 2, MAXP = 240, MAXB = 48;
+  const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const reduced = () => !!(RM && RM.matches);
+  const cv = G.$('c');
+  const CF = { pools: 1, heat: 1, flashes: 1, streaks: 1, glints: 1, embers: 1 };   // switches (tests, profiling)
+
+  /* ---------- sprites, rendered once ---------- */
+  const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
+  const glows = {};
+  const glow = rgb => glows[rgb] || (glows[rgb] = mk(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(0.22, 'rgba(' + rgb + ',.6)'); g.addColorStop(0.55, 'rgba(' + rgb + ',.18)'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
+  const SPARK = mk(48, 48, c => { const g = c.createRadialGradient(24, 24, 0, 24, 24, 12); g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(1, 'rgba(255,214,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 48, 48);
+    c.fillStyle = 'rgba(255,248,220,.95)'; for (const [w, h] of [[24, 2.2], [2.2, 24]]) { c.beginPath(); c.moveTo(24 - w, 24); c.quadraticCurveTo(24, 24, 24, 24 - h); c.quadraticCurveTo(24, 24, 24 + w, 24); c.quadraticCurveTo(24, 24, 24, 24 + h); c.quadraticCurveTo(24, 24, 24 - w, 24); c.fill(); } });
+  const COIN = mk(24, 24, c => { const g = c.createRadialGradient(9, 8, 1, 12, 12, 11); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.45, '#f5c451'); g.addColorStop(1, '#b07a16'); c.fillStyle = g; c.beginPath(); c.arc(12, 12, 10.5, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(90,60,10,.8)'; c.lineWidth = 1.2; c.stroke(); c.strokeStyle = 'rgba(255,245,210,.7)'; c.beginPath(); c.arc(12, 12, 7, -2.6, -1.2); c.stroke(); });
+  /* big glows: radial-gradient sprites rendered once at the exact device-pixel size they are drawn at (quantised to 4 px) and blitted
+     unscaled at whole device pixels: a plain blit is about 4x cheaper than filling a gradient or upscaling a bitmap. Sizes stay fixed
+     while a glow lives (breathing and fading go through alpha), so the cache stays small; least recently used out past 20 MB. */
+  const STOPS = {
+    soft: [[0, 1], [0.22, 0.6], [0.55, 0.18], [1, 0]],
+    heat: [[0, 1], [0.55, 0.8], [0.8, 0.28], [1, 0]],
+    rim: [[0, 1], [0.78, 0.95], [1, 0]],
+    pool: [[0, 0.2], [0.6, 0.16], [0.82, 1], [0.88, 0.42], [1, 0]] };   // a ring of light on the vault's rim (r / 1.22r = 0.82), a faint warmth inside
+  const SC = new Map(); let scBytes = 0;
+  const sprite = (kind, rgb, Rd) => { const key = kind + rgb + '|' + Rd; let c = SC.get(key); if (c) { SC.delete(key); SC.set(key, c); return c; }
+    const n = Rd * 2; c = mk(n, n, q => { const g = q.createRadialGradient(Rd, Rd, 0, Rd, Rd, Rd); for (const [o, a] of STOPS[kind]) g.addColorStop(o, 'rgba(' + rgb + ',' + a + ')'); q.fillStyle = g; q.fillRect(0, 0, n, n); });
+    SC.set(key, c); scBytes += n * n * 4; drawn.sprites++;
+    while (scBytes > 20e6 && SC.size > 1) { const [k0, c0] = SC.entries().next().value; SC.delete(k0); scBytes -= c0.width * c0.height * 4; }
+    return c; };
+  let D = 1;   // device pixels per CSS pixel of the canvas
+  /* call with the identity transform set; sx, sy, R in CSS pixels */
+  const blit = (ctx, kind, rgb, sx, sy, R, a) => { if (R <= 0 || a <= 0.004) return; const Rd = Math.max(4, Math.round(R * D / 4) * 4); ctx.globalAlpha = Math.min(1, a); ctx.drawImage(sprite(kind, rgb, Rd), Math.round(sx * D) - Rd, Math.round(sy * D) - Rd); };
+  /* the vignette (a warm centre where you stand, darker edges), the full-screen tints and the danger edge are DOM layers at the bottom
+     of #hud: the compositor blends them, the canvas pays nothing; pointer-events none; they exist only while the HUD shows (a round) */
+  const hud = G.$('hud'), vigEl = document.createElement('div'), tintEl = document.createElement('div'), dgEl = document.createElement('div');
+  vigEl.id = 'hgVig'; tintEl.id = 'hgTint'; dgEl.id = 'hgDanger'; for (const e of [vigEl, tintEl, dgEl]) e.setAttribute('aria-hidden', 'true');
+  dgEl.innerHTML = '<i class="t"></i><i class="r"></i><i class="b"></i><i class="l"></i>'; const dgSide = [...dgEl.children];
+  if (hud) { hud.insertBefore(dgEl, hud.firstChild); hud.insertBefore(tintEl, hud.firstChild); hud.insertBefore(vigEl, hud.firstChild); }
+
+  /* ---------- colours ---------- */
+  const rgbOf = {}; const hexRgb = h => rgbOf[h] || (rgbOf[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(','));
+  const godRgb = g => hexRgb((G.GODS[g] && G.GODS[g].c) || '#f5c451');
+  const lerp = (a, b, u) => a + (b - a) * u;
+  /* greed heat: x1 gold, x2 orange, x3 a deep orange (the white-hot part is a separate rim); 12 steps keep the gradient cache small */
+  const heatU = mult => Math.max(0, Math.min(1, ((mult || 1) - 1) / 2));
+  const heatRgb = mult => { const u = Math.round(heatU(mult) * 11) / 11; const A = [245, 196, 81], B = [255, 140, 40], C = [255, 120, 30];
+    const q = u < 0.5 ? A.map((x, i) => lerp(x, B[i], u / 0.5)) : B.map((x, i) => lerp(x, C[i], (u - 0.5) / 0.5)); return q.map(Math.round).join(','); };
+
+  /* ---------- state: particles P, bursts B, your pickup counter PK ---------- */
+  let P = [], B = [], PK = null, roundS = null, now = performance.now() / 1000, lastNow = now, K = 1, shake = { until: 0, amp: 0, set: false };
+  const drawn = { sprites: 0, under: 0, top: 0, bursts: 0, parts: 0, glows: 0, glints: 0, tints: 0, tint: '', flashes: 0, pk: 0 };
+  const fresh = () => { P = []; B = []; PK = null; tintEl.className = ''; danger(null); shake.until = 0; if (shake.set) { cv.style.transform = ''; shake.set = false; } };
+  G.on('start', S => { roundS = S; fresh(); hudPrev.c = 0; hudPrev.s = 0; });
+  const live = () => { const S = G.S; return S && S === roundS && !S.over && !document.hidden; };
+  /* only what the camera can see takes a slot (a robbery across the map costs nothing) */
+  const near = (x, y) => { const S = G.S; if (!S) return false; const k = K || 1; return Math.abs(x - S.camX) < G.W / 2 / k + 160 && Math.abs(y - S.camY) < G.H / 2 / k + 160; };
+  /* under reduced motion a spark fades where it was born */
+  const part = o => { if (P.length >= MAXP) P.shift(); if (o.k === 's' && reduced()) { o.vx = o.vy = o.g = 0; } P.push(o); drawn.parts++; };
+  const burst = o => { if (B.length >= MAXB) B.shift(); o.t0 = performance.now() / 1000 + (o.dl || 0); B.push(o); drawn.bursts++; };
+  const hidden = p => { const S = G.S; return p !== S.me && p.inv > S.t; };   // a vanished rival shows nothing (no glow gives him away)
+  const fixed = p => ({ x: p.x, y: p.y });
+
+  const sparks = (x, y, n, rgb, sp, life) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (0.4 + Math.random() * 0.8); part({ k: 's', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0, life: life * (0.7 + Math.random() * 0.5), age: 0, sz: 2 + Math.random() * 2.5, rgb }); } };
+
+  /* ---------- events ---------- */
+  G.on('pickup', (p, c) => { if (!live() || !near(c.x, c.y) || hidden(p)) return; const S = G.S, t = performance.now() / 1000;
+    sparks(c.x, c.y, p === S.me ? 5 : 3, '255,214,110', 90, 0.42); burst({ k: 'flash', x: c.x, y: c.y, r: 26, rgb: '255,214,110', dur: 0.25, a: 0.7 });
+    if (p === S.me) {   // one counter through a spill: coins within 350 ms add up, it re-pops on each, fades 0.4 s after the last
+      if (PK && t - PK.last < 0.35) { PK.n += c.v; PK.last = t; PK.pop = t; } else PK = { n: c.v, t0: t, last: t, pop: t }; drawn.pk++; } });
+  G.on('bank', (p, amt) => { if (!live()) return; const S = G.S; const v = G.nearestVault(p); if (v) vflare.set(v, performance.now() / 1000);
+    if (!near(p.x, p.y)) return;
+    burst({ k: 'ring', x: p.x, y: p.y, r: G.radius(p) + 46, rgb: '255,214,110', dur: 0.45, w: 4 });
+    burst({ k: 'flash', x: p.x, y: p.y, r: 84, rgb: '255,220,140', dur: 0.4, a: 0.9 });
+    const vc = v ? fixed(v) : { x: p.x, y: p.y - 60 };
+    if (!reduced()) { const n = Math.min(12, 4 + Math.round(amt / 8)); for (let i = 0; i < n; i++) part({ k: 'f', x: p.x, y: p.y, to: vc, life: 0.36 + i * 0.03, age: 0, ox: (Math.random() - 0.5) * 26, oy: (Math.random() - 0.5) * 26, arc: 40 + Math.random() * 40, sz: 10 }); }
+    burst({ k: 'ring', x: vc.x, y: vc.y, r: (v ? v.r : 90) * 1.1, rgb: '255,214,110', dur: 0.55, w: 5, dl: reduced() ? 0 : 0.4 });   // the vault takes the coins
+    burst({ k: 'flash', x: vc.x, y: vc.y, r: (v ? v.r : 90) * 0.9, rgb: '255,226,150', dur: 0.45, a: 0.6, dl: reduced() ? 0 : 0.4 });
+    sparks(p.x, p.y, 8, '255,232,170', 150, 0.5);
+    if (p === S.me) flash('gold'); });
+  G.on('rob', (L, H, take) => { if (!live()) return; const S = G.S, mine = L === S.me || H === S.me; if (!mine && !near(H.x, H.y)) return;
+    burst({ k: 'flash', x: H.x, y: H.y, r: G.radius(H) * 2.2 + 26, rgb: '255,70,58', dur: 0.4, a: 0.95 });
+    burst({ k: 'ring', x: H.x, y: H.y, r: G.radius(H) + 40, rgb: '255,90,80', dur: 0.35, w: 4 });
+    const to = hidden(L) ? fixed(L) : L;   // a vanished thief: the coins go where he stood, they never trace his path
+    if (!reduced()) { const n = Math.min(10, 2 + Math.round(take / 4)); for (let i = 0; i < n; i++) part({ k: 'f', x: H.x, y: H.y, to, life: 0.38 + i * 0.035, age: 0, ox: (Math.random() - 0.5) * 24, oy: (Math.random() - 0.5) * 24, arc: 50 + Math.random() * 50, sz: 10 }); }
+    else if (!hidden(L)) burst({ k: 'flash', x: L.x, y: L.y, r: 60, rgb: '255,214,110', dur: 0.35, a: 0.7 });
+    if (H === S.me) { flash('red'); kick(4); }
+    else if (L === S.me) kick(2); });
+  G.on('thunder', (p, q) => { if (!live() || (!near(p.x, p.y) && !near(q.x, q.y))) return; bolt(p, q, '200,215,255'); burst({ k: 'flash', x: q.x, y: q.y, r: 80, rgb: '170,190,255', dur: 0.35, a: 0.9 }); });
+  const vflare = new WeakMap();
+  const lastPos = new WeakMap();   // the hero's spot one step ago (Sun Wukong's leap leaves a trail from there)
+  G.on('step', () => { const S = G.S; if (!S) return; for (const p of S.ps) { let q = lastPos.get(p); if (!q) lastPos.set(p, q = { x: p.x, y: p.y }); q.x = p.x; q.y = p.y; } });
+  function bolt(a, b, rgb) { const pts = []; const n = 7, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    for (let i = 0; i <= n; i++) { const u = i / n, j = i === 0 || i === n ? 0 : (Math.random() - 0.5) * Math.min(60, d * 0.22); pts.push([a.x + dx * u + nx * j, a.y + dy * u + ny * j]); }
+    burst({ k: 'bolt', pts, rgb, dur: 0.32 }); }
+  G.on('skill', p => { if (!live() || !near(p.x, p.y) || hidden(p) && p.god !== 'loki') return; const S = G.S, rgb = godRgb(p.god), g = p.god, me = p === S.me;
+    burst({ k: 'flash', x: p.x, y: p.y, r: 66, rgb, dur: 0.3, a: 0.85 });
+    if (g === 'thor') { const R = G.mod('thorR', p, 170); burst({ k: 'ring', x: p.x, y: p.y, r: R, rgb: '200,215,255', dur: 0.5, w: 6 }); burst({ k: 'flash', x: p.x, y: p.y, r: R * 0.5, rgb: '160,185,255', dur: 0.35, a: 0.7 });
+      for (let i = 0; i < 4; i++) { const a = Math.random() * TAU, rr = R * (0.5 + Math.random() * 0.5); bolt(p, { x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr }, '190,205,255'); }
+      if (me) flash('blue'); }
+    else if (g === 'hermes' || g === 'koroglu' || g === 'dali') { const a = Math.atan2(-p.fy, -p.fx); for (let i = 0; i < 10; i++) { const da = a + (Math.random() - 0.5) * 0.9, v = 160 + Math.random() * 160; part({ k: 's', x: p.x, y: p.y, vx: Math.cos(da) * v, vy: Math.sin(da) * v, g: 0, life: 0.35 + Math.random() * 0.2, age: 0, sz: 2.5, rgb }); } }
+    else if (g === 'loki' || g === 'kitsune') { for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, d = 10 + Math.random() * 40; part({ k: 's', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, vx: 0, vy: -30 - Math.random() * 50, g: 0, life: 0.5 + Math.random() * 0.4, age: 0, sz: 2 + Math.random() * 2, rgb, tw: 1 }); }
+      burst({ k: 'ring', x: p.x, y: p.y, r: 70, rgb, dur: 0.45, w: 3 }); }
+    else if (g === 'amirani') burst({ k: 'ring', x: p.x, y: p.y, r: G.radius(p) + 34, rgb: '255,170,110', dur: 0.4, w: 6, inward: 1 });
+    else if (g === 'robin') burst({ k: 'ring', x: p.x, y: p.y, r: 80, rgb, dur: 0.45, w: 4 });
+    else if (g === 'wukong') { const q = lastPos.get(p); if (q) { const n = 9; for (let i = 0; i < n; i++) { const u = i / (n - 1); part({ k: 's', x: lerp(q.x, p.x, u), y: lerp(q.y, p.y, u), vx: (Math.random() - 0.5) * 30, vy: -20, g: 0, life: 0.45 + u * 0.35, age: 0, sz: 7 + Math.random() * 4, rgb: '255,226,170' }); } } }
+    else if (g === 'anansi') burst({ k: 'web', x: p.x, y: p.y, r: G.mod('webR', p, 200), rgb, dur: 0.75 });
+    else if (g === 'anubis') { let tq = null; for (const q of S.ps) if (q !== p && q.slow > S.t + 1 && G.dist(p, q) < 260) { if (!tq || q.carry > tq.carry) tq = q; } if (tq) { burst({ k: 'col', x: tq.x, y: tq.y, r: 60, rgb, dur: 0.7 }); burst({ k: 'ring', x: tq.x, y: tq.y, r: G.radius(tq) + 26, rgb, dur: 0.5, w: 4, inward: 1 }); } }
+    else if (g === 'perun') { const f = S.fx.find(f => f.kind === 'text' && f.t === S.t && f.s[0] === '-'); if (f) { const tq = { x: f.x, y: f.y + 30 }; bolt(p, tq, '225,232,240'); burst({ k: 'flash', x: tq.x, y: tq.y, r: 70, rgb: '220,228,240', dur: 0.35, a: 0.9 }); } } });
+
+  const flash = v => { tintEl.className = ''; void tintEl.offsetWidth; tintEl.className = 'on ' + v; drawn.tints++; drawn.tint = v; };   // restart the fade
+  const kick = amp => { if (reduced()) return; shake.amp = now < shake.until ? Math.max(amp, shake.amp) : amp; shake.until = now + 0.15; };
+  /* the danger edge: the side toward the nearest lighter rival (he can rob you) within 250 units, stronger as he closes in */
+  const DG = { on: false, sides: [0, 0, 0, 0], who: null };
+  function danger(q) { const S = G.S, me = S && S.me;
+    if (!q || !me) { if (DG.on) { dgEl.classList.remove('on'); DG.on = false; DG.who = null; } return; }
+    const dx = q.x - me.x, dy = q.y - me.y, d = Math.hypot(dx, dy) || 1, s = 0.45 + 0.55 * Math.max(0, 1 - d / 250);
+    const sides = [Math.max(0, -dy / d), Math.max(0, dx / d), Math.max(0, dy / d), Math.max(0, -dx / d)].map(v => +(s * Math.min(1, v * 1.25)).toFixed(2));
+    for (let i = 0; i < 4; i++) if (sides[i] !== DG.sides[i]) dgSide[i].style.opacity = sides[i];
+    DG.sides = sides; DG.who = q.id; if (!DG.on) { dgEl.classList.add('on'); DG.on = true; } }
+  const threat = S => { const me = S.me; if (me.carry <= 0 || me.imm > S.t || me.inv > S.t) return null; const v = G.nearestVault(me); if (v && G.dist(me, v) < v.r) return null;   // a hero in a vault cannot be robbed
+    let best = null, bd = 250; for (const q of S.ps) { if (q === me || q.carry >= me.carry || q.inv > S.t) continue; const d = G.dist(me, q); if (d < bd) { bd = d; best = q; } } return best; };
+
+  /* ---------- the 'under' layer ---------- */
+  G.on('under', (ctx, k, ox, oy) => { const S = G.S; if (!S || S.over) return; K = k; drawn.under++; D = cv.width / (G.W || 1);
+    const t = performance.now() / 1000, me = S.me, X = x => x * k + ox, Y = y => y * k + oy, RD = reduced(), W = G.W, H = G.H;
+    const off = (sx, sy, R) => sx < -R || sx > W + R || sy < -R || sy > H + R;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // vault light pools: a soft ring of light on the rim (the core fills the inside); they breathe, flare on a bank, brighten while you bank
+    if (CF.pools) for (const v of S.vaults) { const sx = X(v.x), sy = Y(v.y), r = v.r * k; if (off(sx, sy, r * 1.3)) continue;
+      const fl = vflare.get(v), fa = fl ? Math.max(0, 1 - (t - fl) / 0.8) : 0, bp = me.bankT > 0 && G.dist(me, v) < v.r ? Math.min(1, me.bankT / G.mod('bankT', me, G.BANK_T)) : 0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, 'pool', '245,196,81', sx, sy, r * 1.22, 0.42 + 0.1 * Math.sin(t * 2.2 + v.x * 0.01) + 0.5 * fa + 0.25 * bp); ctx.setTransform(D, 0, 0, D, 0, 0); ctx.globalAlpha = 1;
+      if (v.nx != null) {   // about to move: a light ring turns around the old spot, the next spot fades in (reduced motion: it stands and pulses)
+        const left = Math.max(0, (S.vNext || 0) - S.t), u = Math.max(0, Math.min(1, 1 - left / 3)), sp = RD ? 0 : 1.6 + 4 * u, pa = RD ? 0.75 + 0.25 * Math.sin(t * 5) : 1;
+        ctx.lineWidth = 3 + 2 * u; ctx.strokeStyle = 'rgba(255,214,120,' + ((0.35 + 0.4 * u) * pa).toFixed(3) + ')';
+        for (let i = 0; i < 3; i++) { const a0 = t * sp + i * TAU / 3; ctx.beginPath(); ctx.arc(sx, sy, r + 6, a0, a0 + 0.9); ctx.stroke(); }
+        const nx = X(v.nx), ny = Y(v.ny);
+        for (let i = 0; i < 3; i++) { const a0 = -t * sp + i * TAU / 3; ctx.beginPath(); ctx.arc(nx, ny, r + 6, a0, a0 + 0.7); ctx.stroke(); } } }
+    // banking: your progress arc glows and thickens as it fills, a warm light gathers on you
+    if (me.bankT > 0 && !S.over) { const bp = Math.min(1, me.bankT / G.mod('bankT', me, G.BANK_T)), r = G.radius(me) * k, sx = X(me.x), sy = Y(me.y);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, 'soft', '255,214,110', sx, sy, r * 2.2, 0.1 + 0.35 * bp); ctx.setTransform(D, 0, 0, D, 0, 0);
+      ctx.globalAlpha = 0.2 + 0.3 * bp; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,214,110,1)'; ctx.lineWidth = 5 + 6 * bp; ctx.beginPath(); ctx.arc(sx, sy, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * bp); ctx.stroke(); }
+    // the greed heat under each carrier (you always; a rival only from x2, brighter from x2.2: worth robbing); a white-hot rim past x2.4
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (CF.heat) { const bodies = S.ps.filter(p => !hidden(p) && p.carry > 0).map(p => ({ p, x: p.x, y: p.y, carry: p.carry, mult: p.mult, a: p.inv > S.t ? 0.35 : 1, self: p === me }))
+        .concat(S.decoys.map(d => ({ p: d.owner, x: d.x, y: d.y, carry: d.carry, mult: d.owner.mult, a: 0.9, self: false })));
+      for (const b of bodies) { const u = heatU(b.mult); if (b.carry <= 0 || !b.self && u < 0.5) continue; const r = G.radius({ carry: b.carry }) * k, sx = X(b.x), sy = Y(b.y);
+        const R = r + (7 + Math.min(12, Math.sqrt(b.carry) * 0.8) + 12 * u) * k; if (off(sx, sy, R)) continue; const br = RD ? 1 : 0.88 + 0.12 * Math.sin(t * (3 + 5 * u) + b.x);
+        blit(ctx, 'heat', heatRgb(b.mult), sx, sy, R, b.a * br * (b.self ? 0.32 + 0.4 * u : u >= 0.6 ? 0.5 + 0.4 * (u - 0.6) / 0.4 : 0.34)); drawn.glows++;
+        if (u > 0.7) blit(ctx, 'rim', '255,244,214', sx, sy, r + 6 * Math.max(0.8, k), b.a * (u - 0.7) / 0.3 * 0.85); } }
+    // every light flash sits here, under the heroes and their labels (rings, bolts, webs and columns stay on top)
+    if (CF.flashes) for (const b of B) { if (b.k !== 'flash') continue; const u = (t - b.t0) / b.dur; if (u < 0 || u >= 1) continue; const sx = X(b.x), sy = Y(b.y), R = b.r * k; if (off(sx, sy, R)) continue;
+      blit(ctx, 'soft', b.rgb, sx, sy, R, b.a * (1 - u) * (1 - u)); drawn.flashes++; }
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.globalAlpha = 1;
+    // dash / haste speed streaks
+    if (CF.streaks) for (const p of S.ps) { if (hidden(p) || !(p.dash > S.t || p.haste > S.t)) continue; const v = Math.hypot(p.vx || 0, p.vy || 0); if (v < 80) continue;
+      const r = G.radius(p) * k, sx = X(p.x), sy = Y(p.y), ux = -(p.vx || 0) / v, uy = -(p.vy || 0) / v, L = Math.min(140, v * 0.16) * k, rgb = godRgb(p.god);
+      ctx.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) { const ox_ = -uy * r * 0.6 * i, oy_ = ux * r * 0.6 * i, l = L * (i ? 0.7 : 1), g = ctx.createLinearGradient(sx + ox_, sy + oy_, sx + ox_ + ux * (r + l), sy + oy_ + uy * (r + l));
+        g.addColorStop(0, 'rgba(' + rgb + ',.0)'); g.addColorStop(0.35, 'rgba(' + rgb + ',.65)'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.strokeStyle = g; ctx.globalAlpha = p.inv > S.t ? 0.35 : 1; ctx.lineWidth = Math.max(2, 3 * k);
+        ctx.beginPath(); ctx.moveTo(sx + ox_ + ux * r * 0.3, sy + oy_ + uy * r * 0.3); ctx.lineTo(sx + ox_ + ux * (r + l), sy + oy_ + uy * (r + l)); ctx.stroke(); } }
+    ctx.restore();
+  });
+
+  /* ---------- the top layer ---------- */
+  G.on('draw', (ctx, k, ox, oy) => { const S = G.S; now = performance.now() / 1000; const dt = Math.min(0.05, Math.max(0, now - lastNow)); lastNow = now;
+    if (!S || S.over || S !== roundS) { if (shake.set) { cv.style.transform = ''; shake.set = false; } return; }
+    K = k; drawn.top++; D = cv.width / (G.W || 1); const me = S.me, X = x => x * k + ox, Y = y => y * k + oy, RD = reduced();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // coin glints: each coin catches the light now and then (its own phase from its spot)
+    if (CF.glints) for (const c of S.coins) { const sx = X(c.x), sy = Y(c.y); if (sx < -20 || sx > G.W + 20 || sy < -20 || sy > G.H + 20) continue;
+      const ph = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233) * 43758.5453) % 1, g = (now / 2.4 + ph) % 1; if (g > 0.14) continue;
+      const s = Math.sin(g / 0.14 * Math.PI), r = (c.v >= 8 ? 8 : c.v >= 4 ? 6.5 : 5) * k + 1, z = (10 + 12 * s) * Math.max(0.8, k);
+      ctx.globalAlpha = s; ctx.drawImage(SPARK, sx + r * 0.35 - z / 2, sy - r * 0.45 - z / 2, z, z); drawn.glints++; }
+    // embers off a hot carrier (the greed multiplier past about x1.9)
+    if (!RD && CF.embers) for (const p of S.ps) { if (hidden(p) || p.carry <= 0) continue; const u = heatU(p.mult); if (u < 0.45 || !near(p.x, p.y)) continue;
+      const rate = (u - 0.45) * (p === me ? 40 : 18) * dt; let n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0);
+      const r = G.radius(p); while (n-- > 0) { const a = Math.random() * TAU; part({ k: 's', x: p.x + Math.cos(a) * r * 0.9, y: p.y + Math.sin(a) * r * 0.9, vx: Math.cos(a) * 20, vy: -50 - Math.random() * 60, g: -30, life: 0.5 + Math.random() * 0.4, age: 0, sz: 1.8 + Math.random() * 2, rgb: u > 0.85 ? '255,236,190' : '255,150,60', tw: 1 }); } }
+    // Amirani's chains (no robbery while they hold) and Robin's outlaw mark
+    for (const p of S.ps) { if (hidden(p)) continue; const sx = X(p.x), sy = Y(p.y), r = G.radius(p) * k; if (sx < -r * 3 || sx > G.W + r * 3 || sy < -r * 3 || sy > G.H + r * 3) continue;
+      if (p.imm > S.t) { ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, 'soft', '255,150,90', sx, sy, r + 22 * k, 0.28 + 0.12 * Math.sin(now * 6)); ctx.setTransform(D, 0, 0, D, 0, 0);
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = 'rgba(255,200,150,.9)'; ctx.lineWidth = Math.max(1.5, 2 * k); const rr = r + 7, n = 12, rot = RD ? 0 : now * 1.4;
+        for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; ctx.beginPath(); ctx.ellipse(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr, 4 * Math.max(0.8, k), 2.2 * Math.max(0.8, k), a + Math.PI / 2, 0, TAU); ctx.stroke(); } }
+      if (p.outlaw > S.t) { ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, 'soft', godRgb(p.god), sx, sy, r + 18 * k, 0.25 + 0.15 * Math.sin(now * 5)); ctx.setTransform(D, 0, 0, D, 0, 0); } }
+    // particles
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.age += dt; if (q.age >= q.life) { P[i] = P[P.length - 1]; P.pop(); continue; }
+      const u = q.age / q.life;
+      if (q.k === 'f') {   // a coin flying in an arc (to the thief, who it follows while he is seen, or into the vault)
+        const to = q.to, e = 1 - (1 - u) * (1 - u), x = lerp(q.x + q.ox, to.x, e), y = lerp(q.y + q.oy, to.y, e) - Math.sin(u * Math.PI) * q.arc, z = q.sz * Math.max(0.8, k);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1; ctx.drawImage(COIN, X(x) - z / 2, Y(y) - z / 2, z, z);
+        ctx.globalCompositeOperation = 'lighter'; const ga = ctx.globalAlpha * 0.5; ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, 'soft', '255,214,110', X(x), Y(y), z, ga); ctx.setTransform(D, 0, 0, D, 0, 0); continue; }
+      q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.k === 's') { q.vx *= 0.96; q.vy *= q.g ? 1 : 0.96; }
+      const sx = X(q.x), sy = Y(q.y);
+      const z = q.sz * 2.5 * Math.max(0.8, k) * (1 - u * 0.5); ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, 'soft', q.rgb, sx, sy, z, (1 - u) * (q.tw ? 0.6 + 0.4 * Math.sin(now * 30 + i) : 1)); ctx.setTransform(D, 0, 0, D, 0, 0); }
+    // bursts (the flashes are drawn on the 'under' layer; here they only expire)
+    for (let i = B.length - 1; i >= 0; i--) { const b = B[i], u = (now - b.t0) / b.dur; if (u >= 1) { B.splice(i, 1); continue; } if (u < 0 || b.k === 'flash') continue; const sx = X(b.x || 0), sy = Y(b.y || 0);
+      if (b.k === 'ring') { const e = 1 - (1 - u) * (1 - u), R = b.r * k * (b.inward ? 1.4 - 0.6 * e : 0.35 + 0.65 * e); ctx.globalAlpha = 1 - u;
+        ctx.strokeStyle = 'rgba(' + b.rgb + ',.35)'; ctx.lineWidth = b.w * 2.2 * Math.max(0.7, k); ctx.beginPath(); ctx.arc(sx, sy, R, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + b.rgb + ',1)'; ctx.lineWidth = b.w * Math.max(0.7, k) * (1 - u * 0.6); ctx.stroke(); }
+      else if (b.k === 'bolt') { ctx.globalAlpha = u < 0.15 ? 1 : (1 - u) / 0.85; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        for (const [w, a] of [[8, 0.25], [2.5, 1]]) { ctx.strokeStyle = 'rgba(' + b.rgb + ',' + a + ')'; ctx.lineWidth = w * Math.max(0.7, k); ctx.beginPath(); b.pts.forEach(([x, y], j) => j ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); } }
+      else if (b.k === 'web') { const R = b.r * k * (0.6 + 0.4 * Math.min(1, u * 3)); ctx.globalAlpha = (1 - u) * 0.9; ctx.strokeStyle = 'rgba(' + b.rgb + ',.9)'; ctx.lineWidth = Math.max(1, 1.6 * k); ctx.beginPath();
+        for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * R, sy + Math.sin(a) * R); }
+        for (const f of [0.4, 0.7, 1]) for (let j = 0; j <= 8; j++) { const a = j / 8 * TAU, x = sx + Math.cos(a) * R * f, y = sy + Math.sin(a) * R * f; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke(); }
+      else if (b.k === 'col') { const w = b.r * k, h = w * 4; ctx.globalAlpha = (u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8) * 0.85; ctx.drawImage(glow(b.rgb), sx - w / 2, sy - h + w * 0.4, w, h); ctx.drawImage(glow('255,255,255'), sx - w / 4, sy - h * 0.8, w / 2, h * 0.8); } }
+    ctx.restore();
+    // your pickup counter: one "+N" above your name that climbs through a spill, re-pops on each coin, fades 0.4 s after the last
+    if (PK) { const a = now - PK.last; if (a >= 0.65) PK = null; else {
+      const r = G.radius(me) * k, lift = Math.max(0, +G.mod('lift', me, 0) || 0), pp = now - PK.pop, ap = now - PK.t0;
+      const sc = RD ? 1 : ap < 0.1 ? 0.6 + ap / 0.1 * 0.55 : pp < 0.07 ? 1 + 0.15 * pp / 0.07 : pp < 0.2 ? 1.15 - 0.15 * (pp - 0.07) / 0.13 : 1;
+      const fade = a < 0.25 ? 0 : (a - 0.25) / 0.4, rise = RD ? 0 : fade * 14;
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.globalAlpha = 1 - fade;
+      ctx.setTransform(D * sc, 0, 0, D * sc, X(me.x) * D, (Y(me.y) - r - 34 - lift - rise) * D);
+      ctx.font = '800 15px -apple-system, system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; const s = '+' + PK.n; ctx.strokeText(s, 0, 0); ctx.fillStyle = '#ffd36a'; ctx.fillText(s, 0, 0);
+      ctx.restore(); } }
+    // the tiny screen shake (≤ 4 px, 150 ms): the canvas moves, never the HUD
+    if (now < shake.until && !RD) { const a = shake.amp * (shake.until - now) / 0.15; cv.style.transform = 'translate(' + ((Math.random() * 2 - 1) * a).toFixed(1) + 'px,' + ((Math.random() * 2 - 1) * a).toFixed(1) + 'px)'; shake.set = true; }
+    else if (shake.set) { cv.style.transform = ''; shake.set = false; }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && shake.set) { cv.style.transform = ''; shake.set = false; } });
+
+  /* ---------- HUD: the ×N chip heats, numbers bounce, the clock ticks red in the last 10 s, the skill button breathes ---------- */
+  const css = document.createElement('style');
+  css.textContent = '#hgVig,#hgTint,#hgDanger,#hgDanger i{position:absolute;inset:0;pointer-events:none}'
+    + '#hgVig{background:radial-gradient(ellipse 75% 60% at 50% 50%,rgba(255,196,120,.07) 0,rgba(255,196,120,0) 38%,rgba(0,0,0,0) 55%,rgba(0,0,0,.22) 78%,rgba(0,0,0,.5) 100%)}'
+    + '#hgTint{opacity:0}#hgTint.on{animation:hgTint .45s ease-out both}'
+    + '#hgTint.red{background:radial-gradient(ellipse 80% 70% at 50% 50%,rgba(255,52,40,0) 40%,rgba(255,52,40,.32) 78%,rgba(255,52,40,.62) 100%)}'
+    + '#hgTint.gold{background:radial-gradient(ellipse 80% 70% at 50% 50%,rgba(255,200,90,.10) 0,rgba(255,200,90,0) 45%,rgba(255,200,90,.28) 100%)}'
+    + '#hgTint.blue{background:radial-gradient(ellipse 80% 70% at 50% 50%,rgba(170,190,255,.12) 0,rgba(170,190,255,0) 45%,rgba(150,175,255,.32) 100%)}'
+    + '@keyframes hgTint{0%{opacity:0}12%{opacity:1}100%{opacity:0}}'
+    + '#hgDanger{opacity:0;transition:opacity .3s}#hgDanger.on{opacity:1;animation:hgDanger .9s ease-in-out infinite}'
+    + '#hgDanger i{opacity:0;transition:opacity .25s}'
+    + '#hgDanger .t{bottom:auto;height:20%;background:linear-gradient(180deg,rgba(255,52,40,.34),rgba(255,52,40,0))}'
+    + '#hgDanger .b{top:auto;height:20%;background:linear-gradient(0deg,rgba(255,52,40,.34),rgba(255,52,40,0))}'
+    + '#hgDanger .l{right:auto;width:22%;background:linear-gradient(90deg,rgba(255,52,40,.34),rgba(255,52,40,0))}'
+    + '#hgDanger .r{left:auto;width:22%;background:linear-gradient(270deg,rgba(255,52,40,.34),rgba(255,52,40,0))}'
+    + '@keyframes hgDanger{0%,100%{opacity:.5}50%{opacity:1}}'
+    + '#hTL .c,#hTL .hgB{display:inline-block;transform-origin:0 60%}'
+    + '#hTL .mx{display:inline-block;transition:background-color .3s,color .3s,box-shadow .3s}'
+    + '#hTL .mx.hgHeat{animation:hgMx var(--hgP,1.2s) ease-in-out infinite}'
+    + '@keyframes hgMx{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}'
+    + '#hTL .hgBump{animation:hgBump .34s cubic-bezier(.2,1.5,.4,1) both}'
+    + '@keyframes hgBump{0%{transform:scale(1)}35%{transform:scale(1.2);text-shadow:0 0 12px rgba(245,196,81,.85)}100%{transform:scale(1);text-shadow:0 0 0 rgba(245,196,81,0)}}'
+    + '#hTC.hgHot b{color:#ff453a!important;text-shadow:0 0 14px rgba(255,69,58,.55);animation:hgTick 1s ease-out infinite}'
+    + '@keyframes hgTick{0%{transform:scale(1.16)}30%,100%{transform:scale(1)}}'
+    + '#sk::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;box-shadow:0 0 18px 3px rgba(245,196,81,.55),inset 0 0 12px rgba(245,196,81,.25);opacity:0;transition:opacity .25s}'
+    + '#sk.on:not(.cd)::after{animation:hgReady 2.4s ease-in-out infinite}'
+    + '#sk.hgRdy::before{content:"";position:absolute;inset:-2px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(255,236,180,.9);animation:hgRing .45s ease-out both}'
+    + '@keyframes hgReady{0%,100%{opacity:.3}50%{opacity:.8}}@keyframes hgRing{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}'
+    + '@media (prefers-reduced-motion:reduce){#hTL .mx.hgHeat,#hTL .hgBump,#hTC.hgHot b,#sk.hgRdy::before{animation:none!important}#sk.on:not(.cd)::after{animation:none;opacity:.55}#hgDanger.on{animation:none;opacity:.8}}';
+  document.head.appendChild(css);
+  const hudPrev = { c: 0, s: 0, cBump: -9, sBump: -9, cd: false };
+  const sync = (el, cls, t0, dur) => { if (!el) return; const a = now - t0; if (a < dur) { el.classList.add(cls); el.style.animationDelay = (-a).toFixed(3) + 's'; } };
+  G.on('hud', S => { if (!S || S !== roundS) return; now = performance.now() / 1000; const me = S.me, tl = G.$('hTL'), tc = G.$('hTC'), sk = G.$('sk');
+    // the score text node "🏦 N" gets a span (the text stays the same)
+    const last = tl.lastChild; let sb = null; if (last && last.nodeType === 3) { sb = document.createElement('span'); sb.className = 'hgB'; sb.textContent = last.textContent; tl.replaceChild(sb, last); }
+    const c = tl.querySelector('.c'), mx = tl.querySelector('.mx');
+    if (me.carry > hudPrev.c) hudPrev.cBump = now; if ((me.score || 0) > hudPrev.s) hudPrev.sBump = now; hudPrev.c = me.carry; hudPrev.s = me.score || 0;
+    sync(c, 'hgBump', hudPrev.cBump, 0.34); sync(sb, 'hgBump', hudPrev.sBump, 0.34);
+    if (mx) { const u = heatU(me.mult), ch = [245, lerp(196, 140, u), lerp(81, 40, u)].map(Math.round).join(',');   // the chip: gold → a deep orange-gold with a white-hot glow (red stays for threat)
+      mx.style.background = 'rgba(' + ch + ',' + (0.22 + 0.5 * u).toFixed(2) + ')'; mx.style.color = u > 0.5 ? '#fff' : '#ffe08a'; mx.style.textShadow = u > 0.5 ? '0 1px 2px rgba(60,25,0,.55)' : '';
+      mx.style.boxShadow = '0 0 ' + Math.round(2 + 10 * u) + 'px rgba(255,' + Math.round(lerp(196, 150, u)) + ',60,' + (0.2 + 0.5 * u).toFixed(2) + ')' + (u > 0.6 ? ',0 0 ' + Math.round(4 + 10 * (u - 0.6) / 0.4) + 'px rgba(255,240,200,' + (0.25 + 0.4 * (u - 0.6) / 0.4).toFixed(2) + ')' : '');
+      if (u > 0.25) { const per = 1.3 - 0.75 * u; mx.style.setProperty('--hgP', per.toFixed(2) + 's'); mx.classList.add('hgHeat'); mx.style.animationDelay = (-(now % per)).toFixed(3) + 's'; } }
+    danger(threat(S));
+    const left = Math.max(0, (G.ROUND || 150) - S.t); tc.classList.toggle('hgHot', left <= 10 && left > 0);
+    if (left <= 10) { const b = tc.querySelector('b'); if (b) b.style.animationDelay = (-(1 - (left % 1))).toFixed(3) + 's'; }
+    const cd = sk.classList.contains('cd'); if (hudPrev.cd && !cd) { sk.classList.remove('hgRdy'); void sk.offsetWidth; sk.classList.add('hgRdy'); setTimeout(() => sk.classList.remove('hgRdy'), 500); } hudPrev.cd = cd; });
+  G.on('end', () => { G.$('hTC').classList.remove('hgHot'); fresh(); });
+
+  G.gamefx = { CF, get parts() { return P.length; }, get flying() { return P.filter(q => q.k === 'f' || q.k === 'c').length; }, get bursts() { return B.length; }, get texts() { return PK ? 1 : 0; }, get pk() { return PK && { n: PK.n }; }, get danger() { return { on: DG.on, sides: DG.sides.slice(), who: DG.who }; }, follows: p => P.filter(q => q.k === 'f' && q.to === p).length, get moving() { return P.filter(q => q.k === 's' && (q.vx || q.vy)).length; }, drawn, get shake() { return { on: now < shake.until, amp: shake.amp, set: shake.set }; }, reduced, MAXP, MAXB, heatRgb };
+})();
+
+}catch(e){(window.G&&G.showErr?G.showErr:console.error)("module 15_gamefx.js: "+(e&&e.message||e));}})();
+</script>
 <script>/* 20_profile.js */
 (function(){try{
 /* Heavy Gold — profile (20_profile.js): the player's name and country (src/gold/GOLD.md).
@@ -956,7 +1658,26 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '#hgMe span{max-width:46px}',
     '#hgMe.bad::after{content:"!";position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:700 12px/18px var(--f);text-align:center;box-shadow:0 0 0 2px var(--bg)}',
     '@media (orientation:landscape) and (max-height:540px){.hgP{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top" "head list" "foot list";gap:10px 20px;align-content:start}' +
-      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"top" "head" "foot"}.hgPtop h2{font-size:24px}.hgPfoot{justify-content:flex-start}}'
+      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"top" "head" "foot"}.hgPtop h2{font-size:24px}.hgPfoot{justify-content:flex-start}}',
+    /* ---- light and motion (the owner, 2026-12-03). Only opacity / transform move; the light is on pseudo-elements with
+       pointer-events:none (the Name field and every row keep their taps); entrances end within 350 ms. ---- */
+    '@keyframes hpRise{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}',
+    '@keyframes hpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes hpSheen{0%,58%{transform:translateX(-140%) skewX(-18deg)}86%,100%{transform:translateX(380%) skewX(-18deg)}}',
+    '@keyframes hpNudge{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}}',
+    '#hgProf.on .hgP{animation:hpRise .28s cubic-bezier(.2,.8,.2,1) both}',
+    /* the name / flag card: an enamel top light and a slow shine sweep across it */
+    '.hgPf{position:relative;isolation:isolate;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 55%),var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}',
+    '.hgPf::after{content:"";position:absolute;top:0;bottom:0;left:0;width:34%;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(255,240,205,0),rgba(255,240,205,.08) 45%,rgba(245,196,81,.10) 55%,rgba(255,240,205,0));transform:translateX(-140%) skewX(-18deg);animation:hpSheen 6s ease-in-out .6s infinite}',
+    '.hgNm:focus-within{background:linear-gradient(90deg,rgba(245,196,81,.08),rgba(245,196,81,0) 70%)}',
+    '.hgSel .f,.hgC.sel .f{filter:drop-shadow(0 0 6px rgba(245,196,81,.35))}',
+    /* the countries: the picker rises in when it unfolds; a press lights the row in gold; the pick keeps a soft gold tint */
+    '.hgP:not(.pk) .hgPlist{animation:hpIn .24s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.hgC{transition:background .15s}.hgC:active{background:linear-gradient(90deg,rgba(245,196,81,.18),rgba(245,196,81,.05) 70%)}.hgC.sel{background:rgba(245,196,81,.08)}',
+    '@media (hover:hover){.hgC:hover:not(:active){background:rgba(255,255,255,.05)}.hgC.sel:hover:not(:active){background:rgba(245,196,81,.12)}}',
+    '.hgMsg.bad{animation:hpNudge .3s ease-out}',
+    'body:has(.scr.on:not(#hgProf):not(#title)) .hgPf::after{animation-play-state:paused}',
+    '@media (prefers-reduced-motion:reduce){#hgProf.on .hgP,.hgPf::after,.hgP:not(.pk) .hgPlist,.hgMsg.bad{animation:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -1220,7 +1941,46 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '@media (orientation:landscape) and (max-height:540px) and (max-width:700px){.hgTabs .seg>button{font-size:12px;padding:0 4px}}',
     '@media (orientation:landscape) and (max-height:540px) and (max-width:600px){.hgTot{display:none}}',
     '@media (orientation:landscape) and (max-height:540px){.hgBtop h2{font-size:24px}.hgB{gap:8px;width:min(100%,680px)}.hgB .hgRow{min-height:44px;padding:4px 16px}' +
-      '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}'
+      '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}',
+    /* ---- light and motion (the owner, 2026-12-03: "lighting and animations on every page"). Only opacity / transform move; every
+       glow is a pseudo-element with pointer-events:none, so no box a test taps ever moves; entrances end within 350 ms. ---- */
+    '@keyframes hgRise{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}',
+    '@keyframes hgRowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes hgMeGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.5}}',
+    '@keyframes hgSheen{0%,64%{transform:translateX(-140%) skewX(-18deg)}90%,100%{transform:translateX(360%) skewX(-18deg)}}',
+    '@keyframes hgGlint{0%,70%,100%{scale:1;rotate:0deg}78%{scale:1.2;rotate:-10deg}86%{scale:1;rotate:0deg}}',
+    '@keyframes hgPodIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}',
+    '@keyframes hgWin{0%{opacity:0}35%{opacity:1}100%{opacity:.45}}',
+    /* the sheet rises in; rows follow one by one (the first 7 staggered, the rest with the 7th) */
+    '#hgBoard.on .hgB{animation:hgRise .28s cubic-bezier(.2,.8,.2,1) both}',
+    '.hgB .hgRow.fx{animation:hgRowIn .22s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 18ms)}',
+    /* the player's own row: a gold light from the left that pulses once and stays soft */
+    '.hgB .hgRow.me{isolation:isolate}.hgB .hgRow.me::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,.24),rgba(245,196,81,.06) 55%,rgba(245,196,81,0));opacity:.5}',
+    '.hgB .hgRow.me.fx::after{animation:hgMeGlow 1.1s ease-out .15s backwards}',
+    /* the top three ranks: a gold / silver / bronze halo behind the number */
+    '.hgB .hgRow[data-rank="1"] .k,.hgB .hgRow[data-rank="2"] .k,.hgB .hgRow[data-rank="3"] .k{position:relative;isolation:isolate}',
+    '.hgB .hgRow[data-rank="1"] .k::before,.hgB .hgRow[data-rank="2"] .k::before,.hgB .hgRow[data-rank="3"] .k::before{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,196,81,.30),rgba(245,196,81,0))}',
+    '.hgB .hgRow[data-rank="2"] .k{color:#d9dee8}.hgB .hgRow[data-rank="2"] .k::before{background:radial-gradient(closest-side,rgba(217,222,232,.24),rgba(217,222,232,0))}',
+    '.hgB .hgRow[data-rank="3"] .k{color:#dca06c}.hgB .hgRow[data-rank="3"] .k::before{background:radial-gradient(closest-side,rgba(220,160,108,.26),rgba(220,160,108,0))}',
+    /* the segmented thumb catches the light: a soft top highlight */
+    '.hgTabs .seg>button.on::after{background:linear-gradient(180deg,#717176,#5c5c61);box-shadow:0 3px 8px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.22)}',
+    /* the podium: a soft spotlight from above on every card (gold on #1, silver #2, bronze #3), a light sweep over #1 and a glint on
+       its crown every few seconds; the cards rise in when the podium changes */
+    '.hgPl{position:relative;overflow:hidden;isolation:isolate}',
+    '.hgPl::before{content:"";position:absolute;left:50%;top:-25%;width:150%;height:90%;transform:translateX(-50%);pointer-events:none;z-index:-1;background:radial-gradient(closest-side,rgba(255,255,255,.12),rgba(255,255,255,0))}',
+    '.hgPl.p1::before{background:radial-gradient(closest-side,rgba(255,220,130,.62),rgba(245,196,81,.16) 60%,rgba(245,196,81,0))}',
+    '.hgPl.p2::before{background:radial-gradient(closest-side,rgba(217,222,232,.26),rgba(217,222,232,0))}.hgPl.p2{box-shadow:inset 0 0 0 .5px rgba(217,222,232,.26)}',
+    '.hgPl.p3::before{background:radial-gradient(closest-side,rgba(220,160,108,.28),rgba(220,160,108,0))}.hgPl.p3{box-shadow:inset 0 0 0 .5px rgba(220,160,108,.3)}',
+    '.hgPl.p1{box-shadow:inset 0 1px 0 rgba(255,216,122,.5),inset 0 0 0 .5px rgba(245,196,81,.55),0 6px 22px rgba(245,196,81,.16)}',
+    '.hgPl.p1::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:38%;pointer-events:none;background:linear-gradient(90deg,rgba(255,240,200,0),rgba(255,240,200,.26),rgba(255,240,200,0));transform:translateX(-140%) skewX(-18deg);animation:hgSheen 5.6s ease-in-out 1.2s infinite}',
+    '.hgPl.p1 .hgCr{animation:hgGlint 5.6s ease-in-out 1.2s infinite}',
+    '.hgPod.fx .hgPl{animation:hgPodIn .24s cubic-bezier(.2,.8,.2,1) backwards}.hgPod.fx .hgPl.p2{animation-delay:50ms}.hgPod.fx .hgPl.p3{animation-delay:90ms}',
+    /* the end chip: a gold light behind "🏆 #3 · 240" when the server has counted the round */
+    '.hgWeek{position:relative;isolation:isolate}.hgWeek.win{box-shadow:inset 0 0 0 .5px rgba(245,196,81,.5)}',
+    '.hgWeek.win::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 140% at 50% 0%,rgba(245,196,81,.30),rgba(245,196,81,0) 70%);animation:hgWin .9s ease-out both}',
+    /* covered by a sheet or the arena: the endless light loops on the title stop (no work under a blurred sheet) */
+    'body:has(.scr.on:not(#title)) .hgPl.p1::after,body:has(.scr.on:not(#title)) .hgPl.p1 .hgCr{animation-play-state:paused}',
+    '@media (prefers-reduced-motion:reduce){#hgBoard.on .hgB,.hgB .hgRow.fx,.hgB .hgRow.me.fx::after,.hgPl.p1::after,.hgPl.p1 .hgCr,.hgPod.fx .hgPl,.hgWeek.win::after{animation:none!important}.hgWeek.win::after{opacity:.5}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -1248,7 +2008,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   /* the podium sits first in #titleExtra while it has rows, and is taken out otherwise (an empty #titleExtra stays hidden) */
   const pod = el('div', 'hgPod'); pod.id = 'hgPod'; pod.hidden = true;
   const tEx = G.$('titleExtra');
-  const podHide = () => { pod.hidden = true; pod.textContent = ''; if (pod.parentNode) pod.parentNode.removeChild(pod); shown.title = []; shown.last = []; };
+  const podHide = () => { pod.hidden = true; pod.textContent = ''; pod.dataset.sig = ''; if (pod.parentNode) pod.parentNode.removeChild(pod); shown.title = []; shown.last = []; };
   let podSeq = 0;
   async function podium() {
     const my = ++podSeq;
@@ -1258,6 +2018,9 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     if (my !== podSeq) return;
     if (!rows.length || !online()) { podHide(); return; }
     if (tEx && tEx.firstChild !== pod) tEx.insertBefore(pod, tEx.firstChild);
+    const sig = scope + rows.map(p => p.rank + p.name + p.country + p.total + (p.mine ? 1 : 0) + (p.crown ? 1 : 0)).join('|');
+    if (pod.hidden || pod.dataset.sig !== sig) { pod.classList.remove('fx'); void pod.offsetWidth; pod.classList.add('fx'); }   // the cards rise in only when the podium changes
+    pod.dataset.sig = sig;
     pod.textContent = '';
     pod.dataset.scope = scope;
     pod.appendChild(el('div', 'hgPodH', scope === 'last' ? 'Last week' : 'This week'));
@@ -1283,7 +2046,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   const eEx = G.$('endExtra'); if (eEx) eEx.appendChild(endBox);
   const OFF = 'Offline · not counted', SRV = 'Not counted · server';
   const ERR = { too_fast: 'Not counted · too soon', bad_round: 'Not counted', no_profile: 'Not counted · no name' };
-  const line = (t, soft) => { weekEl.textContent = t; weekEl.classList.toggle('soft', !!soft); };
+  const line = (t, soft) => { weekEl.textContent = t; weekEl.classList.toggle('soft', !!soft); weekEl.classList.toggle('win', !soft && /^🏆/.test(t)); };
   let endSeq = 0;
   G.on('start', () => { endSeq++; });
   G.on('end', (S, res) => { submit(res).catch(() => line(OFF, true)); });
@@ -1321,8 +2084,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   const pin = el('div', 'list hgPin'); pin.id = 'hgPin'; pin.hidden = true;
   box.append(top, body, pin); scr.appendChild(box); document.body.appendChild(scr);
   let scope = 'week', kind = 'players', state = {};   // state[scope] = 'loading' | 'error'
-  segScope.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scope = b.dataset.k; render(); fetchScope(); });
-  segKind.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; render(); });
+  let fx = false, fxUntil = 0;   // the next paint that has rows lets them rise in one by one (after an open or a tab change);
+  /* a cached fetch paints again a moment later (a microtask): repaints inside that short window rise in too, or the stagger is lost */
+  segScope.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scope = b.dataset.k; fx = true; render(); fetchScope(); });
+  segKind.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; fx = true; render(); });
   closeB.addEventListener('click', () => close());
 
   const cell = (cls, text) => el('span', cls, text);
@@ -1352,7 +2117,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     r.append(cell('k', String(rank)), cell('fl', flag(p.country)), n, cell('v', fmt(p.total)));
     return r;
   }
-  function render() { paint(); body.classList.toggle('nt', !body.querySelector('.hgRow')); }
+  function render() {
+    paint(); const rows = body.querySelectorAll('.hgRow'); body.classList.toggle('nt', !rows.length);
+    if ((fx || performance.now() < fxUntil) && rows.length) { if (fx) { fx = false; fxUntil = performance.now() + 150; } [...rows, ...pin.querySelectorAll('.hgRow')].forEach((r, i) => { r.style.setProperty('--i', Math.min(i, 6)); r.classList.add('fx'); }); }
+  }
   function paint() {
     for (const b of segScope.children) { b.classList.toggle('on', b.dataset.k === scope); b.setAttribute('aria-selected', String(b.dataset.k === scope)); }
     for (const b of segKind.children) { b.classList.toggle('on', b.dataset.k === kind); b.setAttribute('aria-selected', String(b.dataset.k === kind)); }
@@ -1398,7 +2166,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   }
   async function open(fresh) {
     fresh = fresh === true;
-    scr.classList.add('on'); body.scrollTop = 0; render();
+    scr.classList.add('on'); body.scrollTop = 0; fx = true; render();
     if (!online() && hasTG() && G.net) { const p = G.net.login(true); render(); await p; render(); }   // "Connecting…" while the login runs
     fetchScope(fresh);
   }
@@ -1654,7 +2422,30 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '#hgChat.dock.land.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
     '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}.hgChActs .sec,.hgChActs #hgChBlock,.hgChActs #hgChCancel{padding:0 4px;font-size:15px}}',
     '@media (max-height:340px){#hgChat.dock.land .hgChTab.on{display:none}}',
-    'body.hgTyping #titleLinks{display:none!important}#hgChat.full.typing{padding-bottom:calc(8px + env(safe-area-inset-bottom))}@media (orientation:landscape) and (max-height:300px){#hgChat.full.typing .hgChBar{display:none}#hgChat.full.typing{padding-top:calc(6px + env(safe-area-inset-top))}}'
+    'body.hgTyping #titleLinks{display:none!important}#hgChat.full.typing{padding-bottom:calc(8px + env(safe-area-inset-bottom))}@media (orientation:landscape) and (max-height:300px){#hgChat.full.typing .hgChBar{display:none}#hgChat.full.typing{padding-top:calc(6px + env(safe-area-inset-top))}}',
+    /* light and motion (the owner, 2026-12-03: "polish every detail"): transform / opacity only, nothing on the tapped buttons' boxes.
+       The sheet rises in (240 ms), the docked panel slides up from the bottom edge; a new message from someone else pops in with a
+       short light flash over its bubble; your own bubbles carry a gold edge and a soft top light; the send arrow has a static glow;
+       the unread dot sends a slow ring out (a pseudo-element, so the button under it never moves) */
+    '#hgChat.full.on>.hgCh{animation:hgChUp .24s cubic-bezier(.2,.8,.2,1) backwards}',
+    '#hgChat.dock.on{animation:hgChDock .22s cubic-bezier(.2,.8,.2,1) backwards}',
+    '@keyframes hgChUp{from{opacity:.35;transform:translateY(18px)}}@keyframes hgChDock{from{opacity:.4;transform:translateY(24px)}}',
+    '#hgChat.full::before{content:"";position:absolute;left:50%;top:0;width:min(120%,760px);height:46%;transform:translateX(-50%);pointer-events:none;z-index:-1;background:radial-gradient(60% 70% at 50% 0%,rgba(245,196,81,.10),rgba(245,196,81,0) 70%)}',
+    '.hgCm.me .hgCmb{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,236,170,.35),0 3px 12px rgba(245,180,58,.22)}',
+    '.hgCm:not(.me) .hgCmb{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}',
+    '.hgCm.hgNew .hgCmb{position:relative;animation:hgChPop .3s cubic-bezier(.2,1.2,.3,1) backwards}',
+    '.hgCm.hgNew .hgCmb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 140% at 20% 0%,rgba(255,240,190,.55),rgba(255,240,190,0) 70%);animation:hgChFlash .6s ease-out both}',
+    '.hgCm.me.hgNew .hgCmb{transform-origin:100% 100%}.hgCm.hgNew:not(.me) .hgCmb{transform-origin:0 100%}',
+    '@keyframes hgChPop{from{opacity:0;transform:translateY(8px) scale(.92)}}@keyframes hgChFlash{from{opacity:1}to{opacity:0}}',
+    '.hgChForm{position:relative}.hgChForm .pri{position:relative}',
+    '.hgChForm::after{content:"";position:absolute;right:-6px;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(245,196,81,.45),rgba(245,196,81,0) 68%)}',
+    '.hgChForm[hidden]::after,#hgChat.menu .hgChForm::after{display:none}',
+    '.hgChNew{animation:hgChUp .22s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.hgDot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--red);opacity:0;pointer-events:none;animation:hgDotRing 2.4s ease-out infinite}',
+    '.hgChTab .hgDot{position:relative}',
+    '@keyframes hgDotRing{0%{opacity:.7;transform:scale(.6)}70%,100%{opacity:0;transform:scale(2.2)}}',
+    '.hgChMenu:not([hidden]){animation:hgChUp .2s cubic-bezier(.2,.8,.2,1) backwards}.hgChScrim:not([hidden]){animation:hgChFade .2s ease-out backwards}@keyframes hgChFade{from{opacity:0}}',
+    '@media (prefers-reduced-motion:reduce){#hgChat.full.on>.hgCh,#hgChat.dock.on,.hgCm.hgNew .hgCmb,.hgChNew,.hgChMenu:not([hidden]),.hgDot::after{animation:none}.hgCm.hgNew .hgCmb::after{animation:hgChFlash .6s ease-out both}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -1779,7 +2570,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     list.textContent = '';
     const ms = shown(s);
     if (!ms.length) note('No messages yet');
-    else { const fr = document.createDocumentFragment(); let pv = null; for (const m of ms) { fr.appendChild(row(m, pv)); pv = m; } list.appendChild(fr); }
+    else { const fr = document.createDocumentFragment(); let pv = null;
+      /* the messages that arrived since the last paint of this channel pop in with a light flash (a handful at most; never on the first paint) */
+      const fresh = first || !lastShown ? 0 : ms.filter(m => m.id > lastShown && !m.mine).length, pop = fresh > 0 && fresh <= 6;
+      for (const m of ms) { const r = row(m, pv); if (pop && m.id > lastShown && !m.mine) r.classList.add('hgNew'); fr.appendChild(r); pv = m; } list.appendChild(fr); }
     shownKey = key; shownCh = ch;
     if (atB) { list.scrollTop = list.scrollHeight; pill.hidden = true; if (isOpen && !document.hidden) markSeen(ch); }
     else { list.scrollTop = top; if (ms.some(m => m.id > lastShown && !m.mine)) pill.hidden = false; }
@@ -2033,7 +2827,40 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     '.lgLast{max-height:none;align-self:stretch}.lgHead h2{font-size:24px}',
     '.lgMine{padding:10px 12px;gap:6px}.lgMine .fl{font-size:26px}.lgMine .sc{font-size:24px}.lgMine .mid{gap:4px}.lgMine.one{font-size:15px;padding:10px 12px}',
     '.lgLastL>.lgLastR{min-height:32px;padding:4px 12px;font-size:14px}.lgLastH{padding-bottom:4px}.lgDuel>.lgRow{min-height:48px;padding:4px 14px}}',
-    '@media (max-aspect-ratio:1/1) and (max-height:600px){.lgLast{max-height:18vh}.lgBox{gap:8px}.lgMine{padding:8px 12px}.lgMine .fl{font-size:24px}.lgMine .sc{font-size:22px}}'
+    '@media (max-aspect-ratio:1/1) and (max-height:600px){.lgLast{max-height:18vh}.lgBox{gap:8px}.lgMine{padding:8px 12px}.lgMine .fl{font-size:24px}.lgMine .sc{font-size:22px}}',
+    /* ---- light and motion (the owner, 2026-12-03). Only opacity / transform move; the glows are pseudo-elements (pointer-events:none);
+       entrances end within 350 ms and run once per open, not on every refresh. ---- */
+    '@keyframes lgRise{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}',
+    '@keyframes lgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes lgFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
+    '@keyframes lgPulse{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}',
+    '@keyframes lgLead{0%{text-shadow:0 0 0 rgba(245,196,81,0)}45%{text-shadow:0 0 14px rgba(245,196,81,.7)}100%{text-shadow:0 0 0 rgba(245,196,81,0)}}',
+    '@keyframes lgGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.5}}',
+    '@keyframes lgSheen{0%,60%{transform:translateX(-140%) skewX(-18deg)}88%,100%{transform:translateX(380%) skewX(-18deg)}}',
+    '#lgLadder.on .lgBox{animation:lgRise .28s cubic-bezier(.2,.8,.2,1) both}',
+    /* the hero card: a top light, a slow sweep, and the duel as two bars that fill from both ends (the player's gold, the rival's
+       silver; --a = the player's share) with a bright tip */
+    '.lgMine{position:relative;isolation:isolate}',
+    '.lgMine[data-k] .bar{position:absolute;bottom:4px;height:3px;border-radius:3px;pointer-events:none}',
+    '.lgMine .bar.a{left:16px;width:calc((100% - 36px) * var(--a,.5));transform-origin:0 50%;background:linear-gradient(90deg,rgba(245,196,81,.55),#f5c451 82%,#fff3cf)}',
+    '.lgMine .bar.b{right:16px;width:calc((100% - 36px) * (1 - var(--a,.5)));transform-origin:100% 50%;background:linear-gradient(270deg,rgba(235,235,245,.22),rgba(235,235,245,.5) 82%,rgba(255,255,255,.85))}',
+    '.lgMine[data-k="up"] .bar.a{box-shadow:0 0 10px rgba(245,196,81,.45)}.lgMine[data-k="down"] .bar.b{box-shadow:0 0 10px rgba(235,235,245,.3)}',
+    '.lgMine::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(255,236,190,0),rgba(255,236,190,.09),rgba(255,236,190,0));transform:translateX(-140%) skewX(-18deg);animation:lgSheen 6.5s ease-in-out 1s infinite}',
+    '.lgMine.one::after{display:none}',
+    '.lgMine .l.up{box-shadow:0 0 12px rgba(48,209,88,.28)}.lgMine .l.down{box-shadow:0 0 12px rgba(255,69,58,.26)}.lgMine .l.tie{box-shadow:0 0 12px rgba(245,196,81,.28)}',
+    '.lgMine.fx{animation:lgIn .26s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.lgMine.fx .bar{animation:lgFill .34s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.lgMine.fx .sc.lead{animation:lgLead .5s ease-out .18s backwards}',
+    '.lgMine.fx .l{animation:lgPulse .32s cubic-bezier(.2,.8,.2,1) backwards}',
+    /* the pairs rise in one by one; the player's country gets a gold light that pulses once */
+    '.lgDuel.fx{animation:lgIn .22s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 20ms)}',
+    '.lgDuel>.lgRow.me{isolation:isolate}.lgDuel>.lgRow.me::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,.22),rgba(245,196,81,.05) 55%,rgba(245,196,81,0));opacity:.5}',
+    '.lgDuel.fx>.lgRow.me::after{animation:lgGlow 1.1s ease-out .15s backwards}',
+    '.lgVs .x{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),0 0 10px rgba(245,196,81,.12)}',
+    /* the title badge: its duel dot glows in its colour */
+    '.lgBadge.up::after{box-shadow:0 0 6px rgba(48,209,88,.8)}.lgBadge.down::after{box-shadow:0 0 6px rgba(255,69,58,.8)}.lgBadge.tie::after{box-shadow:0 0 6px rgba(245,196,81,.8)}',
+    'body:has(.scr.on:not(#lgLadder):not(#title)) .lgMine::after{animation-play-state:paused}',
+    '@media (prefers-reduced-motion:reduce){#lgLadder.on .lgBox,.lgMine::after,.lgMine.fx,.lgMine.fx .bar,.lgMine.fx .l,.lgMine.fx .sc.lead,.lgDuel.fx,.lgDuel.fx>.lgRow.me::after{animation:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -2236,6 +3063,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   function vsLine(x) { const v = el('div', 'lgVs'); v.appendChild(el('span', 'x', x.tie ? '=' : 'VS')); return v; }
   function render() {
     body.textContent = ''; lastEl.textContent = ''; mineEl.hidden = true; mineEl.textContent = ''; mineEl.className = 'lgMine'; mineEl.dataset.line = ''; ends.textContent = '';
+    delete mineEl.dataset.k; mineEl.style.removeProperty('--a');
     if (!online()) {
       if (!hasTG()) note('Open in Telegram');
       else if (G.net && G.net.pending) note('Connecting…');
@@ -2271,6 +3099,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
       }
       body.appendChild(card);
     }
+    if (fx || performance.now() < fxUntil) { if (fx) { fx = false; fxUntil = performance.now() + 150; } [...body.children].forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 6)); c.classList.add('fx'); }); if (!mineEl.hidden) mineEl.classList.add('fx'); }   // once per open
     /* last week: the winner first, ▲ at the end when the lower one moved up (the only arrow on the screen) */
     if (D.last.length) {
       lastEl.appendChild(el('div', 'lgLastH', 'Last week')); const ll = el('div', 'list lgLastL'); lastEl.appendChild(ll);
@@ -2288,6 +3117,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
       x.append(el('span', 'fl', flag(c) || c), el('b', 'sc' + (ld ? ' lead' : ''), fmtS(sc, d.n)), el('span', 'p', '#' + pos + ' ' + cname(c))); return x; };
     const mid = el('div', 'mid'); mid.append(el('span', 'vs', 'VS'), el('span', 'l ' + d.k, d.mark));
     mineEl.append(side(m.country, m.score, m.pos, myLead), mid, side(m.opp, m.opp_score, m.opp_pos, !myLead));
+    /* the duel as two bars from both ends: --a = the player's share of the two scores (a tie or two zeros: half each) */
+    const sa = Math.max(0, num(m.score)), sb = Math.max(0, num(m.opp_score)), a = sa + sb > 0 ? Math.min(0.94, Math.max(0.06, sa / (sa + sb))) : 0.5;
+    mineEl.style.setProperty('--a', a.toFixed(3)); mineEl.dataset.k = d.k;
+    const ba = el('i', 'bar a'), bb = el('i', 'bar b'); ba.setAttribute('aria-hidden', 'true'); bb.setAttribute('aria-hidden', 'true'); mineEl.append(ba, bb);
     mineEl.dataset.line = ps.map(q => q[0]).join(''); mineEl.setAttribute('aria-label', mineEl.dataset.line); mineEl.hidden = false;
   }
   function one(t) { mineEl.textContent = t; mineEl.dataset.line = t; mineEl.classList.add('one'); mineEl.hidden = false; }
@@ -2311,8 +3144,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     state = D ? '' : 'error';
     if (scr.classList.contains('on')) { render(); toMine(); }
   }
+  let fx = false, fxUntil = 0;   // the first render with data after an open lets the pairs and the hero card rise in; refreshScreen paints
+  /* again in the same task (the cache is there): renders inside a short window after it rise in too, or the entrance is lost */
   async function open(fresh) {
-    scr.classList.add('on'); body.scrollTop = 0; render();
+    scr.classList.add('on'); body.scrollTop = 0; fx = true; render();
     clearInterval(tick);
     tick = setInterval(() => { if (!scr.classList.contains('on')) { clearInterval(tick); return; }
       const D = cache && cache.D; if (over(cache)) refreshScreen(true); else if (D && D.ends) ends.textContent = left(D.ends - Date.now()); }, 20000);
@@ -2453,6 +3288,13 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     if (bolts.length) drawBolts(ctx, S, k, ox, oy);
   });
 
+  /* a pre-rendered glow (made once): the moon's coin glimmer and the lightning's impact light are drawn from it with globalAlpha,
+     no gradient built per object per frame (only the rare bolt keeps one shadowBlur stroke) */
+  const sprite = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    if (!x) return c; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, col] of stops) g.addColorStop(o, col); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
+  const GLOW = sprite([[0, 'rgba(255,214,110,.6)'], [0.35, 'rgba(255,200,90,.22)'], [1, 'rgba(255,200,90,0)']]);
+  const BLUE = sprite([[0, 'rgba(220,235,255,.75)'], [1, 'rgba(150,185,255,0)']]);
+
   /* Moon night: an overlay, opaque beyond LIGHT units around the hero, with a soft hole; rivals outside the light are covered
      (their name labels reach into the soft edge, so they get a dark patch too); coins and vaults keep a faint glow */
   function moon(ctx, S, k, ox, oy) {
@@ -2478,8 +3320,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
       if (!nx) { ctx.fillStyle = 'rgba(255,255,255,' + 0.4 * a + ')'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); } }
     for (const c of S.coins) { const a = fade(Math.hypot(c.x - me.x, c.y - me.y)); if (a <= 0) continue; const sx = c.x * k + ox, sy = c.y * k + oy; if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
       const r = (c.v >= 8 ? 8 : c.v >= 4 ? 6.5 : 5) * k + 1, tw = a * (0.8 + 0.2 * Math.sin(S.t * 3 + c.x * 0.013 + c.y * 0.007));
-      const cg = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3); cg.addColorStop(0, 'rgba(255,214,110,' + 0.6 * tw + ')'); cg.addColorStop(0.35, 'rgba(255,200,90,' + 0.22 * tw + ')'); cg.addColorStop(1, 'rgba(255,200,90,0)');
-      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(sx, sy, r * 3, 0, TAU); ctx.fill();
+      ctx.globalAlpha = tw; ctx.drawImage(GLOW, sx - r * 3, sy - r * 3, r * 6, r * 6); ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(255,228,150,' + 0.75 * tw + ')'; ctx.beginPath(); ctx.arc(sx, sy, r * 0.45, 0, TAU); ctx.fill(); }
     ctx.restore(); DG.drawn++;
   }
@@ -2495,10 +3336,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
       for (let i = 1; i < N; i++) { const q = i / N; pts.push([x0 + (x - x0) * q + (rr() - 0.5) * 46, -12 + (y + 12) * q]); } pts.push([x, y]);
       const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); };
       ctx.globalAlpha = f; ctx.lineJoin = ctx.lineCap = 'round';
+      /* a soft blurred glow: a bolt fires once in 30 s for 0.6 s, so one shadowBlur stroke here costs nothing that matters */
       ctx.shadowColor = '#9fc4ff'; ctx.shadowBlur = 20; ctx.strokeStyle = 'rgba(160,195,255,.9)'; ctx.lineWidth = 7; path(); ctx.stroke();
       ctx.shadowBlur = 0; ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 2.5; path(); ctx.stroke();
-      const ig = ctx.createRadialGradient(x, y, 0, x, y, 90 * k); ig.addColorStop(0, 'rgba(220,235,255,.75)'); ig.addColorStop(1, 'rgba(150,185,255,0)');
-      ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(x, y, 90 * k, 0, TAU); ctx.fill(); }
+      const R = 90 * k * (1 + 0.25 * (1 - f)); ctx.drawImage(BLUE, x - R, y - R, R * 2, R * 2); }
     ctx.restore(); ctx.globalAlpha = 1;
     bolts = bolts.filter(b => S.t - b.t <= BOLT_LIFE && S.t >= b.t);
   }
@@ -2522,7 +3363,19 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     + '#dgChip{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:none;align-items:center;gap:5px;min-height:26px;padding:0 10px 0 4px;border-radius:999px;'
     + 'background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:var(--ink);font:600 12px/1 var(--f);white-space:nowrap;pointer-events:none;transition:box-shadow .2s,color .2s}'
     + '#dgChip i{font-style:normal;font-size:11px;line-height:1;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 24%,transparent)}'
-    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 0 14px rgba(245,196,81,.35)}';
+    + '#dgChip.on{display:flex}#dgChip.hot{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 0 14px rgba(245,196,81,.35)}'
+    /* light and motion (the owner, 2026-12-03): the chip glows in its god's colour (a halo on a pseudo-element that breathes slowly,
+       brighter on press), the icons carry the colour as light; the HUD chip fades in. Only opacity / transform move; decor never takes a tap. */
+    + '@keyframes dgBreath{0%,100%{opacity:.55}50%{opacity:1}}@keyframes dgIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}'
+    + '.dg-ban{position:relative;isolation:isolate}'
+    + '.dg-ban::before{content:"";position:absolute;inset:-6px -4px;border-radius:999px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--dg) 30%,transparent),transparent);opacity:.55;animation:dgBreath 4s ease-in-out infinite}'
+    + '.dg-ban:active::before{animation:none;opacity:1}'
+    + '.dg-ban i{box-shadow:0 0 14px color-mix(in srgb,var(--dg) 45%,transparent),inset 0 .5px 0 rgba(255,255,255,.25)}'
+    + '#dgPop.on{box-shadow:var(--sh),inset 0 0 0 .5px rgba(255,255,255,.14),0 0 30px color-mix(in srgb,var(--dg) 30%,transparent)}'
+    + '#dgPop::before{box-shadow:0 0 14px color-mix(in srgb,var(--dg) 45%,transparent)}'
+    + '#dgChip i{box-shadow:0 0 10px color-mix(in srgb,var(--dg) 50%,transparent)}#dgChip.on{animation:dgIn .3s cubic-bezier(.2,.8,.2,1) backwards}'
+    + 'body:has(.scr.on:not(#title)) .dg-ban::before{animation-play-state:paused}'
+    + '@media (prefers-reduced-motion:reduce){.dg-ban::before,#dgChip.on{animation:none!important}.dg-ban::before{opacity:.8}}';
   document.head.appendChild(css);
 
   /* a tap unfolds the chip in place (centred on it, inside the 16 px gutters): the effect, then the next god
@@ -2655,6 +3508,21 @@ function goldSign(g, px) {
   G.sym(c, g, px / 2, px / 2, px * 0.8); c.globalCompositeOperation = 'source-in'; c.fillStyle = goldGrad(c, 0, 0, px, px); c.fillRect(0, 0, px, px);
   return (SIGN[key] = cv);
 }
+/* the medallion's depth light, pre-rendered once per size (a frame only copies it): a soft key light on the upper left of the disc, a
+   crescent of shade on the lower right, a thin bright rim at the top */
+const GLOSS = {};
+function gloss(R0) {
+  const px = Math.max(16, Math.min(640, Math.round(R0 * 2 / 8) * 8)); if (GLOSS[px]) return GLOSS[px];
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), r = px / 2;
+  c.beginPath(); c.arc(r, r, r, 0, TAU); c.clip();
+  let g = c.createRadialGradient(r * 0.62, r * 0.5, 0, r * 0.62, r * 0.5, r * 0.95); g.addColorStop(0, 'rgba(255,250,230,.30)'); g.addColorStop(.45, 'rgba(255,245,210,.10)'); g.addColorStop(1, 'rgba(255,245,210,0)');
+  c.fillStyle = g; c.fillRect(0, 0, px, px);
+  g = c.createRadialGradient(r * 0.8, r * 0.75, r * 0.9, r * 0.8, r * 0.75, r * 1.5); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
+  c.fillStyle = g; c.fillRect(0, 0, px, px);
+  c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,246,214,.35)'; c.lineWidth = Math.max(1, px * 0.012);
+  c.beginPath(); c.arc(r, r, r - c.lineWidth, Math.PI * 1.08, Math.PI * 1.62); c.stroke();
+  return (GLOSS[px] = cv);
+}
 /* the crown: three points, a band, jewels; (x, y) = the band's centre, w = width; it rises about 0.66 w above y */
 function crown(c, x, y, w, col) {
   const h = w * 0.62; c.save(); c.translate(x, y);
@@ -2668,6 +3536,25 @@ function crown(c, x, y, w, col) {
   c.fillStyle = '#5ad1e8'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * w * 0.27, -h * 0.12, w * 0.065, 0, TAU); c.fill(); }
   c.restore();
 }
+/* the medallion's static body (disc, cells, field, sign, depth light, dim veil), pre-rendered once per hero / size / state:
+   a frame draws one image instead of ~40 paths and gradients */
+const BODY = {}; let bodyN = 0;
+function medalBody(g, R0, dim, gl) {
+  const k = g + '|' + Math.round(R0 * 2) + '|' + (dim ? 1 : 0) + (gl ? 1 : 0); if (BODY[k]) return BODY[k];
+  if (++bodyN > 40) { for (const q in BODY) delete BODY[q]; bodyN = 1; }
+  const GD = GODS[g], cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(R0 * 2 + 4); const c = cv.getContext('2d');
+  c.translate(cv.width / 2, cv.height / 2); c.scale(cv.width / (R0 * 2 + 4), cv.width / (R0 * 2 + 4));
+    c.fillStyle = goldGrad(c, -R0, -R0, R0, R0); c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.fill();
+    const n = 12; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU; c.fillStyle = i % 2 ? GD.c : '#0d1b4a'; c.globalAlpha = i % 2 ? .95 : 1; c.beginPath(); c.arc(0, 0, R0 * .9, a0, a1); c.arc(0, 0, R0 * .72, a1, a0, true); c.closePath(); c.fill(); } c.globalAlpha = 1;
+    c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(1.5, R0 * 0.027); for (let i = 0; i < n; i++) { const a = i / n * TAU; c.beginPath(); c.moveTo(Math.cos(a) * R0 * .72, Math.sin(a) * R0 * .72); c.lineTo(Math.cos(a) * R0 * .9, Math.sin(a) * R0 * .9); c.stroke(); }
+    c.beginPath(); c.arc(0, 0, R0 * .9, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.stroke();
+    const f = c.createRadialGradient(-R0 * .2, -R0 * .25, 2, 0, 0, R0 * .72); f.addColorStop(0, '#2a3f7a'); f.addColorStop(1, '#070b1c'); c.fillStyle = f; c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.fill();
+    c.fillStyle = GD.c; c.globalAlpha = .9; c.beginPath(); c.arc(0, 0, R0 * .5, 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(2, R0 * 0.04); c.stroke();
+    const px = Math.max(16, Math.round(R0 * 0.62 * 2) & ~1); c.drawImage(goldSign(g, px), -R0 * 0.62, -R0 * 0.62, R0 * 1.24, R0 * 1.24);
+    if (gl) c.drawImage(gloss(R0), -R0, -R0, R0 * 2, R0 * 2);   // depth: a key light from the top left, a shade at the bottom right
+    if (dim) { c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(0, 0, R0 * 1.001, 0, TAU); c.fill(); }
+  return (BODY[k] = cv);
+}
 /* the enamel medallion (the home stage's look): gold disc, 12 jewel cells in the hero's colour, a night-blue field, the sign in gold.
    The looks stay inside 1.12 R (the aura's glow fades out by 1.38 R) so the ‹ › arrows beside it stay clear. */
 function medal(c, g, x, y, R0, o) {
@@ -2677,16 +3564,7 @@ function medal(c, g, x, y, R0, o) {
     const a = 0.42 + (mo ? 0.12 * Math.sin(t * 1.6) : 0), gr = c.createRadialGradient(0, 0, R0 * 0.97, 0, 0, R0 * 1.38);
     gr.addColorStop(0, rgba(GD.c, a)); gr.addColorStop(0.45, rgba(GD.c, a * 0.35)); gr.addColorStop(1, rgba(GD.c, 0)); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, R0 * 1.38, 0, TAU); c.arc(0, 0, R0 * 0.97, 0, TAU, true); c.fill();
   }
-  if (o.body !== false) {
-    c.fillStyle = goldGrad(c, -R0, -R0, R0, R0); c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.fill();
-    const n = 12; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU; c.fillStyle = i % 2 ? GD.c : '#0d1b4a'; c.globalAlpha = i % 2 ? .95 : 1; c.beginPath(); c.arc(0, 0, R0 * .9, a0, a1); c.arc(0, 0, R0 * .72, a1, a0, true); c.closePath(); c.fill(); } c.globalAlpha = 1;
-    c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(1.5, R0 * 0.027); for (let i = 0; i < n; i++) { const a = i / n * TAU; c.beginPath(); c.moveTo(Math.cos(a) * R0 * .72, Math.sin(a) * R0 * .72); c.lineTo(Math.cos(a) * R0 * .9, Math.sin(a) * R0 * .9); c.stroke(); }
-    c.beginPath(); c.arc(0, 0, R0 * .9, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.stroke();
-    const f = c.createRadialGradient(-R0 * .2, -R0 * .25, 2, 0, 0, R0 * .72); f.addColorStop(0, '#2a3f7a'); f.addColorStop(1, '#070b1c'); c.fillStyle = f; c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.fill();
-    c.fillStyle = GD.c; c.globalAlpha = .9; c.beginPath(); c.arc(0, 0, R0 * .5, 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(2, R0 * 0.04); c.stroke();
-    const px = Math.max(16, Math.round(R0 * 0.62 * 2) & ~1); c.drawImage(goldSign(g, px), -R0 * 0.62, -R0 * 0.62, R0 * 1.24, R0 * 1.24);
-    if (dim) { c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(0, 0, R0 * 1.001, 0, TAU); c.fill(); }
-  }
+  if (o.body !== false) c.drawImage(medalBody(g, R0, dim, o.gloss !== false), -R0 - 2, -R0 - 2, R0 * 2 + 4, R0 * 2 + 4);   // the body is static: drawn once per size, a frame copies it
   if (o.shine !== false && !dim && mo) {   // a slow light sweep across the gold ring, every ~5 s
     const u = ((t % 5.2) / 1.6); if (u < 1) { c.save(); c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.arc(0, 0, R0 * .88, 0, TAU, true); c.clip();
       const sx = lerp(-R0 * 1.6, R0 * 1.6, ease(u)), sg = c.createLinearGradient(sx - R0 * .35, -R0, sx + R0 * .35, R0);
@@ -2760,7 +3638,7 @@ st.textContent = [
   '.hh-dot{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--f);background:#2c2c2e;color:var(--dim);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}',
   '.hh-node.done .hh-dot{background:radial-gradient(circle at 35% 30%,#ffe9a6,#f5c451 55%,#c98a1c);color:#2a1a00}',
   '.hh-node.cur .hh-dot,.hh-node.cur .hh-ms{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--gold),0 0 18px rgba(245,196,81,.6)}',
-  '.hh-ms{position:relative;width:44px;height:44px;border-radius:50%;background:#101318;box-shadow:inset 0 0 0 1px rgba(245,196,81,.55)}.hh-ms canvas{width:44px;height:44px;display:block;border-radius:50%}',
+  '.hh-ms{position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#101318 70%,rgba(16,19,24,0) 71%);box-shadow:inset 0 0 0 1px rgba(245,196,81,.55)}.hh-ms canvas{width:44px;height:44px;display:block;border-radius:50%}',
   '.hh-ms i{position:absolute;right:-4px;bottom:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;display:grid;place-items:center;font:800 11px/1 var(--f);font-style:normal;background:var(--gold);color:#2a1a00;box-shadow:0 0 0 2px var(--card)}',
   '.hh-node.lock .hh-ms{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.hh-node.lock .hh-ms canvas{filter:grayscale(1);opacity:.35}.hh-node.lock .hh-ms i{background:#3a3a3c;color:var(--muted)}',
   '.hh-gift{font:600 12px/1.2 var(--f);text-align:center;color:var(--muted);min-height:29px;max-width:66px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
@@ -2787,6 +3665,41 @@ st.textContent = [
   '.hh-in-l{animation:hhInL .22s cubic-bezier(.2,.8,.2,1)}.hh-in-r{animation:hhInR .22s cubic-bezier(.2,.8,.2,1)}',
   '@keyframes hhInL{from{transform:translateX(24px);opacity:0}}@keyframes hhInR{from{transform:translateX(-24px);opacity:0}}',
   '@media (prefers-reduced-motion:reduce){.hh-in-l,.hh-in-r,.hh-dot8{animation:none}}',
+  /* light and motion (the owner, 2026-12-03: "polish every detail"): transform / opacity only, decor on pseudo-elements, nothing over text.
+     The sheet: the video rises in, the top row and the road fade up (≤ 300 ms); the medallion stands in a soft pool of its own light;
+     the level road lights up node by node up to the current level (18 ms apart, ≤ 350 ms in all), the gold track grows to it, the
+     current node breathes a gold ring; a picked gift bursts in light and its node flashes; PLAY carries a slow light sweep (::after).
+     Home: the "Lv N ›" capsule glints when a gift waits. */
+  '#hgHero.hh-enter .hh-vid:not(.hh-in-l):not(.hh-in-r){animation:hhRise .28s cubic-bezier(.2,.8,.2,1) backwards}',
+  '#hgHero.hh-enter .hh-top{animation:hhFade .26s ease-out .04s backwards}#hgHero.hh-enter #hhRoadBox:not(.hh-in-l):not(.hh-in-r){animation:hhRise .28s cubic-bezier(.2,.8,.2,1) .06s backwards}',
+  '@keyframes hhRise{from{opacity:.25;transform:translateY(14px)}}@keyframes hhFade{from{opacity:.3}}',
+  '#hhMed{border-radius:50%;background:radial-gradient(circle at 50% 46%,rgba(245,196,81,.30),rgba(245,196,81,.08) 46%,rgba(245,196,81,0) 70%)}',
+  '.hh-vid::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}',
+  '.hh-roadbox{position:relative;background:radial-gradient(90% 120% at 50% 0%,rgba(245,196,81,.07),rgba(245,196,81,0) 60%),var(--card)}',
+  '.hh-seq .hh-node.done .hh-dot,.hh-seq .hh-node.done .hh-ms{animation:hhLit .2s cubic-bezier(.2,1.3,.4,1) backwards;animation-delay:calc(var(--i,0) * 18ms)}',
+  '@keyframes hhLit{from{opacity:.25;transform:scale(.6)}}',
+  '.hh-seq .hh-track>i{transform-origin:0 50%;animation:hhGrow .34s cubic-bezier(.3,.7,.2,1) backwards}@keyframes hhGrow{from{transform:scaleX(0)}}',
+  /* the current node breathes: a ring sized from the node itself (dot or milestone), just outside its gold rim; the road gets 4 px more
+     head room (taken from the gap above it, so no box grows) and the ring stays inside it at its largest */
+  '.hh-road{padding-top:10px;margin-top:-4px}',
+  '.hh-node.cur .hh-dot::after,.hh-node.cur .hh-ms::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(245,196,81,.8);pointer-events:none;opacity:0;animation:hhCur 2.2s ease-out .4s infinite}',
+  '@keyframes hhCur{0%{opacity:.8;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.14)}}',
+  '.hh-node.done .hh-dot{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 10px rgba(245,196,81,.35)}',
+  '.hh-node.cur .hh-dot{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--gold),0 0 18px rgba(245,196,81,.6)}',
+  '.hh-node.hh-got .hh-dot,.hh-node.hh-got .hh-ms{animation:hhGot .5s cubic-bezier(.2,1.4,.4,1) both}@keyframes hhGot{0%{transform:scale(1.5);filter:brightness(1.8)}100%{transform:scale(1);filter:none}}',
+  '.hh-offer .row button{position:relative;overflow:hidden}.hh-offer .row button::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 80% at 50% 0%,rgba(245,196,81,.16),rgba(245,196,81,0) 70%)}',
+  '#hgHero.hh-enter .hh-offer .row button{animation:hhFade .24s ease-out .08s backwards}',
+  '.hh-burst{position:fixed;z-index:30;width:180px;height:180px;margin:-90px 0 0 -90px;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,244,200,.9),rgba(245,196,81,.45) 22%,rgba(245,196,81,0) 62%);animation:hhBurst .55s ease-out both}',
+  '.hh-burst i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff0b0;box-shadow:0 0 6px rgba(245,196,81,.9);animation:hhRay .55s cubic-bezier(.1,.7,.3,1) both}',
+  '@keyframes hhBurst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.15)}}@keyframes hhRay{from{transform:rotate(var(--a)) translateX(8px)}to{transform:rotate(var(--a)) translateX(78px) scale(.3);opacity:0}}',
+  '#hhPlay:not(:disabled){position:relative;overflow:hidden}#hhPlay:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:36%;pointer-events:none;transform:translateX(-140%) skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42),rgba(255,255,255,0));animation:hhSweep 4.2s ease-in-out 1s infinite}',
+  '@keyframes hhSweep{0%{transform:translateX(-140%) skewX(-20deg)}32%,100%{transform:translateX(360%) skewX(-20deg)}}',
+  '#hgStLv .cap{position:relative;overflow:hidden}#hgStLv[data-pend]:not([data-pend="0"]) .cap{box-shadow:inset 0 0 0 .5px rgba(245,196,81,.5),0 0 14px rgba(245,196,81,.22)}',
+  '#hgStLv[data-pend]:not([data-pend="0"]) .cap::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;transform:translateX(-140%) skewX(-20deg);background:linear-gradient(90deg,rgba(255,240,190,0),rgba(255,240,190,.32),rgba(255,240,190,0));animation:hhSweep 3.6s ease-in-out .6s infinite}',
+  /* the sheet's own "Play as …" is its one primary: while it is open the tab bar's PLAY disc settles small into the bar (no overlap, no pulse) */
+  '#titleLinks #tabPlay{transition:transform .2s cubic-bezier(.2,.8,.2,1)}body:has(#hgHero.on) #titleLinks #tabPlay{transform:translateY(18px) scale(.62);animation:none}',   /* transform only: the bar's boxes never move */
+  '@media (max-height:430px) and (min-aspect-ratio:4/3){body:has(#hgHero.on) #titleLinks #tabPlay{transform:translateY(12px) scale(.62)}}',
+  '@media (prefers-reduced-motion:reduce){#hgHero.hh-enter .hh-vid,#hgHero.hh-enter .hh-top,#hgHero.hh-enter #hhRoadBox,.hh-seq .hh-node.done .hh-dot,.hh-seq .hh-node.done .hh-ms,.hh-seq .hh-track>i,.hh-node.cur .hh-dot::after,.hh-node.cur .hh-ms::after,.hh-node.hh-got .hh-dot,.hh-node.hh-got .hh-ms,#hgHero.hh-enter .hh-offer .row button,#hhPlay::after,#hgStLv .cap::after,.hh-burst i{animation:none!important}#titleLinks #tabPlay{transition:none}#hhPlay::after,#hgStLv .cap::after,.hh-burst i{display:none}.hh-burst{animation:hhFadeOut .5s ease-out both}@keyframes hhFadeOut{from{opacity:1}to{opacity:0}}}',
 ].join('\n');
 document.head.appendChild(st);
 
@@ -2849,7 +3762,7 @@ function renderSheet() {
       const cs = COS.find(c => c.lv === l), done = l <= L, gid = l >= 2 ? hist[l - 2] : null, nx = !done && l === L + 1 && up.length;
       const gift = l === 1 ? 'Start' : gid && P[gid] ? esc(P[gid].what + ' ' + pct(P[gid].step)) : done ? '<span class="pk">Pick</span>' : nx ? up.map(id => esc((P[id] || { what: id }).what)).join(' / ') : 'Gift';
       const dot = cs ? '<div class="hh-ms" title="' + cs.n + '"><canvas data-look="' + cs.id + '"></canvas><i>' + l + '</i></div>' : '<div class="hh-dot">' + l + '</div>';
-      h += '<div class="hh-node ' + (done ? 'done' : 'lock') + (l === L ? ' cur' : '') + (nx ? ' nx' : '') + '" data-lv="' + l + '"' + (gid && P[gid] ? ' title="' + esc(P[gid].n) + '"' : '') + '><div class="hh-dw">' + dot + '</div><div class="hh-gift">' + gift + '</div></div>';
+      h += '<div class="hh-node ' + (done ? 'done' : 'lock') + (l === L ? ' cur' : '') + (nx ? ' nx' : '') + '" data-lv="' + l + '" style="--i:' + (l - 1) + '"' + (gid && P[gid] ? ' title="' + esc(P[gid].n) + '"' : '') + '><div class="hh-dw">' + dot + '</div><div class="hh-gift">' + gift + '</div></div>';
     }
     box.innerHTML = '<div class="hh-next" id="hhNextR">' + nextL + '</div><div class="hh-road" id="hhRoad">' + h + '</div><div class="hh-stats" id="hhStats">' + esc(statLine(g)) + '</div>';
     const road = $('hhRoad');
@@ -2865,9 +3778,18 @@ function renderSheet() {
   const off = lk == null && s.pending > 0 ? s.offer : [];
   $('hhOffer').innerHTML = off.length ? '<div class="hh-h">Pick a gift</div><div class="row">' + off.map(id => { const Q = P[id] || { n: id, step: 0, what: '' };
     return '<button data-perk="' + id + '"><b>' + esc(Q.n) + '</b><small>' + esc(Q.what) + ' ' + pct(Q.step) + '</small></button>'; }).join('') + '</div>' : '';
-  for (const b of $('hhOffer').querySelectorAll('button[data-perk]')) b.addEventListener('click', () => { if (G.train && G.train.pick && G.train.pick(g, b.dataset.perk)) { G.haptic('light'); renderSheet(); paintHome(); } });
+  for (const b of $('hhOffer').querySelectorAll('button[data-perk]')) b.addEventListener('click', () => {
+    const r = b.getBoundingClientRect(), n0 = G.train && G.train.history ? G.train.history(g).length : 0;
+    if (G.train && G.train.pick && G.train.pick(g, b.dataset.perk)) { G.haptic('light'); burstAt(r.left + r.width / 2, r.top + r.height / 2); renderSheet(); paintHome(); flashNode(n0 + 2); } });
   const pb = $('hhPlay'); pb.disabled = lk != null; pb.textContent = lk != null ? 'Locked' : 'Play as ' + GD.n;
 }
+/* a gift picked: a burst of light at the card (a fixed decor layer, removed when it ends; 10 rays) and its level's node flashes */
+function burstAt(x, y) {
+  const d = document.createElement('div'); d.className = 'hh-burst'; d.setAttribute('aria-hidden', 'true'); d.style.left = Math.round(x) + 'px'; d.style.top = Math.round(y) + 'px';
+  if (!still()) for (let i = 0; i < 10; i++) { const r = document.createElement('i'); r.style.setProperty('--a', Math.round(i * 36 + hash(i + 7) * 20) + 'deg'); d.appendChild(r); }
+  document.body.appendChild(d); setTimeout(() => d.remove(), 650);
+}
+function flashNode(lv) { const n = document.querySelector('#hhRoad .hh-node[data-lv="' + lv + '"]'); if (n) n.classList.add('hh-got'); }
 /* a small picture of one look: the hero's disc with the look on it (drawn in a 104-unit box, sized to the canvas's CSS box × DPR) */
 function lookIcon(cv, g, id) {
   const css = cv.clientWidth || 44, px = Math.round(css * DPR()); if (cv.width !== px) { cv.width = cv.height = px; }
@@ -3245,14 +4167,17 @@ window.addEventListener('resize', layoutSheet);
 function open(g) {
   cur = GODS[g] ? g : (GODS[G.god] ? G.god : 'hermes'); t0 = performance.now();
   for (const sc of document.querySelectorAll('.scr.on')) if (sc !== sh && sc.id !== 'title') sc.classList.remove('on');
-  sh.classList.add('on'); layoutSheet(); sizeVideo(); sizeMed(); renderSheet(); $('hhBody').scrollTop = 0; kick(); G.haptic('light');
+  const fresh = !sh.classList.contains('on'); sh.classList.add('on'); if (fresh) { clearTimeout(enterT); sh.classList.add('hh-enter'); enterT = setTimeout(() => sh.classList.remove('hh-enter'), 450); } layoutSheet(); sizeVideo(); sizeMed(); renderSheet(); seq(); $('hhBody').scrollTop = 0; kick(); G.haptic('light');
 }
-function close() { sh.classList.remove('on'); paintHome(); kick(); }
+function close() { sh.classList.remove('on', 'hh-enter'); paintHome(); kick(); }
 function slide(d) {
   if (still()) return; const cls = d > 0 ? 'hh-in-l' : 'hh-in-r';
   for (const el of [sh.querySelector('.hh-vid'), mcv, $('hhRoadBox')]) { if (!el) continue; el.classList.remove('hh-in-l', 'hh-in-r'); void el.offsetWidth; el.classList.add(cls); }
 }
-function shift(d) { const L = list(); cur = L[(L.indexOf(cur) + d + L.length) % L.length]; t0 = performance.now(); renderSheet(); slide(d); G.haptic('light'); }
+function shift(d) { const L = list(); cur = L[(L.indexOf(cur) + d + L.length) % L.length]; t0 = performance.now(); renderSheet(); seq(); slide(d); G.haptic('light'); }
+/* the road lights up node by node (CSS, under .hh-seq) once per open or switch, not on every re-render */
+let seqT = 0, enterT = 0;
+function seq() { const b = $('hhRoadBox'); if (!b) return; clearTimeout(seqT); b.classList.remove('hh-seq'); void b.offsetWidth; b.classList.add('hh-seq'); seqT = setTimeout(() => b.classList.remove('hh-seq'), 600); }
 for (const el of [sh.querySelector('.hh-vid'), mcv]) el.addEventListener('animationend', () => el.classList.remove('hh-in-l', 'hh-in-r'));
 $('hhX').addEventListener('click', close);
 $('hhPrev').addEventListener('click', () => shift(-1)); $('hhNext').addEventListener('click', () => shift(1));
@@ -3466,7 +4391,25 @@ st.textContent = '.god{position:relative}' +
   /* a short landscape window: the cards are one row high (sign | name): the capsule shrinks to the number alone (a badge, top right, clear of
      the longest name at Lv 10) and the bar runs along the card's foot */
   '@media (max-height:430px) and (min-aspect-ratio:4/3){#gods .god .trn-lv{top:5px;right:6px;min-width:18px;padding:3px 5px;text-align:center}#gods .god .trn-lv .w{display:none}#gods .god .trn-cb{top:auto;bottom:4px;left:12px!important;right:12px!important;width:auto;height:2px}' +
-  '#gods .god .trn-lv{left:auto!important;right:6px!important;top:5px!important}#gods .god.trn-pend::after{right:auto;left:6px;top:7px}}';
+  '#gods .god .trn-lv{left:auto!important;right:6px!important;top:5px!important}#gods .god.trn-pend::after{right:auto;left:6px;top:7px}}' +
+  /* light and motion (the owner, 2026-12-03: "polish every detail"). Everything here is decor behind the text (z-index -1 inside the end
+     screen's stacking context, pointer-events none, clipped to the block so it adds no scroll) and moves by transform / opacity only:
+     a level-up: a gold light swells behind the block and stays as a soft glow, 18 sparks rise (one-shot, CSS, pre-built gradients),
+     "Lv N" pops; the XP fill carries a light along it as it grows; the two gift cards arrive one after the other with a gold top light;
+     a pick bursts in light where the card was and "✓ <gift>" pops in. Reduced motion: no sparks, no pops; the light stays. */
+  '.trn-end{position:relative}' +
+  '.trn-fx{position:absolute;left:0;right:0;top:-16px;bottom:0;z-index:-1;pointer-events:none;overflow:hidden}' +
+  '.trn-fx>b{position:absolute;left:50%;top:16px;width:100%;height:150px;margin:-75px 0 0 -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,110,.42),rgba(245,196,81,.14) 55%,rgba(245,196,81,0));opacity:.65}' +
+  '.trn-fx.go>b{animation:trnGlow 1.3s ease-out both}@keyframes trnGlow{0%{opacity:0;transform:scale(.5)}28%{opacity:1;transform:scale(1.05)}100%{opacity:.65;transform:scale(1)}}' +
+  '.trn-fx>i{position:absolute;bottom:6px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fffbe6,rgba(255,214,110,.85) 40%,rgba(245,196,81,0) 72%);opacity:0;animation:trnSpark var(--d) cubic-bezier(.2,.6,.4,1) var(--w) both}' +
+  '@keyframes trnSpark{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}' +
+  '.trn-lvt.pop{display:inline-block;animation:trnPop .42s cubic-bezier(.2,1.5,.4,1) .12s both}@keyframes trnPop{0%{transform:scale(1);color:var(--gold)}40%{transform:scale(1.22);color:var(--gold)}100%{transform:scale(1)}}' +
+  '.trn-bar>span{position:relative;overflow:hidden}.trn-bar.go>span::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:translateX(-100%);animation:trnRun 1s ease-out .15s both}@keyframes trnRun{to{transform:translateX(260%)}}' +
+  '.trn-row .sec{position:relative;overflow:hidden}.trn-row .sec::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(90% 80% at 50% 0%,rgba(245,196,81,.18),rgba(245,196,81,0) 70%);box-shadow:inset 0 0 0 1px rgba(245,196,81,.32)}' +
+  '.trn-pick.go .trn-row .sec{animation:trnIn .24s cubic-bezier(.2,.8,.2,1) backwards}.trn-pick.go .trn-row .sec+.sec{animation-delay:.07s}@keyframes trnIn{from{opacity:.2;transform:translateY(10px)}}' +
+  '.trn-burst{position:absolute;z-index:-1;width:200px;height:120px;margin:-60px 0 0 -100px;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,200,.85),rgba(245,196,81,.35) 45%,rgba(245,196,81,0));animation:trnBurst .6s ease-out both}@keyframes trnBurst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.2)}}' +
+  '.trn-up.done{animation:trnIn .26s cubic-bezier(.2,1.3,.4,1) backwards}' +
+  '@media (prefers-reduced-motion:reduce){.trn-fx>i{display:none}.trn-fx.go>b{animation:trnFade .6s ease-out both}@keyframes trnFade{from{opacity:0}to{opacity:.65}}.trn-lvt.pop,.trn-bar.go>span::after,.trn-pick.go .trn-row .sec,.trn-up.done{animation:none}.trn-burst{animation:trnFadeOut .6s ease-out both}@keyframes trnFadeOut{from{opacity:1}to{opacity:0}}}';
 document.head.appendChild(st);
 
 /* ---------- the title cards ---------- */
@@ -3502,25 +4445,42 @@ function renderEnd() {
   if (!last) return;
   const el = box(), g = last.god, GD = G.GODS[g] || { n: g }, s = get(g);
   const w = Math.round(frac(s) * 100), w0 = last.fresh ? (s.lvl === last.fromLvl ? Math.round(frac({ xp: last.fromXp, prev: s.prev, next: s.next }) * 100) : 0) : w;
-  let h = '<div class="trn-head"><span>' + GD.n + ' Lv ' + s.lvl + '</span><span class="trn-bar"><span style="width:' + w0 + '%"></span></span><span class="x">+' + last.gain + ' XP</span></div>';
+  const fresh = last.fresh, up = fresh && s.lvl > last.fromLvl; if (up) last.up = true;
+  let h = '<div class="trn-head"><span class="trn-lvt' + (up ? ' pop' : '') + '">' + GD.n + ' Lv ' + s.lvl + '</span><span class="trn-bar' + (fresh ? ' go' : '') + '"><span style="width:' + w0 + '%"></span></span><span class="x">+' + last.gain + ' XP</span></div>';
   const off = s.offer;
   if (off.length) {
-    h += '<div class="trn-pick"><div class="trn-up">Pick one</div><div class="trn-row">' +
+    h += '<div class="trn-pick' + (fresh ? ' go' : '') + '"><div class="trn-up">Pick one</div><div class="trn-row">' +
       off.map(id => '<button class="sec" data-perk="' + id + '"><b>' + PERKS[id].n + '</b><small>' + line(id) + '</small></button>').join('') + '</div></div>';
   } else if (last.took) h += '<div class="trn-up done">✓ ' + PERKS[last.took].n + '</div>';
   el.innerHTML = h;
+  if (last.up) el.appendChild(fx(up));
   /* portrait: the block takes the width of the core's stat tiles above it, so the column edges line up (landscape: its own column) */
   const tl = document.querySelector('#eLines .tiles'), rs = tl ? [...tl.children].map(x => x.getBoundingClientRect()).filter(q => q.width) : [];
   if (rs.length) el.style.setProperty('--tw', Math.round(Math.max(...rs.map(q => q.right)) - Math.min(...rs.map(q => q.left))) + 'px'); else el.style.removeProperty('--tw');
   for (const b of el.querySelectorAll('button[data-perk]')) b.addEventListener('click', () => {
     if (b.disabled) return; for (const o of el.querySelectorAll('button[data-perk]')) o.disabled = true;
-    const id = b.dataset.perk;
+    const id = b.dataset.perk, br = b.getBoundingClientRect(), er = el.getBoundingClientRect();
     if (pick(g, id)) { last.took = id; G.haptic('light'); }
     last.fresh = false; renderEnd(); decorate();
+    if (last.took === id) burst(el, br.left - er.left + br.width / 2, br.top - er.top + br.height / 2);
   });
   if (last.fresh && w0 !== w) { const f = el.querySelector('.trn-bar>span'); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = w + '%'; })); }
   last.fresh = false;
 }
+/* the level-up light: a glow behind the block (it stays, softly) and, the first time only, 18 short sparks rising in the left and right thirds (clear of the text) (CSS, one shot) */
+const RM = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+function fx(go) {
+  const d = document.createElement('div'); d.className = 'trn-fx' + (go ? ' go' : ''); d.setAttribute('aria-hidden', 'true'); d.appendChild(document.createElement('b'));
+  /* a short landscape screen sets the label beside the cards: there the sparks rise only from the right third and not as high */
+  let flat = false; try { flat = matchMedia('(orientation: landscape) and (max-height: 430px)').matches; } catch (e) {}
+  if (go && !RM()) for (let i = 0; i < 18; i++) {
+    const r = (k => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }), sp = document.createElement('i');
+    sp.style.cssText = '--x:' + (i % 2 || flat ? 70 + r(1) * 26 : 4 + r(1) * 26).toFixed(1) + '%;--s:' + (4 + r(2) * 5).toFixed(1) + 'px;--d:' + (900 + r(3) * 700 | 0) + 'ms;--w:' + (r(4) * 320 | 0) + 'ms;--dx:' + ((r(5) - 0.5) * 24).toFixed(0) + 'px;--dy:-' + (flat ? 30 + r(6) * 20 | 0 : 40 + r(6) * 30 | 0) + 'px';
+    d.appendChild(sp);
+  }
+  return d;
+}
+function burst(el, x, y) { const b = document.createElement('div'); b.className = 'trn-burst'; b.setAttribute('aria-hidden', 'true'); b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; el.appendChild(b); setTimeout(() => b.remove(), 700); }
 const seen = new WeakSet();
 G.on('end', (S, res) => {
   if (!res || !G.GODS[res.god] || (S && seen.has(S))) return; if (S) seen.add(S);
@@ -4283,7 +5243,26 @@ G.train = {
     '.hgCdBtns{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%}',
     '.hgCdPri{width:100%}.hgCdPri:empty{display:none}.hgCdSide .pri{width:100%}',
     '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}',
-    '@media (orientation:portrait) and (max-height:600px){.hgCdSide{gap:8px}.hgSh{gap:4px}.hgSh i{width:48px;height:48px;font-size:22px}}'   /* a short upright phone: more room for the card */
+    '@media (orientation:portrait) and (max-height:600px){.hgCdSide{gap:8px}.hgSh{gap:4px}.hgSh i{width:48px;height:48px;font-size:22px}}',   /* a short upright phone: more room for the card */
+    /* light and motion (2026-12-03): the card rises in with a gold glow under it, a gold light sweeps across it once on open and once more
+       after a 7 s pause (a pseudo-element moved by transform; the picture itself never repaints), the share row's icons arrive one after another
+       (≤ 330 ms in all), each round icon has a soft top light, the primary a static gold halo */
+    '.hgCardScr.on .hgCdPv{animation:hgCdIn .3s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.hgCdPv{position:relative;isolation:isolate}',
+    '.hgCdPv::before{content:"";position:absolute;inset:-1px;z-index:2;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(245,196,81,.28)}',
+    '.hgCdPv::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:55%;z-index:3;pointer-events:none;transform:translateX(-120%) skewX(-18deg);opacity:0;' +
+      'background:linear-gradient(90deg,rgba(255,214,120,0),rgba(255,214,120,.2) 42%,rgba(255,226,150,.35) 50%,rgba(255,214,120,.2) 58%,rgba(255,214,120,0))}',
+    '.hgCardScr.on .hgCdPv::after{animation:hgCdShine 7s cubic-bezier(.4,0,.2,1) .25s 2}',
+    '@keyframes hgCdShine{0%{transform:translateX(-120%) skewX(-18deg);opacity:1}18%{transform:translateX(260%) skewX(-18deg);opacity:1}18.1%,100%{transform:translateX(260%) skewX(-18deg);opacity:0}}',
+    '@keyframes hgCdIn{from{opacity:.3;transform:translateY(16px) scale(.96)}}',
+    ".hgCardScr .hgCdPv{box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.14),0 0 56px rgba(245,196,81,.13)}",   /* the card stands in its own gold light (a shadow: no layer, no scroll) */
+    '.hgSh i{position:relative;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),var(--fill)}',
+    '.hgSh:active i{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.2),rgba(255,255,255,0) 60%),var(--fill2)}',
+    '.hgCardScr.on .hgSh i{animation:hgCdPop .26s cubic-bezier(.2,1.3,.4,1) backwards}',
+    '.hgCardScr.on .hgSh:nth-child(2) i{animation-delay:.03s}.hgCardScr.on .hgSh:nth-child(3) i{animation-delay:.06s}.hgCardScr.on .hgSh:nth-child(4) i{animation-delay:.09s}',
+    '@keyframes hgCdPop{from{opacity:0;transform:scale(.7)}}',
+    '.hgCdPri{position:relative}.hgCdPri::before{content:"";position:absolute;left:8%;right:8%;top:20%;bottom:-30%;pointer-events:none;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(245,196,81,.30),rgba(245,196,81,0))}.hgCdPri:empty::before{display:none}',
+    '@media (prefers-reduced-motion:reduce){.hgCardScr.on .hgCdPv,.hgCardScr.on .hgSh i,.hgCardScr.on .hgCdPv::after{animation:none}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -4998,7 +5977,34 @@ G.train = {
     '#onChip.on{display:inline-flex}#onChip.bad{color:var(--red)}',   /* one sign: the 🌐; the bad state (the host silent) only tints it red */
     '@media (orientation:landscape) and (max-height:540px){.onB{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h h" "st ls" "ft ls";gap:10px 20px}',
     '.onB>.sheetH h2{font-size:24px}#onSt{justify-self:start}.onF{justify-content:flex-end}#onList>.onP{min-height:44px;padding-top:4px;padding-bottom:4px}.onF .pri{min-height:48px}.onF .sec{min-height:44px}}',
-    '@media (orientation:landscape) and (max-height:380px){.onF{gap:8px}.onB{gap:8px 20px}}'
+    '@media (orientation:landscape) and (max-height:380px){.onF{gap:8px}.onB{gap:8px 20px}}',
+    /* light and motion (2026-12-03): transform / opacity on decor only (the rows are rebuilt twice a second, so a seat's join animation
+       is carried across rebuilds by a negative animation-delay). The sheet rises in; a seat lights up as a player joins (the row slides
+       in, a gold ring pulses out of the flag, a light runs along the row); the countdown chip's dot breathes, each second ticks with a
+       small pop, the last 5 seconds glow gold; START NOW has a light sweep (on its ::after: the button's box never moves); the title
+       button's gold dot sends a slow ring out */
+    '#hgOn.on .onB{animation:onRise .26s cubic-bezier(.2,.8,.2,1) backwards}@keyframes onRise{from{opacity:.35;transform:translateY(16px)}}',
+    '#hgOn::before{content:"";position:absolute;left:50%;top:0;width:min(130%,820px);height:55%;transform:translateX(-50%);pointer-events:none;z-index:-1;background:radial-gradient(55% 60% at 50% 0%,rgba(245,196,81,.13),rgba(245,196,81,0) 70%)}',
+    '#onSt{position:relative}#onSt::before{animation:onBreath 1.8s ease-in-out infinite}',
+    '@keyframes onBreath{50%{transform:scale(1.35);opacity:.55}}',
+    '#onSt.hot{color:var(--gold);box-shadow:0 0 0 1px rgba(245,196,81,.45),0 0 22px rgba(245,196,81,.28)}',
+    '#onSt .onN{display:inline-block}#onSt.tick .onN{animation:onTick .36s cubic-bezier(.2,1.4,.4,1) backwards}@keyframes onTick{from{transform:scale(1.28);opacity:.6}}',
+    '#onList>.onP{position:relative}',
+    '#onList>.onP.onJoin{animation:onJoin .34s cubic-bezier(.2,.8,.2,1) backwards}@keyframes onJoin{from{opacity:0;transform:translateX(-14px)}}',
+    '#onList>.onP.onJoin .f{position:relative}',
+    '#onList>.onP.onJoin .f::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid var(--gold);pointer-events:none;opacity:0;animation:onRing .9s ease-out var(--d,0s) both}',
+    '#onList>.onP.onJoin .f:empty::after{display:none}',   /* a seat with no flag: no ring over empty space (the row's light still runs) */
+    '@keyframes onRing{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.6)}}',
+    '#onList>.onP.onJoin::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,0),rgba(245,196,81,.22),rgba(245,196,81,0));transform:translateX(-100%);animation:onRun .9s ease-out var(--d,0s) both}',
+    '@keyframes onRun{to{transform:translateX(100%)}}',
+    '#onList>.onP.mine .f{text-shadow:none}#onList>.onP.mine{background-image:linear-gradient(90deg,rgba(245,196,81,.10),rgba(245,196,81,0) 70%)}',
+    '#onList{position:relative}',
+    '#onStart{position:relative;overflow:hidden}#onStart::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;transform:translateX(-130%) skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.45),rgba(255,255,255,0));animation:onSweep 2.6s ease-in-out .3s infinite}',
+    '@keyframes onSweep{0%{transform:translateX(-130%) skewX(-20deg)}45%,100%{transform:translateX(330%) skewX(-20deg)}}',
+    '#hgOnline::before{content:"";position:absolute;top:4px;right:4px;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--gold);box-sizing:border-box;pointer-events:none;opacity:0;animation:onDotRing 2.8s ease-out infinite}',
+    '@keyframes onDotRing{0%{opacity:.8;transform:scale(.5)}60%,100%{opacity:0;transform:scale(1.9)}}',
+    '#onChip.on{animation:onRise .24s cubic-bezier(.2,.8,.2,1) backwards}',
+    '@media (prefers-reduced-motion:reduce){#hgOn.on .onB,#onSt::before,#onSt.tick .onN,#onList>.onP.onJoin,#onList>.onP.onJoin .f::after,#onList>.onP.onJoin::after,#onStart::after,#hgOnline::before,#onChip.on{animation:none}#onStart::after,#onList>.onP.onJoin::after{display:none}}'
   ].join('\n');
   document.head.appendChild(css);
   const scr = el('div', 'scr'); scr.id = 'hgOn';
@@ -5015,16 +6021,27 @@ G.train = {
   bLeave.addEventListener('click', leave);
   function show() { scr.classList.add('on'); paint(); }
   function hide() { scr.classList.remove('on'); }
+  /* the countdown's light: a pop on each new second (carried across the rebuilds), a gold glow for the last 5 */
+  let seenR = null, seenAt = new Map(), seenFirst = 0, tickN = -1, tickAt = 0;
+  function lit(chip, left) {
+    const t = now(); if (left !== tickN) { tickN = left; tickAt = t; }
+    chip.classList.toggle('hot', left > 0 && left <= 5); chip.classList.toggle('tick', left > 0 && t - tickAt < 400);
+    const n = chip.querySelector('.onN'); if (n) n.style.animationDelay = -(t - tickAt) + 'ms';
+  }
   function paint() {
     if (!scr.classList.contains('on')) return;
     const ph = O.phase, ms = R && R.ch && R.ch.joined ? members() : [];
-    st.textContent = ''; ls.textContent = ''; ls.hidden = false; st.classList.remove('bad');
+    st.textContent = ''; ls.textContent = ''; ls.hidden = false; st.classList.remove('bad', 'hot', 'tick');
     bStart.hidden = true; bStart.textContent = 'START NOW'; bInv.hidden = false; bLeave.setAttribute('aria-label', 'Leave');
     if (ph === 'err') { st.append(O.err || 'Server unreachable'); st.classList.add('bad'); ls.hidden = true; bStart.hidden = false; bStart.textContent = 'TRY AGAIN'; bInv.hidden = true; bLeave.setAttribute('aria-label', 'Back'); return; }
     if (ph === 'conn' || ph === 'lobby' || !R || !R.ch.joined) { st.append(wsUp ? 'Finding a room…' : (tries ? 'Reconnecting…' : 'Connecting…')); ls.hidden = true; bInv.hidden = true; return; }
     const left = Math.max(0, Math.ceil((R.deadline - now()) / 1000));
-    st.append(R.deadline && left ? left + ' s' : R.deadline ? 'Starting…' : 'Waiting for host');   // the seats below say who and how many
-    for (const m of ms) { const mine = m.k === R.key, r = el('div', 'onP' + (mine ? ' mine' : '')); r.dataset.u = m.u; r.append(el('span', 'f', flag(m.c)), el('span', 'n', m.n)); if (mine) r.appendChild(el('span', 'y', 'You')); ls.appendChild(r); }
+    if (R.deadline && left) { const n = el('span', 'onN', String(left)); st.append(n, ' s'); lit(st, left); } else { st.append(R.deadline ? 'Starting…' : 'Waiting for host'); lit(st, 0); }   // the seats below say who and how many
+    const t = now(); if (seenR !== R) { seenR = R; seenAt = new Map(); seenFirst = t; }
+    for (const m of ms) { const mine = m.k === R.key, r = el('div', 'onP' + (mine ? ' mine' : '')); r.dataset.u = m.u; r.append(el('span', 'f', flag(m.c)), el('span', 'n', m.n)); if (mine) r.appendChild(el('span', 'y', 'You')); ls.appendChild(r);
+      /* a seat that appeared after the room's first paint lights up (a join); the animation goes on across the 500 ms rebuilds */
+      if (!seenAt.has(m.k)) seenAt.set(m.k, t - seenFirst < 120 ? -1 : t); const at = seenAt.get(m.k);
+      if (at > 0 && t - at < 900) { r.classList.add('onJoin'); r.style.animationDelay = -(t - at) + 'ms'; r.style.setProperty('--d', -(t - at) + 'ms'); } }
     const nb = Math.max(0, (G.BOTS + 1) - Math.min(ms.length, O.MAX));
     if (nb) { const r = el('div', 'onP bot'); r.append(el('span', 'f', '🤖'), el('span', 'n', '× ' + nb)); ls.appendChild(r); }
     bStart.hidden = !(isHost() && ms.length >= 2);
