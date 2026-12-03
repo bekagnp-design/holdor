@@ -260,3 +260,18 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
 - **Online (`90_online.js`):** a remote hero sends his legend number too (hasteT, outlawT, leapD, webR/webT, foxT, judgeT, strikeShare,
   dash), and the host clamps each to its legal range (base .. +15 %, the strike +12 %; dash per god: Hermes 0.3-0.345, Koroğlu 0.5-0.575).
 - Test hooks: `G.heroes = { open, close, shift, list, locked, level, looks, scene, frameAt, frames, drawn, god, on, playing, sparks, COS, STORY, medal }`.
+
+## Light and motion on the menu pages (the owner, 2026-12-03: "polish every detail: lighting and animations")
+- **`src/gold/js/12_menufx.js`** (+ `tests/gold/t_menufx.js`), decor only: every layer is `pointer-events:none`, behind the content; no id,
+  text or layout box changes (the test compares every core box and scroll with its CSS on and off at 6 window sizes).
+- `#mfxBg` (fixed, z 9) shows while `#title`, `#onlineScr`, `#meScr` or `#help` is the page (`html.mfx-on`); those four drop their own
+  frosted backdrop then. Inside: light pools (a 1/6-scale canvas, 12 fps), gold dust (≤ 42 sprite motes, 30 fps), a vignette, and a halo
+  at the home medallion (`#stCv`: rays in the hero's colour turned by CSS + a breathing glow) or the Online picture. The loop stops in a
+  round, when the page is hidden, or under any other `.scr.on` (`html.mfx-paused` pauses the CSS motion too).
+- A hero change spins the medallion (`#stCv`, `#hgStFx`) in with a flash (300 ms). FLEECE glints; PLAY / PLAY AGAIN / PLAY ONLINE get a
+  light sweep (`::after`) and a press flash (`::before`). The tab bar: a light slides to the current tab (`#titleLinks::before`,
+  `--mfx-ix`), the Play disc breathes (`::after`) and pulses (`::before`); its old box-shadow animation is off.
+- Pages rise in (220 ms), Me rows stagger, Rules captions fade. End screen: rank and gold pop in, the gold counts up (the DOM text
+  ends exact; `#eRank` text is never touched), a top-3 finish bursts coins on `#mfxBurst` (a canvas inside `#end`, z −1, ~2 s).
+- `prefers-reduced-motion`: the light stays, every motion stops. Hooks: `G.menufx = { on, running, frames, bursting, bursts, still, curTab, motes, sync }`.
+- Rule for animations: no overshoot past scale 1 on anything a test measures; no infinite transform on a tapped button (pseudo-elements only).
