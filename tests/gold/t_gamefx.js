@@ -3,7 +3,8 @@
 // canvas (≤ 4 px, back to rest after 150 ms); your bank flashes gold with rising coins; every god's skill leaves a light signature;
 // particles stay capped; gold stays conserved and G.step stays deterministic with the effects on; the HUD ×N chip heats and pulses,
 // the clock ticks red in the last 10 s, the skill button itself never animates (only a pseudo-element); the decor layers take no
-// touch and cover nothing; prefers-reduced-motion: no shake, no flying coins, no CSS pulses (the light stays).
+// touch and cover nothing; a spill shows one "+N" counter; the danger edge points at a lighter rival nearby (not a vanished one, and
+// coins never follow a vanished thief); prefers-reduced-motion: no shake, no flying coins, sparks fade in place, no CSS pulses (the light stays).
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const EXE = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const FILE = path.resolve(process.env.GOLD_HTML || path.join(__dirname, '..', '..', 'beta', 'index.html'));
@@ -16,7 +17,7 @@ async function open(b, w, h, rm) {
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/telegram|supabase|ERR_FAILED/i.test(m.text())) errs.push(m.text()); }); pg.errs = errs;
   await pg.route(/telegram\.org|supabase\.co/, r => r.abort());
   await pg.goto('file://' + FILE); await pg.waitForFunction(() => window.G && G.gamefx);
-  await pg.evaluate(() => { if (G.setDayGod) G.setDayGod('none'); G.beforePlay = () => true; });
+  await pg.evaluate(s => { if (G.setDayGod) G.setDayGod('none'); G.beforePlay = () => true; window.STAGE_ = eval('(' + s + ')'); }, STAGE.toString());
   await pg.locator('#play').tap(); await pg.waitForTimeout(250);
   await pg.evaluate(() => { if (!G.S || G.S.over) G.start(G.god); });
   return pg;
@@ -73,6 +74,23 @@ const frames = (pg, n) => pg.evaluate(n => new Promise(r => { let i = 0; const f
     ok(Object.values(sk.out).every(x => x === 1) && sk.conserved, 'every god\'s skill leaves its light signature (' + Object.keys(sk.out).length + ' gods); gold conserved', sk.out);
     await pg.screenshot({ path: path.join(SHOTS, 'gamefx_skills_390x844.png') });
 
+    // a spill: one "+N" counter that adds up (not a cloud of "+1"); flashes are drawn on the 'under' layer (under names and numbers)
+    const pk = await pg.evaluate(async () => { STAGE_(); await new Promise(r => setTimeout(r, 800)); const S = G.S, me = S.me; const f0 = G.gamefx.drawn.flashes; for (let i = 0; i < 9; i++) G.emit('pickup', me, { x: me.x + i * 4, y: me.y, v: i < 3 ? 2 : 1 });
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const mid = { texts: G.gamefx.texts, n: G.gamefx.pk && G.gamefx.pk.n, flashes: G.gamefx.drawn.flashes - f0 };
+      await new Promise(r => setTimeout(r, 900)); await new Promise(r => requestAnimationFrame(r)); return { mid, after: G.gamefx.texts }; });
+    ok(pk.mid.texts === 1 && pk.mid.n >= 12 && pk.mid.flashes > 0 && pk.after === 0, 'a spill shows one "+N" counter that adds up and fades; flashes draw under the heroes', pk);
+
+    // the danger edge: a lighter rival (he can rob you) within 250 units lights the screen edge on his side; none when he is far or vanished
+    const dg = await pg.evaluate(async () => { const far = STAGE_(), S = G.S, me = S.me, q = S.ps[3]; me.carry = 100; q.carry = 0; q.inv = 0; q.x = me.x + 150; q.y = me.y; S.hudT = -1;
+      await new Promise(r => setTimeout(r, 250)); const near = G.gamefx.danger, on = G.$('hgDanger').classList.contains('on'), pe = getComputedStyle(G.$('hgDanger')).pointerEvents;
+      q.inv = S.t + 5; S.hudT = -1; await new Promise(r => setTimeout(r, 250)); const inv = G.gamefx.danger.on; q.inv = 0;
+      q.x = me.x + 600; S.hudT = -1; await new Promise(r => setTimeout(r, 250)); const gone = G.gamefx.danger.on;
+      // a vanished thief: the coins do not follow him
+      const L = S.ps[4]; me.carry = 200; L.carry = 0; L.x = me.x + 20; L.y = me.y; L.inv = S.t + 5; S.pairT = {}; G.emit('rob', L, me, 40, 60); const follow = G.gamefx.follows(L); L.inv = 0;
+      return { on, near, pe, inv, gone, follow }; });
+    ok(dg.on && dg.near.on && dg.near.sides[1] > 0.4 && dg.near.sides[3] === 0 && dg.pe === 'none' && !dg.inv && !dg.gone && dg.follow === 0,
+      'danger: the edge toward a lighter rival within 250 lights up (right side here), not for a vanished or far rival; coins never follow a vanished thief', dg);
+
     // particles stay capped under a storm of events
     const cap = await pg.evaluate(async () => { const S = G.S, me = S.me, a = S.ps[1]; for (let i = 0; i < 80; i++) { G.emit('rob', a, me, 40, 80); G.emit('bank', me, 80, 160); G.emit('pickup', me, { x: me.x, y: me.y, v: 8 }); }
       await new Promise(r => requestAnimationFrame(r)); return { parts: G.gamefx.parts, bursts: G.gamefx.bursts, MAXP: G.gamefx.MAXP, MAXB: G.gamefx.MAXB }; });
@@ -120,8 +138,8 @@ const frames = (pg, n) => pg.evaluate(n => new Promise(r => { let i = 0; const f
     const rm = await pg.evaluate(async () => { const S = G.S, me = S.me, a = S.ps[1]; me.carry = 200; a.carry = 0; a.x = me.x + 20; a.y = me.y; G.step(1); let shook = 0;
       await new Promise(r => { let i = 0; const f = () => { if (G.$('c').style.transform) shook++; if (++i < 8) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); });
       me.carry = 50; me.mult = 2.8; await new Promise(r => setTimeout(r, 260)); const mx = G.$('hTL').querySelector('.mx');
-      return { reduced: G.gamefx.reduced(), robbed: me.lost > 0, shook, fly: G.gamefx.flying, bursts: G.gamefx.bursts, tint: G.gamefx.drawn.tint, mxAnim: mx && getComputedStyle(mx).animationName, skAfter: getComputedStyle(G.$('sk'), '::after').animationName }; });
-    ok(rm.reduced && rm.robbed && rm.shook === 0 && rm.fly === 0 && rm.bursts > 0 && rm.tint === 'red' && rm.mxAnim === 'none' && rm.skAfter === 'none', 'reduced motion: no shake, no flying coins, no pulses; the flashes stay', rm);
+      return { reduced: G.gamefx.reduced(), robbed: me.lost > 0, shook, moving: G.gamefx.moving, fly: G.gamefx.flying, bursts: G.gamefx.bursts, tint: G.gamefx.drawn.tint, mxAnim: mx && getComputedStyle(mx).animationName, skAfter: getComputedStyle(G.$('sk'), '::after').animationName }; });
+    ok(rm.reduced && rm.robbed && rm.shook === 0 && rm.fly === 0 && rm.moving === 0 && rm.bursts > 0 && rm.tint === 'red' && rm.mxAnim === 'none' && rm.skAfter === 'none', 'reduced motion: no shake, no flying coins, sparks fade in place, no pulses; the flashes stay', rm);
     ok(!pg.errs.length, 'reduced motion: no page errors', pg.errs);
     await pg.ctx.close();
   }

@@ -264,15 +264,22 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
 
 ## In-round light and motion (the owner, 2026-12-03: "lighting and animations ... in the game too")
 - **`src/gold/js/15_gamefx.js`** (+ `tests/gold/t_gamefx.js`): draw only, through `under` and `draw`; no rule, number, timer or gold
-  changes, no `G.rnd()` (looks use `Math.random`), nothing written into game objects. Every glow is a pre-rendered 64 px sprite (no
-  shadowBlur, no filters); at most 240 particles and 48 bursts; nothing runs while the page is hidden or the round is over.
-- Under: vault light pools (breathe, flare on a bank), a rotating light ring when vaults are about to move (the next spot fades in),
-  soft shadows, the carried-gold glow (gold → orange → white-gold as the multiplier rises to ×3; rivals only from ×1.6), speed streaks.
-- Over: coin glints, pickup sparks and your "+N" pop, the bank burst (ring, flash, rising coins), the robbery (a red flash on the victim,
-  coins flying to the thief, a ≤ 4 px / 150 ms canvas shake when it is you), each skill's light signature, embers past ×1.9, chain and
-  outlaw glows. The core's floating texts scale-pop and rise eased.
-- DOM: `#hgVig` (a warm centre, darker edges) and `#hgTint` (`.on.red|gold|blue` flash) are the first children of `#hud`, pointer-events none.
-  HUD: the ×N chip heats (gold → ember red) and pulses, carry and score bounce when they grow, the clock ticks red in the last 10 s
-  (`#hTC.hgHot`), `#sk` breathes when ready through `::after` / `::before` only (the button never moves).
-- `prefers-reduced-motion`: no shake, no flying or rising coins, no embers, no CSS pulses; the light stays.
-- Test hooks: `G.gamefx = { CF, parts, flying, bursts, texts, drawn, shake, reduced, MAXP, MAXB, heatRgb }` (`CF` switches the layers off for profiling).
+  changes, no `G.rnd()` (looks use `Math.random`), nothing written into game objects. Big glows are gradient sprites cached at their exact
+  device size and blitted unscaled (about 4x cheaper than gradient fills or upscaled bitmaps on a CPU rasteriser; sizes stay fixed while a
+  glow lives, LRU past 20 MB); no shadowBlur, no filters; at most 240 particles and 48 bursts; nothing runs while hidden or after the round.
+- Under (so names and numbers stay on top): vault rim light (breathes, flares on a bank, brightens while you bank), the rotating ring
+  before vaults move, your bank arc glowing and thickening as it fills (progress from `mod('bankT')`, like the core's arc), the greed
+  heat (gold → deep orange, a white-hot rim past ×2.4; rivals only from ×2: worth robbing), speed streaks, and every light flash.
+- Over: coin glints, pickup sparks and one "+N" counter above your name that adds up through a spill (re-pops, fades 0.4 s after the
+  last coin), the bank (a ring, coins flying from you into the vault centre), the robbery (coins flying to the thief; to the spot where
+  a vanished thief stood, never following him; a ≤ 4 px / 150 ms canvas shake when it is you), each skill's rings / bolts / web / column,
+  embers past ×1.9, chain and outlaw glows. The core's floating texts scale-pop and rise eased (no pop under reduced motion).
+- DOM: `#hgVig` (a warm centre, darker edges), `#hgTint` (`.on.red|gold|blue` flash) and `#hgDanger` (the screen edge toward the nearest
+  lighter rival within 250 units pulses faintly red; not in a vault, not while chained or vanished yourself, not for a vanished rival) are the first children
+  of `#hud`, pointer-events none. HUD: the ×N chip heats (gold → deep orange-gold with a white-hot glow; red stays for threat) and pulses,
+  carry and score bounce when they grow, the clock ticks red in the last 10 s (`#hTC.hgHot`), `#sk` breathes when ready through
+  `::after` / `::before` only (the button never moves).
+- `prefers-reduced-motion`: no shake, no flying coins, no embers, sparks fade in place, the vault ring stands and pulses, no CSS pulses;
+  the light stays.
+- Test hooks: `G.gamefx = { CF, parts, flying, bursts, texts, pk, danger, follows(p), moving, drawn, shake, reduced, MAXP, MAXB, heatRgb }`
+  (`CF` switches the layers off for profiling).
