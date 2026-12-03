@@ -7,7 +7,7 @@ set -uo pipefail
 T="$(cd "$(dirname "$0")" && pwd)"; B="$(dirname "$T")"; R="$(dirname "$B")"
 load() { su postgres -c "psql -q -v ON_ERROR_STOP=1 -o /dev/null" || { echo "load failed: $1"; exit 1; }; }
 load reset <<'SQL'
-drop table if exists hg_owned, hg_orders, hg_shop_items, hg_cards, hg_ladder_duels, hg_ladder_state, hg_ladder, hg_chat_reports, hg_chat_blocks, hg_chat, hg_alltime, hg_rounds, hg_profiles, bot_starts, war_claims, chat_reports, chat_blocks, chat_mutes, chat_msgs, chat_words, task_marks, daily_scores, scores, sessions, players, app_secrets, econ_config, wallets, ledger, econ_ops, battles, progress, chests, econ_flags, battle_limits, econ_legacy, items, summons, payments, referrals, ratings, duels, ad_views cascade;
+drop table if exists hg_pay_strays, hg_owned, hg_orders, hg_shop_items, hg_cards, hg_ladder_duels, hg_ladder_state, hg_ladder, hg_chat_reports, hg_chat_blocks, hg_chat, hg_alltime, hg_rounds, hg_profiles, bot_starts, war_claims, chat_reports, chat_blocks, chat_mutes, chat_msgs, chat_words, task_marks, daily_scores, scores, sessions, players, app_secrets, econ_config, wallets, ledger, econ_ops, battles, progress, chests, econ_flags, battle_limits, econ_legacy, items, summons, payments, referrals, ratings, duels, ad_views cascade;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
   loop execute 'drop function ' || f.sig || ' cascade'; end loop; end $$;

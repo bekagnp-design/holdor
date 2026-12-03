@@ -17,16 +17,17 @@ const ITEMS = [
   { sku: 'aura_ember', kind: 'aura', title: 'Ember aura', description: 'x', stars: 50 }, { sku: 'aura_frost', kind: 'aura', title: 'Frost aura', description: 'x', stars: 50 },
   { sku: 'aura_jade', kind: 'aura', title: 'Jade aura', description: 'x', stars: 75 }, { sku: 'trail_sparks', kind: 'trail', title: 'Spark trail', description: 'x', stars: 40 },
   { sku: 'trail_stars', kind: 'trail', title: 'Star trail', description: 'x', stars: 75 }, { sku: 'trail_petals', kind: 'trail', title: 'Petal trail', description: 'x', stars: 60 },
-  { sku: 'frame_gold', kind: 'frame', title: 'Gold name frame', description: 'x', stars: 25 }, { sku: 'medal_enamel', kind: 'medal', title: 'Enamel medallion', description: 'x', stars: 150 }];
+  { sku: 'frame_gold', kind: 'frame', title: 'Gold frame', description: 'x', stars: 25 }, { sku: 'medal_enamel', kind: 'medal', title: 'Enamel medal', description: 'x', stars: 150 }];
 
 async function setup(b, o) {
   o = o || {};
   const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: true, deviceScaleFactor: 2 });
   const pg = await ctx.newPage();
-  const M = { calls: [], fn: [], owned: (o.owned || []).slice(), equipped: [], n: 0 };
+  const M = { calls: [], fn: [], owned: (o.owned || []).slice(), equipped: [], n: 0, down: !!o.down, failEq: false, items: o.items || ITEMS };
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/telegram|ERR_FAILED|Failed to load resource/i.test(m.text())) errs.push(m.text()); });
   await pg.route(/telegram\.org/, r => r.abort());
   await pg.route(/supabase\.co/, async route => {
+    if (M.down) return route.abort();
     const rq = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
     if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     let body = null; try { body = JSON.parse(rq.postData() || 'null'); } catch (e) {}
@@ -44,8 +45,9 @@ async function setup(b, o) {
     if (name === 'tg_login') return send({ token: TOKEN, tg_id: TGID, name: 'Nino Test' });
     if (body && body.token && body.token !== TOKEN) return send({ error: 'auth' });
     if (name === 'hg_profile_get') return send({ name: 'Nino', country: 'GE' });
-    if (name === 'hg_shop') return send({ items: ITEMS, owned: M.owned.slice().sort(), equipped: M.equipped.filter(s => M.owned.includes(s)).sort() });
+    if (name === 'hg_shop') return send({ items: M.items, owned: M.owned.slice().sort(), equipped: M.equipped.filter(s => M.owned.includes(s)).sort() });
     if (name === 'hg_shop_equip') {
+      if (M.failEq) return send({ message: 'busy' }, 503);
       if (body.sku && !M.owned.includes(body.sku)) return send({ error: 'not_owned' });
       const k = s => (ITEMS.find(i => i.sku === s) || {}).kind;
       if (!body.sku) M.equipped = []; else { M.equipped = M.equipped.filter(s => k(s) !== k(body.sku)); if (body.wear) M.equipped.push(body.sku); }
@@ -216,6 +218,57 @@ async function layout(pg, label) {
       ok(res.same && res.conserved && res.control, 'cosmetics change no number: the same seeded round gives the same positions, carry, bank, score, robs and coins (a control hook that rolls G.rnd does change them)', res);
       await pg.evaluate(() => G.setMap(null));
       ok(!errs.length && await errHidden(pg), 'the seeded rounds: no page errors, #err hidden', errs);
+      await ctx.close(); }
+
+    /* ---------- 5. inside Telegram with no connection: not "Open in Telegram" ---------- */
+    { const { pg, M, errs, ctx } = await setup(b, { tg: true, down: true });
+      ok(await pg.evaluate(() => G.shop.inTG() && !G.shop.canPay()), 'in Telegram with the server down: inTG, no payments');
+      await pg.evaluate(() => G.shop.open()); await pg.waitForTimeout(300);
+      const cs = await cards(pg);
+      ok(cs.every(c => c.btn === 'Offline' && !c.dis), 'no cached answer: the buttons say Offline (tappable), never Open in Telegram', cs.map(c => c.btn));
+      ok(/No connection/.test(await pg.textContent('#shNote')), 'the hint line: No connection', await pg.textContent('#shNote'));
+      await tap(pg, '#shGrid .shCard[data-sku="aura_jade"] .shBtn');
+      ok(/No connection · try again/.test(await toast(pg)) && M.fn.length === 0, 'a tap: the toast No connection · try again, nothing sent to the Edge Function', await toast(pg));
+      M.down = false; await pg.evaluate(() => G.net.login(true)); await pg.waitForFunction(() => G.shop.canPay() && G.shop.state.items.length === 8, null, { timeout: 5000 }).catch(() => {});
+      await pg.waitForTimeout(300);
+      ok((await card(pg, 'aura_jade')).btn === '⭐ 75', 'the connection back: the server\'s prices show', await card(pg, 'aura_jade'));
+      ok(!errs.length && await errHidden(pg), 'no connection: no page errors, #err hidden', errs);
+      await ctx.close(); }
+
+    /* ---------- 6. another account's local looks, a withdrawn look, equip replay, an invoice with no callback, 320×480 ---------- */
+    { const items = ITEMS.map(i => Object.assign({ sold: i.sku !== 'trail_petals' && i.sku !== 'aura_jade' }, i)).filter(i => i.sku !== 'aura_jade');
+      const { pg, M, errs, ctx, n } = await setup(b, { tg: true, w: 320, h: 480, owned: ['trail_petals'], items, local: { u: 'someone_else', items: ITEMS, owned: ['aura_jade', 'medal_enamel'], equipped: ['aura_jade', 'medal_enamel'] } });
+      ok(!(await pg.evaluate(() => G.shop.state.owned.includes('aura_jade') || G.shop.state.owned.includes('medal_enamel'))), 'a localStorage entry of another Telegram account is ignored (its looks are not worn)', await pg.evaluate(() => G.shop.state.owned));
+      await pg.evaluate(() => G.shop.open()); await pg.waitForTimeout(500);
+      const cs = await cards(pg);
+      ok(cs.length === 7 && (cs.find(c => c.sku === 'trail_petals') || {}).btn === 'Equip' && !cs.some(c => c.sku === 'aura_jade'), 'a withdrawn look I own shows with Equip and no price; one I do not own is not shown', cs.map(c => [c.sku, c.btn]));
+      const lay = await pg.evaluate(() => { const scr = document.getElementById('hgShop'); scr.scrollTop = scr.scrollHeight;
+        const ts = [...scr.querySelectorAll('.shCard b')].map(e => ({ t: e.textContent, cut: e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 }));
+        const nr = document.getElementById('shNote').getBoundingClientRect(), pl = document.getElementById('tabPlay'), pr = pl && pl.offsetParent ? pl.getBoundingClientRect() : null;
+        const cv = scr.querySelector('.shCard canvas');
+        return { cut: ts.filter(x => x.cut).map(x => x.t), under: pr ? !(nr.bottom <= pr.top || nr.top >= pr.bottom || nr.right <= pr.left || nr.left >= pr.right) : false, cw: cv.clientWidth, w: cv.width }; });
+      ok(!lay.cut.length, '320×480: every server title is read whole (no ellipsis)', lay);
+      ok(!lay.under, '320×480: the last line is not under the raised Play tab', lay);
+      ok(lay.w === Math.round(lay.cw * 2), 'the previews are drawn at the card\'s CSS size × DPR', lay);
+      await pg.screenshot({ path: path.join(SHOTS, 'shop_320.png') });
+      // equip while the server fails: pending, replayed when the net comes back
+      M.failEq = true;
+      await tap(pg, '#shGrid .shCard[data-sku="trail_petals"] .shBtn'); await pg.waitForTimeout(400);
+      ok((await pg.evaluate(() => G.shop.state.pendingEq && G.shop.looks().join() === 'trail_petals')) && !M.equipped.length, 'an equip whose call fails stays worn locally and pending', M.equipped);
+      await pg.evaluate(() => G.shop.load()); await pg.waitForTimeout(400);
+      ok((await pg.evaluate(() => G.shop.looks().join())) === 'trail_petals', 'a load() does not throw the pending equip away');
+      M.failEq = false; await pg.evaluate(() => G.emit('net', true)); await pg.waitForTimeout(800);
+      ok(M.equipped.join() === 'trail_petals' && !(await pg.evaluate(() => G.shop.state.pendingEq)), 'the net back: the pending equip is replayed to the server', M.equipped);
+      // quick toggles: the server ends with the last tap
+      await pg.evaluate(() => { G.shop.equip('trail_petals', false); G.shop.equip('trail_petals', true); G.shop.equip('trail_petals', false); }); await pg.waitForTimeout(800);
+      ok(!M.equipped.length && !(await pg.evaluate(() => G.shop.looks().length)), 'three quick taps: the server and the phone end on the last one (off)', M.equipped);
+      // an invoice whose callback never comes
+      await pg.evaluate(() => { G.shop.invoiceWait = 600; }); const before = n('hg_shop').length;
+      await tap(pg, '#shGrid .shCard[data-sku="aura_ember"] .shBtn');
+      await pg.waitForFunction(() => window.__inv.length === 1, null, { timeout: 4000 }).catch(() => {});
+      await pg.waitForFunction(() => !G.shop.state.busy, null, { timeout: 8000 }).catch(() => {});
+      ok(!(await pg.evaluate(() => G.shop.state.busy)) && n('hg_shop').length > before && (await card(pg, 'aura_ember')).btn === '⭐ 50' && !(await card(pg, 'aura_ember')).dis, 'Telegram never calls back: the shop unlocks after the timeout and asks the server again', await card(pg, 'aura_ember'));
+      ok(!errs.length && await errHidden(pg), '320×480: no page errors, #err hidden', errs);
       await ctx.close(); }
 
     /* ---------- 4. landscape ---------- */

@@ -60,7 +60,8 @@ def S(fn, **kw):   # the Edge Function (service role)
 shop = A('hg_shop', token=None)
 items = shop['items']; P = {i['sku']: i for i in items}
 check('hg_shop(null): 8 items, no owned, nothing equipped', len(items) == 8 and shop['owned'] == [] and shop['equipped'] == [], shop)
-check('every item: sku, kind, title, description, stars and nothing else', all(set(i) == {'sku', 'kind', 'title', 'description', 'stars'} for i in items), items[0])
+check('every item: sku, kind, title, description, stars, sold and nothing else; all on sale', all(set(i) == {'sku', 'kind', 'title', 'description', 'stars', 'sold'} and i['sold'] is True for i in items), items[0])
+check('titles fit a 320 px card (<= 12 characters)', all(len(i['title']) <= 12 for i in items), [i['title'] for i in items])
 check('prices 25..150 Stars', all(25 <= i['stars'] <= 150 for i in items) and min(i['stars'] for i in items) == 25 and max(i['stars'] for i in items) == 150, [i['stars'] for i in items])
 check('kinds: aura, trail, frame, medal (all four)', {i['kind'] for i in items} == {'aura', 'trail', 'frame', 'medal'})
 check('titles fit an invoice (<= 32), descriptions <= 255', all(len(i['title']) <= 32 and len(i['description']) <= 255 for i in items))
@@ -70,10 +71,12 @@ check('an unknown token: {error:auth}', A('hg_shop', token=str(uuid.uuid4())) ==
 check('a known token: the same items, owned = []', A('hg_shop', token=TOK['A'])['items'] == items and A('hg_shop', token=TOK['A'])['owned'] == [])
 
 # ---- rights ----
-for t in ('hg_shop_items', 'hg_orders', 'hg_owned'):
+for t in ('hg_shop_items', 'hg_orders', 'hg_owned', 'hg_pay_strays'):
     check(f'{t}: RLS on, anon / authenticated have no rights', q1('select relrowsecurity from pg_class where relname = %s', t)
           and not any(q1('select has_table_privilege(%s, %s, %s)', r, t, p) for r in ('anon', 'authenticated') for p in ('select', 'insert', 'update', 'delete')))
-check('anon cannot read hg_v_revenue', not q1("select has_table_privilege('anon', 'hg_v_revenue', 'select')"))
+for v in ('hg_v_revenue', 'hg_v_to_refund'):
+    check(f'anon / authenticated cannot read {v}; it is security_invoker', not any(q1("select has_table_privilege(%s, %s, 'select')", r, v) for r in ('anon', 'authenticated'))
+          and 'security_invoker=true' in (q1("select array_to_string(reloptions, ',') from pg_class where relname = %s", v) or ''))
 PUB = {'hg_shop(uuid)', 'hg_shop_equip(uuid,text,boolean)'}
 SVC = {'hg_shop_create(uuid,text)', 'hg_pay_precheck(text,bigint,integer,text)', 'hg_pay_confirm(text,bigint,integer,text,text)', 'hg_pay_refund(text)'}
 INT = {'hg_shop_who(uuid)', 'hg_shop_oid(text)'}
@@ -108,7 +111,32 @@ check('confirm: ok, the item is the player\'s', r == {'ok': True, 'sku': 'aura_e
 r2 = cf(o1, PID['A'], 'ch_A1')
 check('confirm again with the same charge (Telegram retries): dup, nothing changes', r2.get('ok') is True and r2.get('dup') is True
       and q1('select count(*) from hg_owned where tg_id = %s', PID['A']) == 1 and q1("select count(*) from hg_orders where charge_id = 'ch_A1'") == 1, r2)
-check('confirm the same order with another charge → closed', cf(o1, PID['A'], 'ch_A1b') == {'ok': False, 'why': 'order is closed'})
+r = cf(o1, PID['A'], 'ch_A1b')
+check('the paid order paid again with another charge (the link opened twice) → an orphan row of its own, nothing more given',
+      r == {'ok': False, 'why': 'orphan'} and q("select tg_id, sku, stars, status from hg_orders where charge_id = 'ch_A1b'") == [(PID['A'], 'aura_ember', 50, 'orphan')]
+      and 'second payment of ' + o1['id'] in q1("select note from hg_orders where charge_id = 'ch_A1b'")
+      and q1("select status from hg_orders where id = %s", o1['id']) == 'paid' and q1('select count(*) from hg_owned where tg_id = %s', PID['A']) == 1, r)
+check('that second charge again (Telegram retries) → dup, still one orphan row', cf(o1, PID['A'], 'ch_A1b').get('dup') is True
+      and q1("select count(*) from hg_orders where charge_id = 'ch_A1b'") == 1)
+check('the owner sees it in hg_v_to_refund, not in hg_v_revenue', q("select src, stars, sku from hg_v_to_refund where charge_id = 'ch_A1b'") == [('order', 50, 'aura_ember')])
+check('refunding the second charge closes the orphan row and keeps the look of the first', S('hg_pay_refund', charge='ch_A1b').get('ok') is True
+      and q1("select status from hg_orders where charge_id = 'ch_A1b'") == 'refunded' and A('hg_shop', token=TOK['A'])['owned'] == ['aura_ember']
+      and q1("select count(*) from hg_v_to_refund where charge_id = 'ch_A1b'") == 0)
+uo = str(uuid.uuid4())
+r = S('hg_pay_confirm', id=uo, tg=PID['A'], stars=50, currency='XTR', charge='ch_stray1')
+check('a confirm for an unknown order → recorded in hg_pay_strays, nothing given', r == {'ok': False, 'why': 'unknown order'}
+      and q("select order_ref, tg_id, stars, currency, why from hg_pay_strays where charge_id = 'ch_stray1'") == [(uo, PID['A'], 50, 'XTR', 'unknown order')]
+      and q1("select count(*) from hg_v_to_refund where charge_id = 'ch_stray1' and src = 'stray'") == 1)
+check('the stray again (retry) → dup, one row', S('hg_pay_confirm', id=uo, tg=PID['A'], stars=50, currency='XTR', charge='ch_stray1').get('dup') is True
+      and q1("select count(*) from hg_pay_strays where charge_id = 'ch_stray1'") == 1)
+check('a garbage order id with a charge → a stray too (no exception)', S('hg_pay_confirm', id='junk', tg=PID['A'], stars=5, currency='XTR', charge='ch_stray2') == {'ok': False, 'why': 'unknown order'}
+      and q1("select order_ref from hg_pay_strays where charge_id = 'ch_stray2'") == 'junk')
+r = cf(o1, PID['B'], 'ch_stray3')
+check('a closed order paid by another payer → a stray (never an orphan row in the wrong player\'s name)', r == {'ok': False, 'why': 'order does not match'}
+      and q1("select why from hg_pay_strays where charge_id = 'ch_stray3'") == "another payer than the order's" and q1("select count(*) from hg_orders where charge_id = 'ch_stray3'") == 0)
+check('refunding a stray stamps it (and again: still ok), it leaves hg_v_to_refund', S('hg_pay_refund', charge='ch_stray1') == {'ok': True, 'stray': True}
+      and S('hg_pay_refund', charge='ch_stray1') == {'ok': True, 'stray': True} and q1("select refunded_at is not null from hg_pay_strays where charge_id = 'ch_stray1'")
+      and q1("select count(*) from hg_v_to_refund where charge_id = 'ch_stray1'") == 0)
 check('precheck a paid order → closed', pc(o1, PID['A']) == {'ok': False, 'why': 'order is closed'})
 check('create an owned item → owned', S('hg_shop_create', token=TOK['A'], sku='aura_ember') == {'error': 'owned'})
 check('B owns nothing (ownership is per player)', A('hg_shop', token=TOK['B'])['owned'] == [])
@@ -118,7 +146,7 @@ ob = S('hg_shop_create', token=TOK['B'], sku='frame_gold')
 r = cf(ob, PID['A'], 'ch_B1')
 check('confirm by another payer → failed, nothing given', r == {'ok': False, 'why': 'order does not match'} and q1('select status from hg_orders where id = %s', ob['id']) == 'failed'
       and A('hg_shop', token=TOK['B'])['owned'] == [] and A('hg_shop', token=TOK['A'])['owned'] == ['aura_ember'], r)
-check('a charge id counts once: another order confirmed with a used charge → closed', cf(S('hg_shop_create', token=TOK['B'], sku='trail_sparks'), PID['B'], 'ch_A1') == {'ok': False, 'why': 'order is closed'})
+check('a charge id counts once: another order confirmed with a used charge → closed', cf(S('hg_shop_create', token=TOK['B'], sku='trail_sparks'), PID['B'], 'ch_A1') == {'ok': False, 'why': 'order is closed', 'dup': True})
 
 # two invoices for one look, both paid: the second is an orphan (refund by hand)
 c1 = S('hg_shop_create', token=TOK['C'], sku='medal_enamel'); c2 = S('hg_shop_create', token=TOK['C'], sku='medal_enamel')
@@ -160,13 +188,32 @@ q("update hg_shop_items set active = false where sku = 'trail_petals'")
 d1 = None
 check('a withdrawn item is not sold (bad_item) and not listed', S('hg_shop_create', token=TOK['D'], sku='trail_petals') == {'error': 'bad_item'}
       and 'trail_petals' not in [i['sku'] for i in A('hg_shop', token=None)['items']])
+q("update hg_shop_items set active = false where sku = 'trail_stars'")   # A owns it
+sa = A('hg_shop', token=TOK['A'])
+check('a withdrawn look I own still comes in my hg_shop (sold:false), so I can wear it; others do not see it', [i['sold'] for i in sa['items'] if i['sku'] == 'trail_stars'] == [False]
+      and 'trail_stars' not in [i['sku'] for i in A('hg_shop', token=TOK['B'])['items']]
+      and A('hg_shop_equip', token=TOK['A'], sku='trail_stars', wear=True)['equipped'] == ['trail_stars']
+      and A('hg_shop_equip', token=TOK['A'], sku='trail_stars', wear=False)['equipped'] == [], sa['items'])
+load('g4')
+check('re-running g4 does not sell a withdrawn look again', q1("select active from hg_shop_items where sku = 'trail_stars'") is False)
+q("update hg_shop_items set active = true where sku = 'trail_stars'")
 q("update hg_shop_items set active = true where sku = 'trail_petals'")
 d1 = S('hg_shop_create', token=TOK['D'], sku='trail_petals')
 q("update hg_shop_items set active = false where sku = 'trail_petals'")
 check('precheck of an order whose item was withdrawn → item gone', pc(d1, PID['D']) == {'ok': False, 'why': 'item gone'})
+r = cf(d1, PID['D'], 'ch_D1')
+check('withdrawn between the check and the payment: still given (it was paid for)', r == {'ok': True, 'sku': 'trail_petals'} and 'trail_petals' in A('hg_shop', token=TOK['D'])['owned'], r)
+q("update hg_shop_items set active = true where sku = 'trail_petals'")
+q("update hg_shop_items set stars = 999 where sku = 'aura_jade'")
 load('g4')
-check('re-running g4 puts the catalogue back as written (active, same prices)', A('hg_shop', token=None)['items'] == items)
-for i in range(19): S('hg_shop_create', token=TOK['D'], sku='trail_sparks')
+check('re-running g4 puts the catalogue back as written (same prices, titles)', A('hg_shop', token=None)['items'] == items)
+d2 = S('hg_shop_create', token=TOK['D'], sku='aura_jade')
+q("update hg_orders set created_at = now() - interval '25 hours' where id = %s", d2['id'])
+check('precheck of a pending order older than 24 h → order expired', pc(d2, PID['D']) == {'ok': False, 'why': 'order expired'})
+q("update hg_orders set created_at = now() - interval '23 hours' where id = %s", d2['id'])
+check('… and 23 h old → ok', pc(d2, PID['D']) == {'ok': True})
+q("update hg_orders set status = 'failed' where id = %s", d2['id'])
+for i in range(20): S('hg_shop_create', token=TOK['D'], sku='trail_sparks')
 check('20 open orders in an hour, the 21st → too_many', S('hg_shop_create', token=TOK['D'], sku='trail_sparks') == {'error': 'too_many'}
       and q1("select count(*) from hg_orders where tg_id = %s and status = 'pending'", PID['D']) == 20)
 q("update hg_orders set created_at = now() - interval '2 hours' where tg_id = %s", PID['D'])
