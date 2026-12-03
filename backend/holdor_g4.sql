@@ -22,7 +22,7 @@
 --  hg_owned        what a player owns (one row per sku, from the paid order) and whether it is equipped (one per kind).
 --  hg_shop(token)                     -> {items:[{sku, kind, title, description, stars, sold}], owned:[sku], equipped:[sku]};
 --                                        sold = true for the looks on sale; a withdrawn look the caller owns comes too, with
---                                        sold = false (so he can still wear it or take it off). A null token gives owned =
+--                                        sold = false (so they can still wear it or take it off). A null token gives owned =
 --                                        equipped = []; an unknown token {error:'auth'}.
 --  hg_shop_equip(token, sku, wear)    -> {ok:true, equipped:[sku]} | {error:'auth'|'not_owned'}: equips an owned look (and
 --                                        takes off the other of its kind) or takes it off. sku null + wear false = all off.
@@ -95,8 +95,8 @@ insert into hg_shop_items (sku, kind, title, description, stars, sort) values
   ('aura_ember',   'aura',  'Ember aura',       'A slow ember glow around your hero. A look only: it changes no number in the game.', 50, 10),
   ('aura_frost',   'aura',  'Frost aura',       'A cold blue shimmer around your hero. A look only: it changes no number in the game.', 50, 20),
   ('aura_jade',    'aura',  'Jade aura',        'A green enamel glow around your hero. A look only: it changes no number in the game.', 75, 30),
-  ('trail_sparks', 'trail', 'Spark trail',      'Sparks follow your hero as he runs. A look only: it changes no number in the game.', 40, 40),
-  ('trail_stars',  'trail', 'Star trail',       'Small stars follow your hero as he runs. A look only: it changes no number in the game.', 75, 50),
+  ('trail_sparks', 'trail', 'Spark trail',      'Sparks follow your hero on the run. A look only: it changes no number in the game.', 40, 40),
+  ('trail_stars',  'trail', 'Star trail',       'Small stars follow your hero on the run. A look only: it changes no number in the game.', 75, 50),
   ('trail_petals', 'trail', 'Petal trail',      'Petals drift behind your hero. A look only: it changes no number in the game.', 60, 60),
   ('frame_gold',   'frame', 'Gold frame',       'A gold frame around your name over your hero. A look only: it changes no number in the game.', 25, 70),
   ('medal_enamel', 'medal', 'Enamel medal',     'A jewelled enamel rim for your home medallion and your hero. A look only: it changes no number in the game.', 150, 80)

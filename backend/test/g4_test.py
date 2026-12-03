@@ -123,20 +123,21 @@ check('refunding the second charge closes the orphan row and keeps the look of t
       and q1("select status from hg_orders where charge_id = 'ch_A1b'") == 'refunded' and A('hg_shop', token=TOK['A'])['owned'] == ['aura_ember']
       and q1("select count(*) from hg_v_to_refund where charge_id = 'ch_A1b'") == 0)
 uo = str(uuid.uuid4())
-r = S('hg_pay_confirm', id=uo, tg=PID['A'], stars=50, currency='XTR', charge='ch_stray1')
+RUN = uuid.uuid4().hex[:8]; CH1, CH2, CH3 = 'ch_stray1_' + RUN, 'ch_stray2_' + RUN, 'ch_stray3_' + RUN   # fresh charges each run (the local db keeps old rows)
+r = S('hg_pay_confirm', id=uo, tg=PID['A'], stars=50, currency='XTR', charge=CH1)
 check('a confirm for an unknown order → recorded in hg_pay_strays, nothing given', r == {'ok': False, 'why': 'unknown order'}
-      and q("select order_ref, tg_id, stars, currency, why from hg_pay_strays where charge_id = 'ch_stray1'") == [(uo, PID['A'], 50, 'XTR', 'unknown order')]
-      and q1("select count(*) from hg_v_to_refund where charge_id = 'ch_stray1' and src = 'stray'") == 1)
-check('the stray again (retry) → dup, one row', S('hg_pay_confirm', id=uo, tg=PID['A'], stars=50, currency='XTR', charge='ch_stray1').get('dup') is True
-      and q1("select count(*) from hg_pay_strays where charge_id = 'ch_stray1'") == 1)
-check('a garbage order id with a charge → a stray too (no exception)', S('hg_pay_confirm', id='junk', tg=PID['A'], stars=5, currency='XTR', charge='ch_stray2') == {'ok': False, 'why': 'unknown order'}
-      and q1("select order_ref from hg_pay_strays where charge_id = 'ch_stray2'") == 'junk')
-r = cf(o1, PID['B'], 'ch_stray3')
+      and q("select order_ref, tg_id, stars, currency, why from hg_pay_strays where charge_id = %s", CH1) == [(uo, PID['A'], 50, 'XTR', 'unknown order')]
+      and q1("select count(*) from hg_v_to_refund where charge_id = %s and src = 'stray'", CH1) == 1)
+check('the stray again (retry) → dup, one row', S('hg_pay_confirm', id=uo, tg=PID['A'], stars=50, currency='XTR', charge=CH1).get('dup') is True
+      and q1("select count(*) from hg_pay_strays where charge_id = %s", CH1) == 1)
+check('a garbage order id with a charge → a stray too (no exception)', S('hg_pay_confirm', id='junk', tg=PID['A'], stars=5, currency='XTR', charge=CH2) == {'ok': False, 'why': 'unknown order'}
+      and q1("select order_ref from hg_pay_strays where charge_id = %s", CH2) == 'junk')
+r = cf(o1, PID['B'], CH3)
 check('a closed order paid by another payer → a stray (never an orphan row in the wrong player\'s name)', r == {'ok': False, 'why': 'order does not match'}
-      and q1("select why from hg_pay_strays where charge_id = 'ch_stray3'") == "another payer than the order's" and q1("select count(*) from hg_orders where charge_id = 'ch_stray3'") == 0)
-check('refunding a stray stamps it (and again: still ok), it leaves hg_v_to_refund', S('hg_pay_refund', charge='ch_stray1') == {'ok': True, 'stray': True}
-      and S('hg_pay_refund', charge='ch_stray1') == {'ok': True, 'stray': True} and q1("select refunded_at is not null from hg_pay_strays where charge_id = 'ch_stray1'")
-      and q1("select count(*) from hg_v_to_refund where charge_id = 'ch_stray1'") == 0)
+      and q1("select why from hg_pay_strays where charge_id = %s", CH3) == "another payer than the order's" and q1("select count(*) from hg_orders where charge_id = %s", CH3) == 0)
+check('refunding a stray stamps it (and again: still ok), it leaves hg_v_to_refund', S('hg_pay_refund', charge=CH1) == {'ok': True, 'stray': True}
+      and S('hg_pay_refund', charge=CH1) == {'ok': True, 'stray': True} and q1("select refunded_at is not null from hg_pay_strays where charge_id = %s", CH1)
+      and q1("select count(*) from hg_v_to_refund where charge_id = %s", CH1) == 0)
 check('precheck a paid order → closed', pc(o1, PID['A']) == {'ok': False, 'why': 'order is closed'})
 check('create an owned item → owned', S('hg_shop_create', token=TOK['A'], sku='aura_ember') == {'error': 'owned'})
 check('B owns nothing (ownership is per player)', A('hg_shop', token=TOK['B'])['owned'] == [])
