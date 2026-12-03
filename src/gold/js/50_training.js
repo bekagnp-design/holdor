@@ -128,7 +128,26 @@ st.textContent = '.god{position:relative}' +
   /* a short landscape window: the cards are one row high (sign | name): the capsule shrinks to the number alone (a badge, top right, clear of
      the longest name at Lv 10) and the bar runs along the card's foot */
   '@media (max-height:430px) and (min-aspect-ratio:4/3){#gods .god .trn-lv{top:5px;right:6px;min-width:18px;padding:3px 5px;text-align:center}#gods .god .trn-lv .w{display:none}#gods .god .trn-cb{top:auto;bottom:4px;left:12px!important;right:12px!important;width:auto;height:2px}' +
-  '#gods .god .trn-lv{left:auto!important;right:6px!important;top:5px!important}#gods .god.trn-pend::after{right:auto;left:6px;top:7px}}';
+  '#gods .god .trn-lv{left:auto!important;right:6px!important;top:5px!important}#gods .god.trn-pend::after{right:auto;left:6px;top:7px}}' +
+  /* light and motion (the owner, 2026-12-03: "polish every detail"). Everything here is decor behind the text (z-index -1 inside the end
+     screen's stacking context, pointer-events none, clipped to the block so it adds no scroll) and moves by transform / opacity only:
+     a level-up: a gold light swells behind the block and stays as a soft glow, 18 sparks rise (one-shot, CSS, pre-built gradients),
+     "Lv N" pops; the XP fill carries a light along it as it grows; the two gift cards arrive one after the other with a gold top light;
+     a pick bursts in light where the card was and "✓ <gift>" pops in. Reduced motion: no sparks, no pops; the light stays. */
+  '.trn-end{position:relative}' +
+  '.trn-fx{position:absolute;left:0;right:0;top:-64px;bottom:0;z-index:-1;pointer-events:none;overflow:hidden}' +
+  '.trn-fx>b{position:absolute;left:50%;top:64px;width:100%;height:150px;margin:-75px 0 0 -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,110,.42),rgba(245,196,81,.14) 55%,rgba(245,196,81,0));opacity:.4}' +
+  '.trn-fx.go>b{animation:trnGlow 1.3s ease-out both}@keyframes trnGlow{0%{opacity:0;transform:scale(.5)}28%{opacity:1;transform:scale(1.05)}100%{opacity:.4;transform:scale(1)}}' +
+  '.trn-fx>i{position:absolute;bottom:6px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fffbe6,rgba(255,214,110,.85) 40%,rgba(245,196,81,0) 72%);opacity:0;animation:trnSpark var(--d) cubic-bezier(.2,.6,.4,1) var(--w) both}' +
+  '@keyframes trnSpark{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}' +
+  '.trn-lvt.pop{display:inline-block;animation:trnPop .42s cubic-bezier(.2,1.5,.4,1) .12s both}@keyframes trnPop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}' +
+  '.trn-lvt.pop{color:var(--gold)}' +
+  '.trn-bar>span{position:relative;overflow:hidden}.trn-bar.go>span::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:translateX(-100%);animation:trnRun 1s ease-out .15s both}@keyframes trnRun{to{transform:translateX(260%)}}' +
+  '.trn-row .sec{position:relative;overflow:hidden}.trn-row .sec::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(90% 80% at 50% 0%,rgba(245,196,81,.18),rgba(245,196,81,0) 70%);box-shadow:inset 0 0 0 1px rgba(245,196,81,.32)}' +
+  '.trn-pick.go .trn-row .sec{animation:trnIn .24s cubic-bezier(.2,.8,.2,1) backwards}.trn-pick.go .trn-row .sec+.sec{animation-delay:.07s}@keyframes trnIn{from{opacity:.2;transform:translateY(10px)}}' +
+  '.trn-burst{position:absolute;z-index:-1;width:200px;height:120px;margin:-60px 0 0 -100px;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,200,.85),rgba(245,196,81,.35) 45%,rgba(245,196,81,0));animation:trnBurst .6s ease-out both}@keyframes trnBurst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.2)}}' +
+  '.trn-up.done{animation:trnIn .26s cubic-bezier(.2,1.3,.4,1) backwards}' +
+  '@media (prefers-reduced-motion:reduce){.trn-fx>i{display:none}.trn-fx.go>b{animation:trnFade .6s ease-out both}@keyframes trnFade{from{opacity:0}to{opacity:.4}}.trn-lvt.pop,.trn-bar.go>span::after,.trn-pick.go .trn-row .sec,.trn-up.done{animation:none}.trn-burst{animation:trnFadeOut .6s ease-out both}@keyframes trnFadeOut{from{opacity:1}to{opacity:0}}}';
 document.head.appendChild(st);
 
 /* ---------- the title cards ---------- */
@@ -164,25 +183,40 @@ function renderEnd() {
   if (!last) return;
   const el = box(), g = last.god, GD = G.GODS[g] || { n: g }, s = get(g);
   const w = Math.round(frac(s) * 100), w0 = last.fresh ? (s.lvl === last.fromLvl ? Math.round(frac({ xp: last.fromXp, prev: s.prev, next: s.next }) * 100) : 0) : w;
-  let h = '<div class="trn-head"><span>' + GD.n + ' Lv ' + s.lvl + '</span><span class="trn-bar"><span style="width:' + w0 + '%"></span></span><span class="x">+' + last.gain + ' XP</span></div>';
+  const fresh = last.fresh, up = fresh && s.lvl > last.fromLvl; if (up) last.up = true;
+  let h = '<div class="trn-head"><span class="trn-lvt' + (up ? ' pop' : '') + '">' + GD.n + ' Lv ' + s.lvl + '</span><span class="trn-bar' + (fresh ? ' go' : '') + '"><span style="width:' + w0 + '%"></span></span><span class="x">+' + last.gain + ' XP</span></div>';
   const off = s.offer;
   if (off.length) {
-    h += '<div class="trn-pick"><div class="trn-up">Pick one</div><div class="trn-row">' +
+    h += '<div class="trn-pick' + (fresh ? ' go' : '') + '"><div class="trn-up">Pick one</div><div class="trn-row">' +
       off.map(id => '<button class="sec" data-perk="' + id + '"><b>' + PERKS[id].n + '</b><small>' + line(id) + '</small></button>').join('') + '</div></div>';
   } else if (last.took) h += '<div class="trn-up done">✓ ' + PERKS[last.took].n + '</div>';
   el.innerHTML = h;
+  if (last.up) el.appendChild(fx(up));
   /* portrait: the block takes the width of the core's stat tiles above it, so the column edges line up (landscape: its own column) */
   const tl = document.querySelector('#eLines .tiles'), rs = tl ? [...tl.children].map(x => x.getBoundingClientRect()).filter(q => q.width) : [];
   if (rs.length) el.style.setProperty('--tw', Math.round(Math.max(...rs.map(q => q.right)) - Math.min(...rs.map(q => q.left))) + 'px'); else el.style.removeProperty('--tw');
   for (const b of el.querySelectorAll('button[data-perk]')) b.addEventListener('click', () => {
     if (b.disabled) return; for (const o of el.querySelectorAll('button[data-perk]')) o.disabled = true;
-    const id = b.dataset.perk;
+    const id = b.dataset.perk, br = b.getBoundingClientRect(), er = el.getBoundingClientRect();
     if (pick(g, id)) { last.took = id; G.haptic('light'); }
     last.fresh = false; renderEnd(); decorate();
+    if (last.took === id) burst(el, br.left - er.left + br.width / 2, br.top - er.top + br.height / 2);
   });
   if (last.fresh && w0 !== w) { const f = el.querySelector('.trn-bar>span'); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = w + '%'; })); }
   last.fresh = false;
 }
+/* the level-up light: a glow behind the block (it stays, softly) and, the first time only, 18 rising sparks (CSS, one shot) */
+const RM = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+function fx(go) {
+  const d = document.createElement('div'); d.className = 'trn-fx' + (go ? ' go' : ''); d.setAttribute('aria-hidden', 'true'); d.appendChild(document.createElement('b'));
+  if (go && !RM()) for (let i = 0; i < 18; i++) {
+    const r = (k => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }), sp = document.createElement('i');
+    sp.style.cssText = '--x:' + (8 + r(1) * 84).toFixed(1) + '%;--s:' + (4 + r(2) * 5).toFixed(1) + 'px;--d:' + (900 + r(3) * 700 | 0) + 'ms;--w:' + (r(4) * 320 | 0) + 'ms;--dx:' + ((r(5) - 0.5) * 50).toFixed(0) + 'px;--dy:-' + (60 + r(6) * 70 | 0) + 'px';
+    d.appendChild(sp);
+  }
+  return d;
+}
+function burst(el, x, y) { const b = document.createElement('div'); b.className = 'trn-burst'; b.setAttribute('aria-hidden', 'true'); b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; el.appendChild(b); setTimeout(() => b.remove(), 700); }
 const seen = new WeakSet();
 G.on('end', (S, res) => {
   if (!res || !G.GODS[res.god] || (S && seen.has(S))) return; if (S) seen.add(S);

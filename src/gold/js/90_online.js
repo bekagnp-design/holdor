@@ -542,7 +542,33 @@
     '#onChip.on{display:inline-flex}#onChip.bad{color:var(--red)}',   /* one sign: the 🌐; the bad state (the host silent) only tints it red */
     '@media (orientation:landscape) and (max-height:540px){.onB{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h h" "st ls" "ft ls";gap:10px 20px}',
     '.onB>.sheetH h2{font-size:24px}#onSt{justify-self:start}.onF{justify-content:flex-end}#onList>.onP{min-height:44px;padding-top:4px;padding-bottom:4px}.onF .pri{min-height:48px}.onF .sec{min-height:44px}}',
-    '@media (orientation:landscape) and (max-height:380px){.onF{gap:8px}.onB{gap:8px 20px}}'
+    '@media (orientation:landscape) and (max-height:380px){.onF{gap:8px}.onB{gap:8px 20px}}',
+    /* light and motion (2026-12-03): transform / opacity on decor only (the rows are rebuilt twice a second, so a seat's join animation
+       is carried across rebuilds by a negative animation-delay). The sheet rises in; a seat lights up as a player joins (the row slides
+       in, a gold ring pulses out of the flag, a light runs along the row); the countdown chip's dot breathes, each second ticks with a
+       small pop, the last 5 seconds glow gold; START NOW has a light sweep (on its ::after: the button's box never moves); the title
+       button's gold dot sends a slow ring out */
+    '#hgOn.on .onB{animation:onRise .26s cubic-bezier(.2,.8,.2,1) backwards}@keyframes onRise{from{opacity:.35;transform:translateY(16px)}}',
+    '#hgOn::before{content:"";position:absolute;left:50%;top:0;width:min(130%,820px);height:55%;transform:translateX(-50%);pointer-events:none;z-index:-1;background:radial-gradient(55% 60% at 50% 0%,rgba(245,196,81,.13),rgba(245,196,81,0) 70%)}',
+    '#onSt{position:relative}#onSt::before{animation:onBreath 1.8s ease-in-out infinite}',
+    '@keyframes onBreath{50%{transform:scale(1.35);opacity:.55}}',
+    '#onSt.hot{color:var(--gold);box-shadow:0 0 0 1px rgba(245,196,81,.45),0 0 22px rgba(245,196,81,.28)}',
+    '#onSt .onN{display:inline-block}#onSt.tick .onN{animation:onTick .36s cubic-bezier(.2,1.4,.4,1) backwards}@keyframes onTick{from{transform:scale(1.28);opacity:.6}}',
+    '#onList>.onP{position:relative}',
+    '#onList>.onP.onJoin{animation:onJoin .34s cubic-bezier(.2,.8,.2,1) backwards}@keyframes onJoin{from{opacity:0;transform:translateX(-14px)}}',
+    '#onList>.onP.onJoin .f{position:relative}',
+    '#onList>.onP.onJoin .f::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid var(--gold);pointer-events:none;opacity:0;animation:onRing .9s ease-out var(--d,0s) both}',
+    '@keyframes onRing{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.6)}}',
+    '#onList>.onP.onJoin::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,0),rgba(245,196,81,.22),rgba(245,196,81,0));transform:translateX(-100%);animation:onRun .9s ease-out var(--d,0s) both}',
+    '@keyframes onRun{to{transform:translateX(100%)}}',
+    '#onList>.onP.mine .f{text-shadow:none}#onList>.onP.mine{background-image:linear-gradient(90deg,rgba(245,196,81,.10),rgba(245,196,81,0) 70%)}',
+    '#onList{position:relative}',
+    '#onStart{position:relative;overflow:hidden}#onStart::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;transform:translateX(-130%) skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.45),rgba(255,255,255,0));animation:onSweep 2.6s ease-in-out .3s infinite}',
+    '@keyframes onSweep{0%{transform:translateX(-130%) skewX(-20deg)}45%,100%{transform:translateX(330%) skewX(-20deg)}}',
+    '#hgOnline::before{content:"";position:absolute;top:4px;right:4px;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--gold);box-sizing:border-box;pointer-events:none;opacity:0;animation:onDotRing 2.8s ease-out infinite}',
+    '@keyframes onDotRing{0%{opacity:.8;transform:scale(.5)}60%,100%{opacity:0;transform:scale(1.9)}}',
+    '#onChip.on{animation:onRise .24s cubic-bezier(.2,.8,.2,1) backwards}',
+    '@media (prefers-reduced-motion:reduce){#hgOn.on .onB,#onSt::before,#onSt.tick .onN,#onList>.onP.onJoin,#onList>.onP.onJoin .f::after,#onList>.onP.onJoin::after,#onStart::after,#hgOnline::before,#onChip.on{animation:none}#onStart::after,#onList>.onP.onJoin::after{display:none}}'
   ].join('\n');
   document.head.appendChild(css);
   const scr = el('div', 'scr'); scr.id = 'hgOn';
@@ -559,16 +585,27 @@
   bLeave.addEventListener('click', leave);
   function show() { scr.classList.add('on'); paint(); }
   function hide() { scr.classList.remove('on'); }
+  /* the countdown's light: a pop on each new second (carried across the rebuilds), a gold glow for the last 5 */
+  let seenR = null, seenAt = new Map(), seenFirst = 0, tickN = -1, tickAt = 0;
+  function lit(chip, left) {
+    const t = now(); if (left !== tickN) { tickN = left; tickAt = t; }
+    chip.classList.toggle('hot', left > 0 && left <= 5); chip.classList.toggle('tick', left > 0 && t - tickAt < 400);
+    const n = chip.querySelector('.onN'); if (n) n.style.animationDelay = -(t - tickAt) + 'ms';
+  }
   function paint() {
     if (!scr.classList.contains('on')) return;
     const ph = O.phase, ms = R && R.ch && R.ch.joined ? members() : [];
-    st.textContent = ''; ls.textContent = ''; ls.hidden = false; st.classList.remove('bad');
+    st.textContent = ''; ls.textContent = ''; ls.hidden = false; st.classList.remove('bad', 'hot', 'tick');
     bStart.hidden = true; bStart.textContent = 'START NOW'; bInv.hidden = false; bLeave.setAttribute('aria-label', 'Leave');
     if (ph === 'err') { st.append(O.err || 'Server unreachable'); st.classList.add('bad'); ls.hidden = true; bStart.hidden = false; bStart.textContent = 'TRY AGAIN'; bInv.hidden = true; bLeave.setAttribute('aria-label', 'Back'); return; }
     if (ph === 'conn' || ph === 'lobby' || !R || !R.ch.joined) { st.append(wsUp ? 'Finding a room…' : (tries ? 'Reconnecting…' : 'Connecting…')); ls.hidden = true; bInv.hidden = true; return; }
     const left = Math.max(0, Math.ceil((R.deadline - now()) / 1000));
-    st.append(R.deadline && left ? left + ' s' : R.deadline ? 'Starting…' : 'Waiting for host');   // the seats below say who and how many
-    for (const m of ms) { const mine = m.k === R.key, r = el('div', 'onP' + (mine ? ' mine' : '')); r.dataset.u = m.u; r.append(el('span', 'f', flag(m.c)), el('span', 'n', m.n)); if (mine) r.appendChild(el('span', 'y', 'You')); ls.appendChild(r); }
+    if (R.deadline && left) { const n = el('span', 'onN', String(left)); st.append(n, ' s'); lit(st, left); } else { st.append(R.deadline ? 'Starting…' : 'Waiting for host'); lit(st, 0); }   // the seats below say who and how many
+    const t = now(); if (seenR !== R) { seenR = R; seenAt = new Map(); seenFirst = t; }
+    for (const m of ms) { const mine = m.k === R.key, r = el('div', 'onP' + (mine ? ' mine' : '')); r.dataset.u = m.u; r.append(el('span', 'f', flag(m.c)), el('span', 'n', m.n)); if (mine) r.appendChild(el('span', 'y', 'You')); ls.appendChild(r);
+      /* a seat that appeared after the room's first paint lights up (a join); the animation goes on across the 500 ms rebuilds */
+      if (!seenAt.has(m.k)) seenAt.set(m.k, t - seenFirst < 120 ? -1 : t); const at = seenAt.get(m.k);
+      if (at > 0 && t - at < 900) { r.classList.add('onJoin'); r.style.animationDelay = -(t - at) + 'ms'; r.style.setProperty('--d', -(t - at) + 'ms'); } }
     const nb = Math.max(0, (G.BOTS + 1) - Math.min(ms.length, O.MAX));
     if (nb) { const r = el('div', 'onP bot'); r.append(el('span', 'f', '🤖'), el('span', 'n', '× ' + nb)); ls.appendChild(r); }
     bStart.hidden = !(isHost() && ms.length >= 2);
