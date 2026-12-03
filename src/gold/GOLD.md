@@ -265,13 +265,24 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
 - **`src/gold/js/12_menufx.js`** (+ `tests/gold/t_menufx.js`), decor only: every layer is `pointer-events:none`, behind the content; no id,
   text or layout box changes (the test compares every core box and scroll with its CSS on and off at 6 window sizes).
 - `#mfxBg` (fixed, z 9) shows while `#title`, `#onlineScr`, `#meScr` or `#help` is the page (`html.mfx-on`); those four drop their own
-  frosted backdrop then. Inside: light pools (a 1/6-scale canvas, 12 fps), gold dust (≤ 42 sprite motes, 30 fps), a vignette, and a halo
-  at the home medallion (`#stCv`: rays in the hero's colour turned by CSS + a breathing glow) or the Online picture. The loop stops in a
+  frosted backdrop then, and the frozen game canvas `#c` is `visibility:hidden` under it (`G.menufx.on` is true then: the draw owner may
+  skip redrawing it). Inside: light pools (a 1/6-scale canvas, 10 fps), gold dust (≤ 28 sprite motes, 24 fps; the big soft ones only in
+  the upper half), a vignette, and a halo at the home medallion (`#stCv`: a breathing glow + 9 soft CSS rays, a masked
+  `repeating-conic-gradient` in `--mfx-rgb`, turned by the compositor) or the Online picture. A hero change only swaps the colour
+  variable; the halo is placed on resize / scroll / a ResizeObserver on the pages' children, never by polling. The loop stops in a
   round, when the page is hidden, or under any other `.scr.on` (`html.mfx-paused` pauses the CSS motion too).
+- PLAY is the dominant button (core CSS in `index.tpl.html`, the owner: "PLAY in the middle and bigger"): 68 px tall (62 / 58 on shorter
+  upright phones, 62 / 54 sideways), 24 px letter-spaced word; on a ≤ 600 px upright window `#title` keeps 92 px clear at the bottom so the
+  tab bar's raised disc never sits over PLAY. Where the disc's glow would still touch PLAY, `html.mfx-tight` turns its ring off.
+- The picker's selected card has an inset glow only (the `#gods` scroller clipped the old outer blur into a dark square box).
 - A hero change spins the medallion (`#stCv`, `#hgStFx`) in with a flash (300 ms). FLEECE glints; PLAY / PLAY AGAIN / PLAY ONLINE get a
   light sweep (`::after`) and a press flash (`::before`). The tab bar: a light slides to the current tab (`#titleLinks::before`,
   `--mfx-ix`), the Play disc breathes (`::after`) and pulses (`::before`); its old box-shadow animation is off.
-- Pages rise in (220 ms), Me rows stagger, Rules captions fade. End screen: rank and gold pop in, the gold counts up (the DOM text
-  ends exact; `#eRank` text is never touched), a top-3 finish bursts coins on `#mfxBurst` (a canvas inside `#end`, z −1, ~2 s).
-- `prefers-reduced-motion`: the light stays, every motion stops. Hooks: `G.menufx = { on, running, frames, bursting, bursts, still, curTab, motes, sync }`.
+- Pages rise in (220 ms), Me rows stagger, Rules captions fade. End screen: rank and gold pop in; the gold counts up on an overlay
+  (`#eGold.mfx-counting::after`, `data-mfx-v`): `#eGold`'s own text is the final number from the first moment, `#eRank` is never
+  touched. A top-3 finish throws ≤ 32 small coins in from the sides on `#mfxBurst` (a canvas inside `#end`, z −1), 240 ms after the page
+  rose, ~1.2 s, a soft flash instead of a ring; coins over the rank and the gold fade to 12 %.
+- A round that starts from PLAY / PLAY AGAIN / PLAY ONLINE / the disc opens with a soft gold light growing from the tapped button
+  (`#mfxIris`, z 9 under the HUD, 300 ms, transform + opacity only).
+- `prefers-reduced-motion`: the light stays, every motion stops. Hooks: `G.menufx = { on, running, frames, bursting, bursts, tight, still, curTab, motes, sync }`.
 - Rule for animations: no overshoot past scale 1 on anything a test measures; no infinite transform on a tapped button (pseudo-elements only).

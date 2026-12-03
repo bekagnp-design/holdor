@@ -33,9 +33,11 @@ const BOXES = () => { const ids = ['play', 'tabPlay', 'tabOnline', 'tabMe', 'stC
       return { on: G.menufx.on, vis: cs.display, pe: cs.pointerEvents, z: +cs.zIndex, hitPlay: hit(p, 'play'), hitTab: hit(t, 'tabPlay'), hitCv: hit(c, 'stCv'), motes: G.menufx.motes(), tabAnim: getComputedStyle(document.getElementById('tabPlay')).animationName,
         decorPE: [...document.querySelectorAll('#mfxBg, #mfxBg *, #mfxBurst')].every(e => getComputedStyle(e).pointerEvents === 'none'), pseudo: ['::before', '::after'].map(p2 => getComputedStyle(document.getElementById('play'), p2).pointerEvents) }; });
     ok(s0.on && s0.vis === 'block' && s0.pe === 'none' && s0.z < 10 && s0.decorPE && s0.pseudo.every(x => x === 'none'), 'the light layer shows under the home page and takes no tap (pointer-events:none on every decor)', s0);
-    ok(s0.hitPlay && s0.hitTab && s0.hitCv && s0.tabAnim === 'none' && s0.motes >= 18 && s0.motes <= 42, 'a tap at PLAY, the Play disc and the medallion lands on them; the disc has no repaint animation; 18-42 motes', s0);
+    const c0 = await pg.evaluate(() => ({ c: getComputedStyle(document.getElementById('c')).visibility, tight: G.menufx.tight, rays: getComputedStyle(document.getElementById('mfxRays')).backgroundImage.slice(0, 24) }));
+    ok(c0.c === 'hidden' && !c0.tight && /conic/.test(c0.rays), 'home: the frozen game canvas is hidden under the light; PLAY clear of the disc glow; CSS rays', c0);
+    ok(s0.hitPlay && s0.hitTab && s0.hitCv && s0.tabAnim === 'none' && s0.motes >= 14 && s0.motes <= 28, 'a tap at PLAY, the Play disc and the medallion lands on them; the disc has no repaint animation; 14-28 motes', s0);
     await pg.waitForTimeout(600); const f1 = await pg.evaluate(() => ({ r: G.menufx.running, f: G.menufx.frames }));
-    ok(f1.r && f1.f > 5, 'the dust loop runs on the bare home page (≈ 30 fps)', f1);
+    ok(f1.r && f1.f > 5, 'the dust loop runs on the bare home page (≈ 24 fps)', f1);
     await pg.screenshot({ path: path.join(SHOTS, 'mfx_title_390.png') });
     /* a hero change: the medallion spins in, done in ≤ 350 ms; PLAY answers at once */
     const g0 = await pg.evaluate(() => G.god); await pg.locator('#stNext').tap();
@@ -62,13 +64,20 @@ const BOXES = () => { const ids = ['play', 'tabPlay', 'tabOnline', 'tabMe', 'stC
     await pg.locator('#play').tap(); await pg.waitForTimeout(300);
     const rd = await pg.evaluate(() => ({ S: !!G.S && !G.S.over, on: G.menufx.on, r: G.menufx.running, vis: getComputedStyle(document.getElementById('mfxBg')).display }));
     ok(rd.S && !rd.on && !rd.r && rd.vis === 'none', 'a real tap on PLAY starts the round; the menu light is off during play', rd);
+    const cv = await pg.evaluate(() => getComputedStyle(document.getElementById('c')).visibility);
+    ok(cv === 'visible', 'in the round the game canvas #c shows (it is hidden only under the opaque menu light)', cv);
     /* the end screen: #1 → the gold counts up to the exact score, a coin burst behind the text, then it stops */
     await pg.evaluate(() => { G.S.me.score = 315; G.S.me.bank = 315; for (const p of G.S.ps) if (p !== G.S.me) p.score = 5; G.finish(); });
-    await pg.waitForTimeout(120);
+    const g0t = await pg.evaluate(() => ({ t: document.getElementById('eGold').textContent, c: document.getElementById('eGold').classList.contains('mfx-counting') }));
+    ok(/🏦\s*315$/.test(g0t.t) && g0t.c, 'the end: #eGold holds the final number at once; the count runs on an overlay', g0t);
+    await pg.waitForTimeout(80);
+    const mid = await pg.evaluate(() => ({ t: document.getElementById('eGold').textContent, v: +document.getElementById('eGold').getAttribute('data-mfx-v'), af: getComputedStyle(document.getElementById('eGold'), '::after').content }));
+    ok(/🏦\s*315$/.test(mid.t) && mid.v >= 0 && mid.v < 315 && /\d/.test(mid.af), 'mid-count: the text stays 315, the overlay shows the running number', mid);
+    await pg.waitForTimeout(240);
     const e0 = await pg.evaluate(() => ({ burst: G.menufx.bursting, top: document.getElementById('end').classList.contains('mfx-top'), cv: getComputedStyle(document.getElementById('mfxBurst')).zIndex, rank: document.getElementById('eRank').textContent }));
     await pg.screenshot({ path: path.join(SHOTS, 'mfx_end_390.png') });
     ok(e0.burst && e0.top && e0.cv === '-1' && e0.rank === '#1 of 8', 'a #1 finish: a gold burst behind the text (z-index −1 inside #end), the rank text untouched', e0);
-    await pg.waitForTimeout(2400);
+    await pg.waitForTimeout(1600);
     const e1 = await pg.evaluate(() => ({ gold: document.getElementById('eGold').textContent, burst: G.menufx.bursting, d: getComputedStyle(document.getElementById('mfxBurst')).display }));
     ok(/🏦\s*315$/.test(e1.gold) && !e1.burst && e1.d === 'none', 'the gold counted up to exactly 315; the burst ended and its canvas hid', e1);
     ok(!pg.errs.length && await pg.evaluate(() => getComputedStyle(document.getElementById('err')).display === 'none'), '390x844: no page errors, #err hidden', pg.errs);
