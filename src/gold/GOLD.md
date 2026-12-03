@@ -324,3 +324,35 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
   the light stays.
 - Test hooks: `G.gamefx = { CF, parts, flying, bursts, texts, pk, danger, follows(p), moving, drawn, shake, reduced, MAXP, MAXB, heatRgb }`
   (`CF` switches the layers off for profiling).
+
+## Friends (the owner, 2026-12-03: "add friends so I can invite, keep it simple; also show whether a player is active")
+- **Server (`backend/holdor_g6.sql`, additive on g1 + g3, independent of g2 / g4 / g5; test `backend/test/g6_test.py`):** tables
+  `hg_friend_codes` (one random 8-sign code per player, a-z / 2-9 without i l o 0 1, never derived from the Telegram id), `hg_friends`
+  (a friendship = two rows sharing one opaque uuid `fid`; cap 100 per player), `hg_seen` (the heartbeat: `at`, `in_round`),
+  `hg_friend_tries` (the add rate limit: 30 an hour, at most 10 wrong codes). RLS on, no table rights, security definer + `search_path = public, pg_temp`.
+  - `hg_friend_code(token) → {code} | {error:'auth'|'no_profile'}`.
+  - `hg_friend_add(token, code) → {ok, friend:{fid, name, country, flag}, already?} | {error:'auth'|'no_profile'|'bad_code'|'self'|'full'|'rate'}`:
+    mutual at once, idempotent, the code may carry its `f_` prefix, any case. Advisory locks 7106 (player) and 7107 (the pair, lower id first).
+  - `hg_friend_remove(token, fid) → {ok, removed}` (both rows; a stranger's or malformed fid removes nothing).
+  - `hg_seen(token, playing default false) → {ok, saved}`: written at most once per 50 s, or per 10 s when `playing` changed.
+  - `hg_friends(token) → {friends:[{fid, name, country, flag, god, status, ago_min, best_week}], max:100}`. `status`: `playing` (seen < 2 min
+    with a round running, or a round submitted < 3 min ago), `online` (seen < 2 min), then by the newer of the beat and the last round:
+    `today` (< 24 h), `week` (< 7 d), `away`. `ago_min`: whole minutes under an hour, rounded to 15 after; null past 7 days. `god` = the
+    last round's hero; `best_week` = the best round score since Monday 00:00 UTC. Order: online, playing, today, week, away, recent first.
+- **Client (`src/gold/js/67_friends.js`, test `tests/gold/t_friends.js`; no core edit):** on the 🌐 Online page (`#onlineScr`) under
+  PLAY ONLINE: `#frBox` = a "Friends · N on" header with **＋ Add friends** (`#frAdd`, a compact `.sec`) and `#frList` (`.list`, its own scroll):
+  an avatar disc (the last god's colour and sign; a letter before any round), flag + name, a status dot and word (green Online, gold
+  Playing, grey "2 h ago" / "3 d ago" / "Away"). Empty: "No friends yet". Outside Telegram: "Open in Telegram" and nothing is sent.
+  The module adds `frOn` to `#onlineScr`: a short upright window shrinks `#onCv` and hides `.onTag`; a low landscape window becomes a grid
+  (PLAY ONLINE left, friends right). The page never scrolls, only the list; nothing under the tab bar or its raised disc.
+  - **Add friends** opens Telegram's share sheet: `https://t.me/share/url?url=` + `https://t.me/HoldorTDBot/play?startapp=f_<code>` and one
+    short line (copied when `openTelegramLink` is missing). A player without a profile gets the profile sheet first.
+  - **The link:** start_param `f_<code>` adds the friend after login with a profile and toasts "🤝 <name> added" (once per launch,
+    sessionStorage `hg_fr_sp`). `90_online.js` / `65_hook.js` read only `room_<code>`: no collision.
+  - **A friend's sheet `#frSheet`** (a tap or a long press on a row): avatar, status, "🏆 N this week"; for an Online / Playing friend
+    **PLAY TOGETHER** (`.pri`): `G.online.play(<new 6-sign room code>)` + `G.online.invite()` inside the tap (the room also joins
+    `G.hook.friendRooms`); the hint "Pick <name> in Telegram" says the truth (an app cannot message him). "Remove friend" asks a second tap.
+  - **Refresh:** `hg_friends` when the Online page opens and 30 s after the last answer while it is open. **Heartbeat:** `hg_seen` at login,
+    every 60 s while visible, when the app comes back, at a round's start / end (≥ 12 s apart).
+  - Test hooks `G.friends = { state, list, refresh, beat, code, add, remove, together, open, close, shareUrl, status, startCode, paint }`;
+    `window.HG_FRIENDS_MS` / `HG_SEEN_MS` shorten the periods in tests.
