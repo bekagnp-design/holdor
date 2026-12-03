@@ -508,7 +508,8 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   function leaveRound() { if (!S || S.over) return; S.over = true; S.left = true; $('hud').classList.remove('on'); $('sk').classList.remove('on'); $('leaveB').classList.remove('on', 'armed');
     clearTimeout(toastT); $('toast').style.opacity = 0; $('title').classList.add('on'); drawGods(); bestLine(); emit('leave', S); emit('title'); }
   { let armT = 0; $('leaveB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const b = $('leaveB');
-      if (b.classList.contains('armed')) { clearTimeout(armT); leaveRound(); return; }
+      if (b.classList.contains('armed')) { clearTimeout(armT); leaveRound();   // the tap's own click must not land on the tab bar that appears under the finger
+        const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true), 450); return; }
       b.classList.add('armed'); toast('Tap ✕ again to leave', 2600); armT = setTimeout(() => b.classList.remove('armed'), 3000); }); }
   window.addEventListener('keydown', e => { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'j') { if (S) useSkill(S.me); e.preventDefault(); return; } keys.add(k); });
   window.addEventListener('keyup', e => { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return; keys.delete(e.key.toLowerCase()); });

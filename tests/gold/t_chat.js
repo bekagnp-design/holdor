@@ -92,12 +92,12 @@ async function setup(b, o) {
    the icons on screen in one row; the whole page's scroll is printed as INFO */
 async function titleFit(pg, mine) {
   return pg.evaluate(ids => { const t = document.getElementById('title'), all = t.scrollHeight - t.clientHeight, hid = [];
-    for (const box of ['titleExtra', 'titleLinks']) for (const c of document.getElementById(box).children) if (ids.indexOf(c.id) < 0 && c.id !== 'tabPlay' && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; }
+    for (const box of ['titleExtra', 'titleLinks']) for (const c of document.getElementById(box).children) if (ids.indexOf(c.id) < 0 && c.id !== 'tabOnline' && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; }
     const own = t.scrollHeight - t.clientHeight;
     for (const id of ids) { const e = document.getElementById(id); if (e) { e.style.display = 'none'; hid.push(e); } }
     const core = t.scrollHeight - t.clientHeight; for (const id of ids) { const e = document.getElementById(id); if (e) e.style.display = ''; }
     const r = id => { const q = document.getElementById(id).getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right) }; };
-    const res = { all, own, core, play: r('play'), links: ids.concat('tabPlay').map(r), row: new Set(ids.concat('tabPlay').map(id => Math.round(document.getElementById(id).getBoundingClientRect().top))).size, H: innerHeight, W: innerWidth };
+    const res = { all, own, core, play: r('play'), links: ids.concat('tabOnline').map(r), row: new Set(ids.concat('tabOnline').map(id => Math.round(document.getElementById(id).getBoundingClientRect().bottom))).size, H: innerHeight, W: innerWidth };
     for (const c of hid) c.style.display = ''; return res; }, mine);
 }
 const errHidden = pg => pg.evaluate(() => getComputedStyle(document.getElementById('err')).display === 'none');

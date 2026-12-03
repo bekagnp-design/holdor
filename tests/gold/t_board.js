@@ -83,13 +83,13 @@ const MINE = { title: ['hgPod', 'tabPlay', 'tabOnline', 'hgTitleBoard', 'hgChatB
 const SLOTS = { title: ['titleExtra', 'titleLinks'], end: ['endExtra', 'endLinks'] };
 const screenFits = (pg, which, w, h) => pg.evaluate(([which, keep, slots, w, h]) => {
   const scr = document.getElementById(which), r = e => e.getBoundingClientRect(), on = b => b.top >= 0 && b.bottom <= h && b.left >= 0 && b.right <= w;
-  const core = which === 'title' ? ['tabPlay'] : ['share', 'change'];
+  const core = which === 'title' ? ['tabOnline'] : ['share', 'change'];
   const hid = [], hide = ids => { for (const id of slots) for (const c of document.getElementById(id).children) if (ids.indexOf(c.id) < 0 && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; } };
   hide(core); const base = scr.scrollHeight - scr.clientHeight; for (const c of hid.splice(0)) c.style.display = '';
   hide(keep);
   const pri = document.getElementById(which === 'title' ? 'play' : 'again'), links = slots[1], first = document.getElementById(core[0]);
   const out = { base, scroll: scr.scrollHeight - scr.clientHeight, pri: on(r(pri)),
-    links: [...document.querySelectorAll('#' + links + ' > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.round(r(e).top), Math.abs(r(e).top - r(first).top) < 2]) };
+    links: [...document.querySelectorAll('#' + links + ' > *')].filter(e => e.offsetParent).map(e => [e.id, base > 1 || on(r(e)), Math.round(r(e).width), Math.round(r(e).height), Math.round(r(e).top), Math.abs(r(e).bottom - r(first).bottom) < 2]) };
   /* one row is asked of icon buttons only: a wider .sec another module made of a core link (the share card) may wrap the row */
   out.allIb = [...document.querySelectorAll('#' + links + ' > *')].filter(e => e.offsetParent).every(e => e.classList.contains('ib'));
   for (const c of hid) c.style.display = '';

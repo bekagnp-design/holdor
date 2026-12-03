@@ -1069,3 +1069,10 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
 - The resolution audit (16 sizes × 11 screens): PLAY no longer under the tab bar on short landscape phones, the picker no longer
   squashed at 320×480, end screen / HUD clock / toast / podium names / chat / ladder / card fixes; 176 of 176 cells ok.
 - Tests follow the new tabs (Me opened before its rows; Online through its page).
+
+## FLEECE 6.5 (2026-12-03)
+- Play sits in the middle of the tab bar as a big gold disc (on home it starts a round); the current tab glows gold.
+- The heroes page (`45_heroes.js`): a skill video per hero, two story lines, the level road Lv 1–10 with gifts picked in place,
+  looks that show (aura Lv 3, sparks Lv 5, gold ring Lv 7, crown + "the Golden" Lv 10) at home and in a round; legend gifts in
+  `50_training.js`. Opens from "Lv N ›" under the hero's name, the medallion, a double tap or a long press on a card.
+- Leave: the second tap's click no longer lands on the tab bar that appears under the finger.
