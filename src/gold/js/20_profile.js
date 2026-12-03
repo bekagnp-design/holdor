@@ -109,7 +109,26 @@
     '#hgMe span{max-width:46px}',
     '#hgMe.bad::after{content:"!";position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:700 12px/18px var(--f);text-align:center;box-shadow:0 0 0 2px var(--bg)}',
     '@media (orientation:landscape) and (max-height:540px){.hgP{width:min(100%,760px);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top" "head list" "foot list";gap:10px 20px;align-content:start}' +
-      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"top" "head" "foot"}.hgPtop h2{font-size:24px}.hgPfoot{justify-content:flex-start}}'
+      '.hgP.pk{width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"top" "head" "foot"}.hgPtop h2{font-size:24px}.hgPfoot{justify-content:flex-start}}',
+    /* ---- light and motion (the owner, 2026-12-03). Only opacity / transform move; the light is on pseudo-elements with
+       pointer-events:none (the Name field and every row keep their taps); entrances end within 350 ms. ---- */
+    '@keyframes hpRise{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}',
+    '@keyframes hpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes hpSheen{0%,58%{transform:translateX(-140%) skewX(-18deg)}86%,100%{transform:translateX(380%) skewX(-18deg)}}',
+    '@keyframes hpNudge{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}}',
+    '#hgProf.on .hgP{animation:hpRise .28s cubic-bezier(.2,.8,.2,1) both}',
+    /* the name / flag card: an enamel top light and a slow shine sweep across it */
+    '.hgPf{position:relative;isolation:isolate;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 55%),var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}',
+    '.hgPf::after{content:"";position:absolute;top:0;bottom:0;left:0;width:34%;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(255,240,205,0),rgba(255,240,205,.08) 45%,rgba(245,196,81,.10) 55%,rgba(255,240,205,0));transform:translateX(-140%) skewX(-18deg);animation:hpSheen 6s ease-in-out .6s infinite}',
+    '.hgNm:focus-within{background:linear-gradient(90deg,rgba(245,196,81,.08),rgba(245,196,81,0) 70%)}',
+    '.hgSel .f,.hgC.sel .f{filter:drop-shadow(0 0 6px rgba(245,196,81,.35))}',
+    /* the countries: the picker rises in when it unfolds; a press lights the row in gold; the pick keeps a soft gold tint */
+    '.hgP:not(.pk) .hgPlist{animation:hpIn .24s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.hgC{transition:background .15s}.hgC:active{background:linear-gradient(90deg,rgba(245,196,81,.18),rgba(245,196,81,.05) 70%)}.hgC.sel{background:rgba(245,196,81,.08)}',
+    '@media (hover:hover){.hgC:hover:not(:active){background:rgba(255,255,255,.05)}.hgC.sel:hover:not(:active){background:rgba(245,196,81,.12)}}',
+    '.hgMsg.bad{animation:hpNudge .3s ease-out}',
+    'body:has(.scr.on:not(#hgProf):not(#title)) .hgPf::after{animation-play-state:paused}',
+    '@media (prefers-reduced-motion:reduce){#hgProf.on .hgP,.hgPf::after,.hgP:not(.pk) .hgPlist,.hgMsg.bad{animation:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
 

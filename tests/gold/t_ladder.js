@@ -193,6 +193,9 @@ async function playRound(pg) {
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_390.png') });
     await pg.locator('#lgClose').tap(); await pg.waitForTimeout(150);
     ok(!(await pg.evaluate(() => document.getElementById('lgLadder').classList.contains('on'))), '✕ closes the ladder', null);
+    { const FX = await pg.evaluate(async () => { G.ladder.open(); await new Promise(r => setTimeout(r, 50));
+        const r = { bar: !!document.querySelector('#lgMine.fx .bar'), duels: document.querySelectorAll('#lgBody .lgDuel.fx').length, all: document.querySelectorAll('#lgBody .lgDuel').length }; G.ladder.close(); return r; });
+      ok(FX.bar && FX.all > 0 && FX.duels === FX.all, 'a reopen (cached data) plays the entrance: the hero card fills its bars, every pair rises in (.fx about 50 ms after open)', FX); }
     // the board's header link
     await pg.locator('#hgTitleBoard').tap(); await pg.waitForTimeout(400);
     const BL = await pg.evaluate(() => { const b = document.getElementById('lgFromBoard'), q = b.getBoundingClientRect(); return { inTop: b.parentNode.classList.contains('hgBtop') || b.parentNode.classList.contains('sheetH'), h: q.height, w: q.width, text: b.textContent, ib: b.classList.contains('ib'),

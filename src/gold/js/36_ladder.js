@@ -105,7 +105,40 @@
     '.lgLast{max-height:none;align-self:stretch}.lgHead h2{font-size:24px}',
     '.lgMine{padding:10px 12px;gap:6px}.lgMine .fl{font-size:26px}.lgMine .sc{font-size:24px}.lgMine .mid{gap:4px}.lgMine.one{font-size:15px;padding:10px 12px}',
     '.lgLastL>.lgLastR{min-height:32px;padding:4px 12px;font-size:14px}.lgLastH{padding-bottom:4px}.lgDuel>.lgRow{min-height:48px;padding:4px 14px}}',
-    '@media (max-aspect-ratio:1/1) and (max-height:600px){.lgLast{max-height:18vh}.lgBox{gap:8px}.lgMine{padding:8px 12px}.lgMine .fl{font-size:24px}.lgMine .sc{font-size:22px}}'
+    '@media (max-aspect-ratio:1/1) and (max-height:600px){.lgLast{max-height:18vh}.lgBox{gap:8px}.lgMine{padding:8px 12px}.lgMine .fl{font-size:24px}.lgMine .sc{font-size:22px}}',
+    /* ---- light and motion (the owner, 2026-12-03). Only opacity / transform move; the glows are pseudo-elements (pointer-events:none);
+       entrances end within 350 ms and run once per open, not on every refresh. ---- */
+    '@keyframes lgRise{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}',
+    '@keyframes lgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes lgFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
+    '@keyframes lgPulse{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}',
+    '@keyframes lgLead{0%{text-shadow:0 0 0 rgba(245,196,81,0)}45%{text-shadow:0 0 14px rgba(245,196,81,.7)}100%{text-shadow:0 0 0 rgba(245,196,81,0)}}',
+    '@keyframes lgGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.5}}',
+    '@keyframes lgSheen{0%,60%{transform:translateX(-140%) skewX(-18deg)}88%,100%{transform:translateX(380%) skewX(-18deg)}}',
+    '#lgLadder.on .lgBox{animation:lgRise .28s cubic-bezier(.2,.8,.2,1) both}',
+    /* the hero card: a top light, a slow sweep, and the duel as two bars that fill from both ends (the player's gold, the rival's
+       silver; --a = the player's share) with a bright tip */
+    '.lgMine{position:relative;isolation:isolate}',
+    '.lgMine[data-k] .bar{position:absolute;bottom:4px;height:3px;border-radius:3px;pointer-events:none}',
+    '.lgMine .bar.a{left:16px;width:calc((100% - 36px) * var(--a,.5));transform-origin:0 50%;background:linear-gradient(90deg,rgba(245,196,81,.55),#f5c451 82%,#fff3cf)}',
+    '.lgMine .bar.b{right:16px;width:calc((100% - 36px) * (1 - var(--a,.5)));transform-origin:100% 50%;background:linear-gradient(270deg,rgba(235,235,245,.22),rgba(235,235,245,.5) 82%,rgba(255,255,255,.85))}',
+    '.lgMine[data-k="up"] .bar.a{box-shadow:0 0 10px rgba(245,196,81,.45)}.lgMine[data-k="down"] .bar.b{box-shadow:0 0 10px rgba(235,235,245,.3)}',
+    '.lgMine::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(255,236,190,0),rgba(255,236,190,.09),rgba(255,236,190,0));transform:translateX(-140%) skewX(-18deg);animation:lgSheen 6.5s ease-in-out 1s infinite}',
+    '.lgMine.one::after{display:none}',
+    '.lgMine .l.up{box-shadow:0 0 12px rgba(48,209,88,.28)}.lgMine .l.down{box-shadow:0 0 12px rgba(255,69,58,.26)}.lgMine .l.tie{box-shadow:0 0 12px rgba(245,196,81,.28)}',
+    '.lgMine.fx{animation:lgIn .26s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.lgMine.fx .bar{animation:lgFill .34s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.lgMine.fx .sc.lead{animation:lgLead .5s ease-out .18s backwards}',
+    '.lgMine.fx .l{animation:lgPulse .32s cubic-bezier(.2,.8,.2,1) backwards}',
+    /* the pairs rise in one by one; the player's country gets a gold light that pulses once */
+    '.lgDuel.fx{animation:lgIn .22s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 20ms)}',
+    '.lgDuel>.lgRow.me{isolation:isolate}.lgDuel>.lgRow.me::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,.22),rgba(245,196,81,.05) 55%,rgba(245,196,81,0));opacity:.5}',
+    '.lgDuel.fx>.lgRow.me::after{animation:lgGlow 1.1s ease-out .15s backwards}',
+    '.lgVs .x{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),0 0 10px rgba(245,196,81,.12)}',
+    /* the title badge: its duel dot glows in its colour */
+    '.lgBadge.up::after{box-shadow:0 0 6px rgba(48,209,88,.8)}.lgBadge.down::after{box-shadow:0 0 6px rgba(255,69,58,.8)}.lgBadge.tie::after{box-shadow:0 0 6px rgba(245,196,81,.8)}',
+    'body:has(.scr.on:not(#lgLadder):not(#title)) .lgMine::after{animation-play-state:paused}',
+    '@media (prefers-reduced-motion:reduce){#lgLadder.on .lgBox,.lgMine::after,.lgMine.fx,.lgMine.fx .bar,.lgMine.fx .l,.lgMine.fx .sc.lead,.lgDuel.fx,.lgDuel.fx>.lgRow.me::after{animation:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -308,6 +341,7 @@
   function vsLine(x) { const v = el('div', 'lgVs'); v.appendChild(el('span', 'x', x.tie ? '=' : 'VS')); return v; }
   function render() {
     body.textContent = ''; lastEl.textContent = ''; mineEl.hidden = true; mineEl.textContent = ''; mineEl.className = 'lgMine'; mineEl.dataset.line = ''; ends.textContent = '';
+    delete mineEl.dataset.k; mineEl.style.removeProperty('--a');
     if (!online()) {
       if (!hasTG()) note('Open in Telegram');
       else if (G.net && G.net.pending) note('Connecting…');
@@ -343,6 +377,7 @@
       }
       body.appendChild(card);
     }
+    if (fx || performance.now() < fxUntil) { if (fx) { fx = false; fxUntil = performance.now() + 150; } [...body.children].forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 6)); c.classList.add('fx'); }); if (!mineEl.hidden) mineEl.classList.add('fx'); }   // once per open
     /* last week: the winner first, ▲ at the end when the lower one moved up (the only arrow on the screen) */
     if (D.last.length) {
       lastEl.appendChild(el('div', 'lgLastH', 'Last week')); const ll = el('div', 'list lgLastL'); lastEl.appendChild(ll);
@@ -360,6 +395,10 @@
       x.append(el('span', 'fl', flag(c) || c), el('b', 'sc' + (ld ? ' lead' : ''), fmtS(sc, d.n)), el('span', 'p', '#' + pos + ' ' + cname(c))); return x; };
     const mid = el('div', 'mid'); mid.append(el('span', 'vs', 'VS'), el('span', 'l ' + d.k, d.mark));
     mineEl.append(side(m.country, m.score, m.pos, myLead), mid, side(m.opp, m.opp_score, m.opp_pos, !myLead));
+    /* the duel as two bars from both ends: --a = the player's share of the two scores (a tie or two zeros: half each) */
+    const sa = Math.max(0, num(m.score)), sb = Math.max(0, num(m.opp_score)), a = sa + sb > 0 ? Math.min(0.94, Math.max(0.06, sa / (sa + sb))) : 0.5;
+    mineEl.style.setProperty('--a', a.toFixed(3)); mineEl.dataset.k = d.k;
+    const ba = el('i', 'bar a'), bb = el('i', 'bar b'); ba.setAttribute('aria-hidden', 'true'); bb.setAttribute('aria-hidden', 'true'); mineEl.append(ba, bb);
     mineEl.dataset.line = ps.map(q => q[0]).join(''); mineEl.setAttribute('aria-label', mineEl.dataset.line); mineEl.hidden = false;
   }
   function one(t) { mineEl.textContent = t; mineEl.dataset.line = t; mineEl.classList.add('one'); mineEl.hidden = false; }
@@ -383,8 +422,10 @@
     state = D ? '' : 'error';
     if (scr.classList.contains('on')) { render(); toMine(); }
   }
+  let fx = false, fxUntil = 0;   // the first render with data after an open lets the pairs and the hero card rise in; refreshScreen paints
+  /* again in the same task (the cache is there): renders inside a short window after it rise in too, or the entrance is lost */
   async function open(fresh) {
-    scr.classList.add('on'); body.scrollTop = 0; render();
+    scr.classList.add('on'); body.scrollTop = 0; fx = true; render();
     clearInterval(tick);
     tick = setInterval(() => { if (!scr.classList.contains('on')) { clearInterval(tick); return; }
       const D = cache && cache.D; if (over(cache)) refreshScreen(true); else if (D && D.ends) ends.textContent = left(D.ends - Date.now()); }, 20000);

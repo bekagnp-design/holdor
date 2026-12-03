@@ -204,6 +204,10 @@ const rowsOf = pg => pg.evaluate(() => [...document.querySelectorAll('#hgBody .h
     const T = await setup(b, { data: 'fallback' }); const P = await podInfo(T.pg);
     ok(P.shown && P.head === 'This week' && P.items.map(i => i.rank + i.flag + i.name).join() === '1🇬🇪Luka,2🇫🇷Sofia,3🇺🇸Omar', "no rounds last week: 'This week' with this week's top 3", P);
     ok(await T.pg.evaluate(() => G.board.top3('last').length === 0 && G.board.top3('week').length === 3), 'top3("last") is empty, top3("week") has the rows', null);
+    { const FX = await T.pg.evaluate(async () => { const n = () => { const r = document.querySelectorAll('#hgBody .hgRow'); return [r.length, document.querySelectorAll('#hgBody .hgRow.fx').length]; };
+        G.board.open(); await new Promise(r => setTimeout(r, 400)); G.board.close(); G.board.open(); await new Promise(r => setTimeout(r, 50)); const re = n();
+        document.querySelector('#hgScope button[data-k="week"]').click(); await new Promise(r => setTimeout(r, 50)); const tab = n(); G.board.close(); return { re, tab }; });
+      ok(FX.re[0] > 0 && FX.re[1] === FX.re[0] && FX.tab[1] === FX.tab[0], 'a reopen and a cached tab tap (cached data) still let the rows rise in (.fx about 50 ms after)', FX); }
     await T.ctx.close();
   }
   {

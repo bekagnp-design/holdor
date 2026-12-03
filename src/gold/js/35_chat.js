@@ -230,7 +230,30 @@
     '#hgChat.dock.land.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
     '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}.hgChActs .sec,.hgChActs #hgChBlock,.hgChActs #hgChCancel{padding:0 4px;font-size:15px}}',
     '@media (max-height:340px){#hgChat.dock.land .hgChTab.on{display:none}}',
-    'body.hgTyping #titleLinks{display:none!important}#hgChat.full.typing{padding-bottom:calc(8px + env(safe-area-inset-bottom))}@media (orientation:landscape) and (max-height:300px){#hgChat.full.typing .hgChBar{display:none}#hgChat.full.typing{padding-top:calc(6px + env(safe-area-inset-top))}}'
+    'body.hgTyping #titleLinks{display:none!important}#hgChat.full.typing{padding-bottom:calc(8px + env(safe-area-inset-bottom))}@media (orientation:landscape) and (max-height:300px){#hgChat.full.typing .hgChBar{display:none}#hgChat.full.typing{padding-top:calc(6px + env(safe-area-inset-top))}}',
+    /* light and motion (the owner, 2026-12-03: "polish every detail"): transform / opacity only, nothing on the tapped buttons' boxes.
+       The sheet rises in (240 ms), the docked panel slides up from the bottom edge; a new message from someone else pops in with a
+       short light flash over its bubble; your own bubbles carry a gold edge and a soft top light; the send arrow has a static glow;
+       the unread dot sends a slow ring out (a pseudo-element, so the button under it never moves) */
+    '#hgChat.full.on>.hgCh{animation:hgChUp .24s cubic-bezier(.2,.8,.2,1) backwards}',
+    '#hgChat.dock.on{animation:hgChDock .22s cubic-bezier(.2,.8,.2,1) backwards}',
+    '@keyframes hgChUp{from{opacity:.35;transform:translateY(18px)}}@keyframes hgChDock{from{opacity:.4;transform:translateY(24px)}}',
+    '#hgChat.full::before{content:"";position:absolute;left:50%;top:0;width:min(120%,760px);height:46%;transform:translateX(-50%);pointer-events:none;z-index:-1;background:radial-gradient(60% 70% at 50% 0%,rgba(245,196,81,.10),rgba(245,196,81,0) 70%)}',
+    '.hgCm.me .hgCmb{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,236,170,.35),0 3px 12px rgba(245,180,58,.22)}',
+    '.hgCm:not(.me) .hgCmb{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}',
+    '.hgCm.hgNew .hgCmb{position:relative;animation:hgChPop .3s cubic-bezier(.2,1.2,.3,1) backwards}',
+    '.hgCm.hgNew .hgCmb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 140% at 20% 0%,rgba(255,240,190,.55),rgba(255,240,190,0) 70%);animation:hgChFlash .6s ease-out both}',
+    '.hgCm.me.hgNew .hgCmb{transform-origin:100% 100%}.hgCm.hgNew:not(.me) .hgCmb{transform-origin:0 100%}',
+    '@keyframes hgChPop{from{opacity:0;transform:translateY(8px) scale(.92)}}@keyframes hgChFlash{from{opacity:1}to{opacity:0}}',
+    '.hgChForm{position:relative}.hgChForm .pri{position:relative}',
+    '.hgChForm::after{content:"";position:absolute;right:-6px;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(245,196,81,.45),rgba(245,196,81,0) 68%)}',
+    '.hgChForm[hidden]::after,#hgChat.menu .hgChForm::after{display:none}',
+    '.hgChNew{animation:hgChUp .22s cubic-bezier(.2,.8,.2,1) backwards}',
+    '.hgDot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--red);opacity:0;pointer-events:none;animation:hgDotRing 2.4s ease-out infinite}',
+    '.hgChTab .hgDot{position:relative}',
+    '@keyframes hgDotRing{0%{opacity:.7;transform:scale(.6)}70%,100%{opacity:0;transform:scale(2.2)}}',
+    '.hgChMenu:not([hidden]){animation:hgChUp .2s cubic-bezier(.2,.8,.2,1) backwards}.hgChScrim:not([hidden]){animation:hgChFade .2s ease-out backwards}@keyframes hgChFade{from{opacity:0}}',
+    '@media (prefers-reduced-motion:reduce){#hgChat.full.on>.hgCh,#hgChat.dock.on,.hgCm.hgNew .hgCmb,.hgChNew,.hgChMenu:not([hidden]),.hgDot::after{animation:none}.hgCm.hgNew .hgCmb::after{animation:hgChFlash .6s ease-out both}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -355,7 +378,10 @@
     list.textContent = '';
     const ms = shown(s);
     if (!ms.length) note('No messages yet');
-    else { const fr = document.createDocumentFragment(); let pv = null; for (const m of ms) { fr.appendChild(row(m, pv)); pv = m; } list.appendChild(fr); }
+    else { const fr = document.createDocumentFragment(); let pv = null;
+      /* the messages that arrived since the last paint of this channel pop in with a light flash (a handful at most; never on the first paint) */
+      const fresh = first || !lastShown ? 0 : ms.filter(m => m.id > lastShown && !m.mine).length, pop = fresh > 0 && fresh <= 6;
+      for (const m of ms) { const r = row(m, pv); if (pop && m.id > lastShown && !m.mine) r.classList.add('hgNew'); fr.appendChild(r); pv = m; } list.appendChild(fr); }
     shownKey = key; shownCh = ch;
     if (atB) { list.scrollTop = list.scrollHeight; pill.hidden = true; if (isOpen && !document.hidden) markSeen(ch); }
     else { list.scrollTop = top; if (ms.some(m => m.id > lastShown && !m.mine)) pill.hidden = false; }

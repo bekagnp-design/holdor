@@ -65,6 +65,7 @@ Every screen must read in one glance. These rules hold for the core and for ever
   - `start(S)`, `step(dt)` (every fixed step), `pickup(p, coin)`, `rob(thief, victim, take, loss)`, `bank(p, amount)`, `skill(p)`;
   - `end(S, res)`, where `res = {rank, of, bank, god, robs, lost, carry, minted, best}`;
   - `draw(ctx, k, ox, oy)`: world drawing; world→screen is `x*k + ox`;
+  - `under(ctx, k, ox, oy)`: the same, drawn after the ground and vaults but before coins and heroes (ground light, shadows);
   - `hud(S)` (10 times a second during a round), `title()` (the title screen shows again).
 - Modifiers, `G.addMod(name, (p, value) => newValue)`:
   - per hero: `speed`, `cd` (skill cooldown s), `dash` (s), `thorR` (radius), `thorShare`, `lokiT` (s), `chainT` (s), `rob` (the share a victim loses), `bankT` (s);
@@ -275,3 +276,51 @@ Solo play is unchanged: `G.start(god)` with no second argument builds the same r
 - **Client (`src/gold/js/95_shop.js`, test `tests/gold/t_shop.js`):** a 🛍 Shop row in Me, the sheet `#hgShop` (cards with canvas
   previews, "⭐ 50" / Equip / Equipped), buying with `Telegram.WebApp.openInvoice` inside Telegram only. The worn looks are drawn on the
   player's own hero (`G.on('draw')`) and on the home overlay `#hgShopFx`; they never touch `G.S`, `G.rnd` or a modifier. `G.shop` = test hooks.
+
+## Light and motion on the menu pages (the owner, 2026-12-03: "polish every detail: lighting and animations")
+- **`src/gold/js/12_menufx.js`** (+ `tests/gold/t_menufx.js`), decor only: every layer is `pointer-events:none`, behind the content; no id,
+  text or layout box changes (the test compares every core box and scroll with its CSS on and off at 6 window sizes).
+- `#mfxBg` (fixed, z 9) shows while `#title`, `#onlineScr`, `#meScr` or `#help` is the page (`html.mfx-on`); those four drop their own
+  frosted backdrop then, and the frozen game canvas `#c` is `visibility:hidden` under it (`G.menufx.on` is true then: the draw owner may
+  skip redrawing it). Inside: light pools (a 1/6-scale canvas, 10 fps), gold dust (≤ 28 sprite motes, 24 fps; the big soft ones only in
+  the upper half), a vignette, and a halo at the home medallion (`#stCv`: a breathing glow + 9 soft CSS rays, a masked
+  `repeating-conic-gradient` in `--mfx-rgb`, turned by the compositor) or the Online picture. A hero change only swaps the colour
+  variable; the halo is placed on resize / scroll / a ResizeObserver on the pages' children, never by polling. The loop stops in a
+  round, when the page is hidden, or under any other `.scr.on` (`html.mfx-paused` pauses the CSS motion too).
+- PLAY is the dominant button (core CSS in `index.tpl.html`, the owner: "PLAY in the middle and bigger"): 68 px tall (62 / 58 on shorter
+  upright phones, 62 / 54 sideways), 24 px letter-spaced word; on a ≤ 600 px upright window `#title` keeps 92 px clear at the bottom so the
+  tab bar's raised disc never sits over PLAY. Where the disc's glow would still touch PLAY, `html.mfx-tight` turns its ring off.
+- The picker's selected card has an inset glow only (the `#gods` scroller clipped the old outer blur into a dark square box).
+- A hero change spins the medallion (`#stCv`, `#hgStFx`) in with a flash (300 ms). FLEECE glints; PLAY / PLAY AGAIN / PLAY ONLINE get a
+  light sweep (`::after`) and a press flash (`::before`). The tab bar: a light slides to the current tab (`#titleLinks::before`,
+  `--mfx-ix`), the Play disc breathes (`::after`) and pulses (`::before`); its old box-shadow animation is off.
+- Pages rise in (220 ms), Me rows stagger, Rules captions fade. End screen: rank and gold pop in; the gold counts up on an overlay
+  (`#eGold.mfx-counting::after`, `data-mfx-v`): `#eGold`'s own text is the final number from the first moment, `#eRank` is never
+  touched. A top-3 finish throws ≤ 32 small coins in from the sides on `#mfxBurst` (a canvas inside `#end`, z −1), 240 ms after the page
+  rose, ~1.2 s, a soft flash instead of a ring; coins over the rank and the gold fade to 12 %.
+- A round that starts from PLAY / PLAY AGAIN / PLAY ONLINE / the disc opens with a soft gold light growing from the tapped button
+  (`#mfxIris`, z 9 under the HUD, 300 ms, transform + opacity only).
+- `prefers-reduced-motion`: the light stays, every motion stops. Hooks: `G.menufx = { on, running, frames, bursting, bursts, tight, still, curTab, motes, sync }`.
+- Rule for animations: no overshoot past scale 1 on anything a test measures; no infinite transform on a tapped button (pseudo-elements only).
+
+## In-round light and motion (the owner, 2026-12-03: "lighting and animations ... in the game too")
+- **`src/gold/js/15_gamefx.js`** (+ `tests/gold/t_gamefx.js`): draw only, through `under` and `draw`; no rule, number, timer or gold
+  changes, no `G.rnd()` (looks use `Math.random`), nothing written into game objects. Big glows are gradient sprites cached at their exact
+  device size and blitted unscaled (about 4x cheaper than gradient fills or upscaled bitmaps on a CPU rasteriser; sizes stay fixed while a
+  glow lives, LRU past 20 MB); no shadowBlur, no filters; at most 240 particles and 48 bursts; nothing runs while hidden or after the round.
+- Under (so names and numbers stay on top): vault rim light (breathes, flares on a bank, brightens while you bank), the rotating ring
+  before vaults move, your bank arc glowing and thickening as it fills (progress from `mod('bankT')`, like the core's arc), the greed
+  heat (gold → deep orange, a white-hot rim past ×2.4; rivals only from ×2: worth robbing), speed streaks, and every light flash.
+- Over: coin glints, pickup sparks and one "+N" counter above your name that adds up through a spill (re-pops, fades 0.4 s after the
+  last coin), the bank (a ring, coins flying from you into the vault centre), the robbery (coins flying to the thief; to the spot where
+  a vanished thief stood, never following him; a ≤ 4 px / 150 ms canvas shake when it is you), each skill's rings / bolts / web / column,
+  embers past ×1.9, chain and outlaw glows. The core's floating texts scale-pop and rise eased (no pop under reduced motion).
+- DOM: `#hgVig` (a warm centre, darker edges), `#hgTint` (`.on.red|gold|blue` flash) and `#hgDanger` (the screen edge toward the nearest
+  lighter rival within 250 units pulses faintly red; not in a vault, not while chained or vanished yourself, not for a vanished rival) are the first children
+  of `#hud`, pointer-events none. HUD: the ×N chip heats (gold → deep orange-gold with a white-hot glow; red stays for threat) and pulses,
+  carry and score bounce when they grow, the clock ticks red in the last 10 s (`#hTC.hgHot`), `#sk` breathes when ready through
+  `::after` / `::before` only (the button never moves).
+- `prefers-reduced-motion`: no shake, no flying coins, no embers, sparks fade in place, the vault ring stands and pulses, no CSS pulses;
+  the light stays.
+- Test hooks: `G.gamefx = { CF, parts, flying, bursts, texts, pk, danger, follows(p), moving, drawn, shake, reduced, MAXP, MAXB, heatRgb }`
+  (`CF` switches the layers off for profiling).
