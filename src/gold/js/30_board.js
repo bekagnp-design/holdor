@@ -41,7 +41,7 @@
        the two .seg controls under it in portrait, between the count and the icons in a landscape phone */
     '#hgBoard .hgBtop{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"h t l x" "s s s s";align-items:center;gap:10px 10px}',
     '#hgBoard .hgBtop h2{grid-area:h;align-self:baseline;line-height:44px}',   /* a 44 px line box: the title sits centred with the round buttons, the count on its baseline */
-    '.hgTot{grid-area:t;align-self:baseline;min-width:0;display:flex;align-items:baseline;gap:4px;font:500 15px var(--f);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.hgTot:empty{display:none}',
+    '.hgTot{grid-area:t;align-self:baseline;min-width:0;display:flex;align-items:baseline;gap:4px;font:500 15px var(--f);color:var(--muted);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.hgTot:empty{display:none}',
     '.hgPp{flex:none;width:13px;height:13px;align-self:center;opacity:.9}',
     '.hgBtop .xbtn{grid-area:x}',
     /* a link another module puts in the header (the ladder) draws like the ✕: a round glyph button (its 52 px hit box kept; the label
@@ -50,7 +50,7 @@
     '#hgBoard .hgBtop>.ib i{width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font:normal 15px/1 var(--f);color:var(--gold)}',
     '#hgBoard .hgBtop>.ib span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#hgBoard .hgBtop>.ib:active i{background:var(--fill2)}',
     '.hgTabs{grid-area:s;min-width:0;display:flex;gap:8px;flex-wrap:wrap}.hgTabs[hidden]{display:none}',
-    '.hgTabs .seg{flex:1 1 220px;min-width:0}.hgTabs #hgKind{flex:1 1 160px}',
+    '.hgTabs .seg{flex:1 1 240px;min-width:0}.hgTabs #hgKind{flex:1 1 160px}',
     /* native-weight segmented controls: a 36 px track and a 32 px thumb drawn inside 44 px tap targets */
     '.hgTabs .seg{position:relative;isolation:isolate;background:transparent;padding:0 2px}',
     '.hgTabs .seg::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;border-radius:9px;background:var(--fill);z-index:-1}',
@@ -89,10 +89,15 @@
     /* my own card: gold name text only (the gold tint and outline belong to #1) */
     '.hgPl.me:not(.p1) .nm{color:var(--gold)}',
     '.hgCr{flex:none;font-style:normal}.hgRow .n .hgCr{margin-right:.3em}.hgPl .nm .hgCr{font-size:.85em}.hgPl.crown .rk{display:none}',
+    /* a narrow card (320 px wide, a short landscape window): the crown sits above the name at the card's top, so the champion's name keeps its room */
+    '@media (max-width:359px),(max-height:340px){.hgPl.crown{position:relative;padding-top:13px}.hgPl .nm .hgCr{position:absolute;top:1px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1}}',
     '@media (max-height:430px){.hgPl{padding:5px 6px}.hgPl .nm{font-size:13px}.hgPl.p1 .nm{font-size:14px}.hgPl .g{font-size:12px}.hgPodRow{gap:6px}.hgPod{gap:4px}}',
     /* the end screen: one glass chip */
     '.hgEnd{display:flex;justify-content:center;width:100%;min-width:0}',
     '.hgWeek{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.hgWeek:empty{display:none}.hgWeek.soft{color:var(--muted);font-weight:500}',
+    '@media (max-height:340px) and (min-aspect-ratio:4/3){#hgPod{display:none}}',
+    '@media (orientation:landscape) and (max-height:540px) and (max-width:700px){.hgTabs .seg>button{font-size:12px;padding:0 4px}}',
+    '@media (orientation:landscape) and (max-height:540px) and (max-width:600px){.hgTot{display:none}}',
     '@media (orientation:landscape) and (max-height:540px){.hgBtop h2{font-size:24px}.hgB{gap:8px;width:min(100%,680px)}.hgB .hgRow{min-height:44px;padding:4px 16px}' +
       '#hgBoard .hgBtop{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h t s l x";column-gap:8px}.hgTabs{flex-wrap:nowrap;gap:6px}.hgTabs .seg,.hgTabs #hgKind{flex:1 1 auto}.hgTabs .seg>button{flex:1 1 auto}.hgWeek{min-height:28px}}'
   ].join('\n');

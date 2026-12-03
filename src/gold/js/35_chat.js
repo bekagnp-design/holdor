@@ -212,22 +212,25 @@
     '#hgChat.dock .hgChTab{position:relative}#hgChat.dock .hgChTab .hgDot{position:absolute;top:6px;right:6px}',
     '#hgChat.dock .hgChMenu .q{-webkit-line-clamp:1}',
     /* portrait: the sheet stops left of the skill button (#sk: 88 px, 18 px from the right edge) */
-    '@media (orientation:portrait){#hgChat.dock{right:calc(116px + env(safe-area-inset-right))}}',
+    '#hgChat.dock.port{right:calc(116px + env(safe-area-inset-right))}',
+    '#hgChat.dock.port.kb{top:calc(6px + env(safe-area-inset-top));height:auto}#hgChat.dock.port.kb .hgChBar{display:none}',
     /* landscape: a side panel right of the hero, from under the live board (#hTR; --hgTop = its bottom + 8 px) down to just above
        the skill button (#sk; --hgBot = the space under its top + 6 px), both measured by placeHud */
-    '@media (orientation:landscape){#hgChat.dock{left:max(58%,calc(100% - 368px - env(safe-area-inset-right)));top:var(--hgTop,calc(96px + env(safe-area-inset-top)));bottom:var(--hgBot,calc(122px + env(safe-area-inset-bottom)));width:auto;height:auto}}',
+    '#hgChat.dock.land{left:max(58%,calc(100% - 368px - env(safe-area-inset-right)));top:var(--hgTop,calc(96px + env(safe-area-inset-top)));bottom:var(--hgBot,calc(122px + env(safe-area-inset-bottom)));width:auto;height:auto}',
     /* landscape with the soft keyboard up (the WebView shrinks to the space above it): typing, the panel takes the full height and
        drops the tabs and ✕, so the list, the input and SEND stay visible; they come back when the keyboard goes */
     /* a short landscape window: no tab row over the list; ✕ and the two flag tabs stand in a 44 px column on the left (✕ on top,
        the tabs down by the input), so the list gets the panel\'s full height above the input */
-    '@media (orientation:landscape) and (max-height:540px){#hgChat.dock{padding:4px}',
-    '#hgChat.dock>.hgCh{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"bar wrap" "bar msg" "bar form";gap:4px 6px}',
-    '#hgChat.dock .hgChBar{grid-area:bar;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:0;min-height:0}',
-    '#hgChat.dock .hgChX{order:-1}#hgChat.dock .hgChTabs.seg{flex-direction:column;padding:0;gap:0;border-radius:12px}#hgChat.dock .hgChTabs.seg>.hgChTab{flex:none;height:44px;padding:0;border-radius:12px}',
-    '#hgChat.dock .hgChWrap{grid-area:wrap}#hgChat.dock .hgChMsg{grid-area:msg}#hgChat.dock .hgChForm{grid-area:form}#hgChat.dock .hgChList{padding:0 2px 4px 0}}',
-    '@media (orientation:landscape) and (max-height:300px){#hgChat.dock.typing{top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom))}#hgChat.dock.typing .hgChBar{display:none}#hgChat.dock.typing .hgChList{min-height:0}',
-    '#hgChat.dock.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
-    '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}}'
+    '@media (max-height:540px){#hgChat.dock.land{padding:4px}',
+    '#hgChat.dock.land>.hgCh{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"bar wrap" "bar msg" "bar form";gap:4px 6px}',
+    '#hgChat.dock.land .hgChBar{grid-area:bar;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:0;min-height:0}',
+    '#hgChat.dock.land .hgChX{order:-1}#hgChat.dock.land .hgChTabs.seg{flex-direction:column;padding:0;gap:0;border-radius:12px}#hgChat.dock.land .hgChTabs.seg>.hgChTab{flex:none;height:44px;padding:0;border-radius:12px}',
+    '#hgChat.dock.land .hgChWrap{grid-area:wrap}#hgChat.dock.land .hgChMsg{grid-area:msg}#hgChat.dock.land .hgChForm{grid-area:form}#hgChat.dock.land .hgChList{padding:0 2px 4px 0}}',
+    '@media (max-height:300px){#hgChat.dock.land.typing{top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom))}#hgChat.dock.land.typing .hgChBar{display:none}#hgChat.dock.land.typing .hgChList{min-height:0}',
+    '#hgChat.dock.land.typing>.hgCh{grid-template-columns:minmax(0,1fr);grid-template-areas:"wrap" "msg" "form"}}',
+    '@media (orientation:landscape) and (max-height:540px){#hgChat.full .hgChNote{padding:10px 12px}#hgChat.full .hgCh{gap:6px}.hgChActs .sec,.hgChActs #hgChBlock,.hgChActs #hgChCancel{padding:0 4px;font-size:15px}}',
+    '@media (max-height:340px){#hgChat.dock.land .hgChTab.on{display:none}}',
+    'body.hgTyping #titleLinks{display:none!important}#hgChat.full.typing{padding-bottom:calc(8px + env(safe-area-inset-bottom))}@media (orientation:landscape) and (max-height:300px){#hgChat.full.typing .hgChBar{display:none}#hgChat.full.typing{padding-top:calc(6px + env(safe-area-inset-top))}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -264,8 +267,13 @@
   box.append(bar, wrap, msgEl, form, menu); scr.append(box, scrim); document.body.appendChild(scr);
 
   /* the core's keys (space / J = skill, WASD) must not see what is typed here; Escape closes */
-  input.addEventListener('focus', () => scr.classList.add('typing'));
-  input.addEventListener('blur', () => scr.classList.remove('typing'));
+  input.addEventListener('focus', () => { scr.classList.add('typing'); document.body.classList.add('hgTyping'); });
+  input.addEventListener('blur', () => { scr.classList.remove('typing'); document.body.classList.remove('hgTyping'); scr.classList.remove('kb'); });
+  /* the orientation from the height before the soft keyboard: an upright phone typing is wider than tall but stays upright */
+  let baseH = innerHeight; const land = () => innerWidth > baseH;
+  const orient = () => { scr.classList.toggle('land', land()); scr.classList.toggle('port', !land()); scr.classList.toggle('kb', document.activeElement === input && innerHeight < baseH - 100); };
+  addEventListener('resize', () => { if (document.activeElement !== input) baseH = innerHeight; orient(); under(); });
+  new MutationObserver(() => { if (isOpen && !scr.classList.contains('on')) close(); }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   for (const t of ['keydown', 'keyup', 'keypress']) input.addEventListener(t, e => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') { if (!menu.hidden) closeMenu(); else close(); } });
   window.addEventListener('keydown', e => { if (isOpen && e.key === 'Escape') { if (!menu.hidden) closeMenu(); else close(); } });
 
@@ -273,7 +281,7 @@
   const tBtn = el('button', 'ib'); tBtn.id = 'hgChatBtn'; tBtn.type = 'button';
   const tDot = el('b', 'hgDot'); tDot.hidden = true; tBtn.append(el('i', null, '💬'), el('span', null, 'Chat'), tDot);
   const links = G.$('titleLinks'); if (links) links.insertBefore(tBtn, links.firstChild);   // first: its dot must be on screen (landscape)
-  tBtn.addEventListener('click', () => open());
+  tBtn.addEventListener('click', () => { for (const sc of document.querySelectorAll('.scr.on')) if (sc !== scr && sc.id !== 'title') sc.classList.remove('on'); open(); });
   const hb = el('button'); hb.id = 'hgChatHud'; hb.type = 'button'; hb.setAttribute('aria-label', 'Chat');
   { const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('width', '22'); sv.setAttribute('height', '22'); sv.setAttribute('aria-hidden', 'true');
     const pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.8V16.5h-1A1.5 1.5 0 0 1 3 15V6a1.5 1.5 0 0 1 1.5-1.5z');
@@ -353,9 +361,9 @@
     else { list.scrollTop = top; if (ms.some(m => m.id > lastShown && !m.mine)) pill.hidden = false; }
   }
   /* landscape: the docked panel lies over the HUD button (under the board); hide it there so its dot does not peek out */
-  const under = () => hb.classList.toggle('under', isOpen && mode === 'dock' && innerWidth > innerHeight);
+  const under = () => hb.classList.toggle('under', isOpen && mode === 'dock' && land());
   function render() {
-    paintTabs(); under();
+    paintTabs(); under(); orient();
     if (!isOpen) { paintDots(); return; }
     scr.classList.toggle('dock', mode === 'dock'); scr.classList.toggle('full', mode === 'full');
     const ch = chan(tab); let txt = null, retry = null, pick = false, showForm = true, showTabs = true;
@@ -389,7 +397,7 @@
   }
   function close() {
     if (!isOpen) return;
-    isOpen = false; closeMenu(); try { input.blur(); } catch (e) {}
+    isOpen = false; closeMenu(); try { input.blur(); } catch (e) {} document.body.classList.remove('hgTyping');
     scr.classList.remove('on', 'dock', 'full'); msg(null); paintDots(); under();
     kick(C.CLOSED_MS);
   }

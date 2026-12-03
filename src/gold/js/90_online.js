@@ -574,6 +574,10 @@
   tb.addEventListener('click', () => play());
   /* first on screen (CSS order -1), but appended: 35_chat keeps the DOM's first place for its Chat button */
   const links = G.$('titleLinks'); if (links) links.appendChild(tb);
+  /* a tab while waiting leaves the room (the core's capture handler has already closed #hgOn, so look at the phase, not the sheet);
+     🌐 keeps it and so does 💬, which the core does not close either: a round never runs behind another sheet */
+  if (links) links.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgOnline' || b.id === 'hgChatBtn') return;
+    if (O.phase !== 'off' && O.phase !== 'play') leave(); }, true);
   const vis = () => { tb.hidden = !online(); };
   /* the HUD chip during an online round */
   const ch_ = el('div', 'chip'); ch_.id = 'onChip'; const hx = G.$('hudExtra'); if (hx) hx.appendChild(ch_);

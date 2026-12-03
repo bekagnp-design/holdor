@@ -1062,3 +1062,10 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
 - Greed multiplier: carried gold x0.1/s up to x3, banking locks carry x mult in as score; a robbery resets it. Boards rank by score.
 - Legends wave 1: Dali, Robin Hood, Koroglu, Sun Wukong, Anansi, Kitsune, Anubis, Perun; your country's legends are free, one more every 3 rounds.
 - How to play: five looping pictures. Supabase: g1, g2 (+ Edge Function hg-card) and g3 (score, 12 heroes) applied.
+
+## FLEECE 6.4 (2026-12-03)
+- The tab bar is five tabs: Play (home, solo), Online (its own page: PLAY ONLINE, "Open in Telegram" outside it), Boards, Chat,
+  Me (profile, Ladder, Sound, Rules as a list). The owner: too many items at the bottom; sound into settings; online apart from offline.
+- The resolution audit (16 sizes × 11 screens): PLAY no longer under the tab bar on short landscape phones, the picker no longer
+  squashed at 320×480, end screen / HUD clock / toast / podium names / chat / ladder / card fixes; 176 of 176 cells ok.
+- Tests follow the new tabs (Me opened before its rows; Online through its page).

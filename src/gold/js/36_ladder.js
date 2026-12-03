@@ -98,12 +98,14 @@
     '.lgBadge.up::after{background:var(--green)}.lgBadge.down::after{background:var(--red)}.lgBadge[hidden]{display:none}',
     /* the board header's link: a tinted capsule, not a box */
     '#lgFromBoard{margin-left:auto;flex:none;align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--fill);color:var(--gold);font:600 15px var(--f);cursor:pointer;white-space:nowrap;transition:transform .12s}',
+    '@media (max-width:379px),(orientation:landscape) and (max-height:540px) and (max-width:700px){#lgFromBoard{position:relative;width:44px;padding:0;justify-content:center}#lgFromBoard span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}',
     '#lgFromBoard:active{transform:scale(.96)}#lgFromBoard i{font-style:normal;font-size:15px;line-height:1}',
     /* a short landscape window: the header across, the duel and last week on the left, the list on the right */
     '@media (orientation:landscape) and (max-height:540px){.lgBox{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"head head" "mine list" "last list";gap:8px 16px;width:min(100%,860px)}',
-    '.lgLast{max-height:none;align-self:start}.lgHead h2{font-size:24px}',
+    '.lgLast{max-height:none;align-self:stretch}.lgHead h2{font-size:24px}',
     '.lgMine{padding:10px 12px;gap:6px}.lgMine .fl{font-size:26px}.lgMine .sc{font-size:24px}.lgMine .mid{gap:4px}.lgMine.one{font-size:15px;padding:10px 12px}',
-    '.lgLastL>.lgLastR{min-height:32px;padding:4px 12px;font-size:14px}.lgLastH{padding-bottom:4px}.lgDuel>.lgRow{min-height:48px;padding:4px 14px}}'
+    '.lgLastL>.lgLastR{min-height:32px;padding:4px 12px;font-size:14px}.lgLastH{padding-bottom:4px}.lgDuel>.lgRow{min-height:48px;padding:4px 14px}}',
+    '@media (max-aspect-ratio:1/1) and (max-height:600px){.lgLast{max-height:18vh}.lgBox{gap:8px}.lgMine{padding:8px 12px}.lgMine .fl{font-size:24px}.lgMine .sc{font-size:22px}}'
   ].join('\n');
   document.head.appendChild(css);
 
