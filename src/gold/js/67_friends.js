@@ -7,22 +7,29 @@
      PLAY ONLINE stays the page's one .pri. Short upright windows shrink the page picture and hide its tag line; a low landscape
      window puts the friends in a right column (a grid on #onlineScr while this module's class `frOn` is set). The page never
      scrolls: only the list does, and nothing sits under the tab bar.
-   - Add friends: the player's code (hg_friend_code, fetched when the page opens) in the link
+   - Add friends: the player's code (hg_friend_code, fetched when the page opens; the button waits while it loads) in the link
      https://t.me/HoldorTDBot/play?startapp=f_<code>, opened in Telegram's share sheet (openTelegramLink of t.me/share/url);
      without openTelegramLink the link is copied. A player without a profile is sent to the profile sheet first.
-   - The link: Telegram start_param 'f_<code>' (or ?tgWebAppStartParam=) adds the friend once logged in with a profile
-     (hg_friend_add, both sides at once) and toasts "🤝 <name> added". 90_online.js and 65_hook.js read only 'room_<code>', so
-     the two never collide. A link to oneself says nothing; a bad code says "Invite link not valid". Done once per launch.
+     A long press on the button takes a new code (hg_friend_code renew; at most once per 10 min): every old link stops working.
+   - The link: Telegram start_param 'f_<code>' (or ?tgWebAppStartParam=) is kept in localStorage until the server answers (a new
+     player who closes the app before making a profile keeps it). Once logged in, the app asks whose code it is (hg_friend_add
+     peek) and shows the invite in #frSheet: the inviter's avatar and name, "Invites you", ADD FRIEND (.pri) and ✕. ADD adds
+     both sides (after the profile sheet if there is no profile yet) and toasts "🤝 <name> added"; ✕ drops it. Already
+     friends: "Already friends", no sheet. A link to oneself says nothing; a bad or dead code says "Invite link not valid".
+     90_online.js and 65_hook.js read only 'room_<code>', so the two never collide.
    - A friend's sheet #frSheet (a tap on a row; a long press too): the avatar, the status, this week's best (server data), and for
-     an Online / Playing friend PLAY TOGETHER (.pri): G.online.play(<new room code>) and G.online.invite(), so the share sheet
-     opens with the room link; the hint says the truth: the player picks the friend in Telegram (an app cannot message him).
-     "Remove friend" asks again ("Tap again to remove", 3 s) and then calls hg_friend_remove with the friendship's opaque fid.
-   - Refresh: hg_friends when the Online page opens and every 30 s while it is open (and the app is visible).
-   - Heartbeat: hg_seen(token, playing) every 60 s while the app is visible and logged in, at login, when the app comes back, and
-     when a round starts or ends (playing = a round is running; at most one call per 12 s; the server throttles too).
+     an Online friend PLAY TOGETHER (.pri): G.online.play(<new room code>) and G.online.invite(), so the share sheet opens with
+     the room link; the hint says the truth: the player picks the friend in Telegram (an app cannot message him). A Playing
+     friend is in a round: "In a round now", no button (a room would not wait for him). "Remove friend" asks again ("Tap again
+     to remove", 3 s) and then calls hg_friend_remove with the friendship's opaque fid (the server then refuses his re-add with
+     the old link). The sheet covers the tab bar (nothing of it can be tapped through), ✕ closes it.
+   - Refresh: hg_friends when the Online page opens and every 30 s while it is open (and the app is visible and active).
+   - Heartbeat: hg_seen(token, playing) every 60 s while the app is visible, active (Telegram's isActive: a minimised Mini App
+     is not "Online") and logged in, at login, when the app comes back, and when a round starts or ends (playing = a round is
+     running; at most one call per 12 s; the server throttles too).
    - Never a Telegram id: rows carry fid, name, country / flag, god, status, ago_min, best_week. Names are set with textContent.
-   - G.friends = { state, list(), refresh(), beat(), code(), add(code), remove(fid), together(fid), open(fid), close(), shareUrl(),
-     status(f), REFRESH_MS, BEAT_MS } (window.HG_FRIENDS_MS / HG_SEEN_MS override the periods for tests). */
+   - G.friends = { state, list(), refresh(), beat(), code(), renew(), add(code), remove(fid), together(fid), open(fid), close(),
+     shareUrl(), status(f), invite(), pending(), REFRESH_MS, BEAT_MS } (window.HG_FRIENDS_MS / HG_SEEN_MS override the periods for tests). */
 (function () {
   const G = window.G; if (!G || !G.on) return;
   const $ = id => document.getElementById(id);
@@ -40,7 +47,7 @@
   const hap = k => { try { G.haptic && G.haptic(k); } catch (e) {} };
   const rpc = (n, a) => (net() && typeof net().rpc === 'function' ? net().rpc(n, a) : Promise.resolve(null));
 
-  const st = { friends: null, code: '', loading: false, err: '', calls: 0, beats: 0, lastBeat: 0, lastPlay: null, added: [], sheet: null };
+  const st = { friends: null, code: '', loading: false, err: '', calls: 0, beats: 0, lastBeat: 0, lastPlay: null, added: [], sheet: null, invite: null };
 
   /* ================= styles ================= */
   const css = el('style'); css.id = 'frCss';
@@ -72,9 +79,9 @@
     '#onlineScr.frOn>#frBox{grid-area:fr;margin:0;min-height:0;width:100%;max-width:440px;align-self:stretch}',
     '#onlineScr.on.frOn{padding-bottom:calc(98px + env(safe-area-inset-bottom))}}',   /* the tab bar's raised disc can sit under the right column */
     /* the friend's sheet */
-    '#frSheet{z-index:12;justify-content:flex-start}#frSheet>.sheetH{width:min(100%,520px);margin-top:0!important}#frSheet .sheetH h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:24px}',
+    '#frSheet{z-index:29;justify-content:flex-start;padding-bottom:calc(16px + env(safe-area-inset-bottom))}#frSheet.inv #frGo{margin-bottom:auto}#frAdd:disabled{opacity:.55}#frSheet>.sheetH{width:min(100%,520px);margin-top:0!important}#frSheet .sheetH h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:24px}',
     '#frBig{width:96px;height:96px;border-radius:50%;margin-top:auto}',
-    '#frSt{font:600 15px var(--f)}#frBest{font:500 15px var(--f);color:var(--muted)}#frBest[hidden],#frGo[hidden],#frHint[hidden]{display:none}',
+    '#frSt{font:600 15px var(--f)}#frBest{font:500 15px var(--f);color:var(--muted)}#frBest[hidden],#frGo[hidden],#frHint[hidden],#frRm[hidden]{display:none}',
     '#frRm{color:var(--red);margin-bottom:auto;width:min(100%,360px)}#frRm.arm{background:rgba(255,69,58,.18)}',
     '@media (orientation:landscape) and (max-height:540px){#frBig{width:64px;height:64px}#frSheet{gap:8px}}',
     '@media (prefers-reduced-motion:reduce){#frList>.frR{transition:none}}'
@@ -120,12 +127,12 @@
     const tg = inTG(), fs = st.friends;
     list.textContent = ''; hN.textContent = '';
     if (!tg) { note.textContent = 'Open in Telegram'; note.hidden = false; list.hidden = true; bAdd.hidden = true; return; }
-    bAdd.hidden = false;
+    bAdd.hidden = false; paintAdd();
     if (!fs) { note.textContent = st.loading ? '…' : (on() ? '…' : 'Offline'); note.hidden = false; list.hidden = true; return; }
     if (!fs.length) { note.textContent = 'No friends yet'; note.hidden = false; list.hidden = true; return; }
     note.hidden = true; list.hidden = false;
     const n = fs.filter(f => f.status === 'online' || f.status === 'playing').length;
-    hN.textContent = n ? n + ' on' : String(fs.length);
+    hN.textContent = n + ' online';
     for (const f of fs) {
       const r = el('div', 'frR'); r.dataset.fid = f.fid; r.setAttribute('role', 'button'); r.tabIndex = 0;
       const cv = el('canvas', 'frAv'); avatar(cv, f, 36);
@@ -155,12 +162,23 @@
     return refreshP;
   }
   let codeP = null;
+  function paintAdd() { bAdd.disabled = !!codeP && !st.code; }   // the code is on its way: the share sheet must open inside the tap
   function getCode() {
     if (st.code) return Promise.resolve(st.code);
     if (codeP) return codeP;
     codeP = (async () => { if (!on()) return ''; const r = await rpc('hg_friend_code', { token: null });
-      if (r && typeof r.code === 'string' && /^[a-z0-9]{4,16}$/.test(r.code)) st.code = r.code; return st.code; })().catch(() => '').then(v => { codeP = null; return v; });
+      if (r && typeof r.code === 'string' && /^[a-z0-9]{4,16}$/.test(r.code)) st.code = r.code; return st.code; })().catch(() => '').then(v => { codeP = null; paintAdd(); return v; });
+    paintAdd();
     return codeP;
+  }
+  /* a new code: every old link stops (a link posted too widely); the server allows it once per 10 min */
+  async function renew() {
+    if (!on() || !hasProfile()) return null;
+    const r = await rpc('hg_friend_code', { token: null, renew: true });
+    if (r && typeof r.code === 'string' && /^[a-z0-9]{4,16}$/.test(r.code)) { st.code = r.code; toast('🔗 New invite link · old ones stopped', 2600); hap('success'); }
+    else if (r && r.error === 'rate') toast('New link later');
+    else toast('Offline · try again');
+    return r;
   }
   const shareUrl = () => (st.code ? BOT + '?startapp=f_' + st.code : '');
   const SHARE_TEXT = 'Add me in FLEECE · let\'s play';
@@ -177,25 +195,43 @@
     if (!st.code) { toast('Offline · try again'); return; }
     openShare(shareUrl(), SHARE_TEXT);
   }
-  bAdd.addEventListener('click', addFriends);
+  let addLp = 0, addLpFired = false;
+  bAdd.addEventListener('pointerdown', () => { addLpFired = false; clearTimeout(addLp); addLp = setTimeout(() => { addLpFired = true; renew(); }, 700); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) bAdd.addEventListener(ev, () => clearTimeout(addLp));
+  bAdd.addEventListener('contextmenu', e => e.preventDefault());
+  bAdd.addEventListener('click', () => { if (addLpFired) { addLpFired = false; return; } addFriends(); });
 
   /* ---- the invite link: start_param 'f_<code>' ---- */
   const startCode = () => { try { const u = G.TG && G.TG.initDataUnsafe; let s = (u && u.start_param) || ''; if (!s) s = new URLSearchParams(location.search).get('tgWebAppStartParam') || '';
     const m = /^f_([a-z0-9]{4,16})$/i.exec(String(s)); return m ? m[1].toLowerCase() : ''; } catch (e) { return ''; } };
-  const SP_KEY = 'hg_fr_sp';
+  const SP_KEY = 'hg_fr_sp', PEND = 'hg_fr_pend', PEND_MS = 7 * 864e5;
+  /* the link's code waits in localStorage until the server has answered (a new player may close the app before his profile) */
+  const pend = () => { try { const o = JSON.parse(localStorage.getItem(PEND) || 'null');
+    return o && /^[a-z0-9]{4,16}$/.test(o.c) && Date.now() - (+o.t || 0) < PEND_MS ? o : null; } catch (e) { return null; } };
+  const setPend = o => { try { localStorage.setItem(PEND, JSON.stringify(o)); } catch (e) {} };
+  const clearPend = () => { try { localStorage.removeItem(PEND); } catch (e) {} };
+  const settle = r => { if (r && (r.ok || r.error === 'self' || r.error === 'bad_code' || r.error === 'full')) clearPend(); };
   let spBusy = false;
   async function tryLink() {
-    const c = startCode(); if (!c || spBusy || !on() || !hasProfile()) return;
-    try { if (sessionStorage.getItem(SP_KEY) === c) return; } catch (e) {}
+    if (spBusy || !on()) return;
+    let p = pend(); const c = startCode();
+    let seen = ''; try { seen = sessionStorage.getItem(SP_KEY) || ''; } catch (e) {}
+    if (c && seen !== c) { try { sessionStorage.setItem(SP_KEY, c); } catch (e) {} if (!p || p.c !== c) { p = { c, t: Date.now(), acc: false }; setPend(p); } }
+    if (!p || (st.invite && st.invite.c === p.c)) return;
     spBusy = true;
     try {
-      const r = await add(c);
-      if (r && (r.ok || r.error === 'self' || r.error === 'bad_code')) { try { sessionStorage.setItem(SP_KEY, c); } catch (e) {} }
+      if (p.acc) { if (hasProfile()) settle(await add(p.c)); return; }   // he tapped ADD before he had a profile
+      const r = await rpc('hg_friend_add', { token: null, code: p.c, peek: true });
+      if (!r || r.error === 'rate' || r.error === 'auth') return;   // offline / later: the code stays
+      if (r.ok && r.already) { clearPend(); toast('🤝 Already friends'); return; }
+      if (r.ok && r.friend) { showInvite(p.c, r.friend); return; }
+      clearPend(); if (r.error === 'bad_code') toast('Invite link not valid');
     } finally { spBusy = false; }
   }
   async function add(code) {
     const r = await rpc('hg_friend_add', { token: null, code: String(code || '') });
-    if (r && r.ok && r.friend) { const nm = clean(r.friend.name); st.added.push(nm); toast('🤝 ' + nm + ' added', 2600); hap('success'); refresh(); }
+    if (r && r.ok && r.already) toast('🤝 Already friends');
+    else if (r && r.ok && r.friend) { const nm = clean(r.friend.name); st.added.push(nm); toast('🤝 ' + nm + ' added', 2600); hap('success'); refresh(); }
     else if (r && r.error === 'bad_code') toast('Invite link not valid');
     else if (r && r.error === 'full') toast('Friend list full');
     else if (r && r.error === 'rate') toast('Too many tries · later');
@@ -211,8 +247,9 @@
 
   /* ---- the heartbeat ---- */
   const playing = () => { const S = G.S; return !!(S && !S.over && $('hud') && $('hud').classList.contains('on')); };
+  const awake = () => !document.hidden && !(G.TG && G.TG.isActive === false);   // a minimised Mini App can stay "visible"
   function beat(force) {
-    if (!on() || document.hidden) return Promise.resolve(null);
+    if (!on() || !awake()) return Promise.resolve(null);
     const t = Date.now(), p = playing();
     if (!force && t - st.lastBeat < BEAT_MS - 500 && p === st.lastPlay) return Promise.resolve(null);
     if (t - st.lastBeat < BEAT_MIN && st.lastBeat) { clearTimeout(beatT); beatT = setTimeout(() => beat(true), BEAT_MIN - (t - st.lastBeat) + 50); return Promise.resolve(null); }
@@ -221,7 +258,9 @@
   }
   let beatT = 0;
   setInterval(() => beat(false), Math.min(BEAT_MS, 15000));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(true); if (isOpen()) refresh(); } });
+  const back = () => { if (awake()) { beat(true); if (isOpen()) refresh(); } };
+  document.addEventListener('visibilitychange', back);
+  try { if (G.TG && typeof G.TG.onEvent === 'function') G.TG.onEvent('activated', back); } catch (e) {}
   G.on('start', () => setTimeout(() => beat(true), 0));
   G.on('end', () => setTimeout(() => beat(true), 0));
 
@@ -229,7 +268,7 @@
   const isOpen = () => !!(scr && scr.classList.contains('on'));
   let wasOpen = false;
   if (scr) new MutationObserver(() => { const o = isOpen(); if (o && !wasOpen) refresh(true); wasOpen = o; }).observe(scr, { attributes: true, attributeFilter: ['class'] });
-  setInterval(() => { if (isOpen() && !document.hidden && Date.now() - lastDone >= REFRESH_MS - 250) refresh(); }, Math.max(250, Math.round(REFRESH_MS / 4)));   // 30 s after the last answer
+  setInterval(() => { if (isOpen() && awake() && Date.now() - lastDone >= REFRESH_MS - 250) refresh(); }, Math.max(250, Math.round(REFRESH_MS / 4)));   // 30 s after the last answer
 
   G.on('net', v => { paint(); if (v) { beat(true); tryLink(); if (isOpen()) refresh(); } });
   G.on('profile', () => { tryLink(); if (on() && !st.code) getCode(); });
@@ -251,23 +290,38 @@
   const cur = () => (st.sheet && st.friends ? st.friends.find(f => f.fid === st.sheet) : null);
   function syncSheet() {
     if (!sh.classList.contains('on')) return;
+    const iv = st.invite; sh.classList.toggle('inv', !!iv); bRm.hidden = !!iv;
+    if (iv) {   // an invite link: whose it is, ADD FRIEND
+      const fl = flagOf(iv); sName.textContent = (fl ? fl + ' ' : '') + clean(iv.name);
+      avatar(big, iv, 96); sSt.className = 'frS playing'; sSt.textContent = 'Invites you';
+      sBest.hidden = true; bGo.hidden = false; bGo.textContent = 'ADD FRIEND'; sHint.hidden = true; return;
+    }
+    bGo.textContent = 'PLAY TOGETHER';
     const f = cur(); if (!f) { close(); return; }
     const fl = flagOf(f); sName.textContent = (fl ? fl + ' ' : '') + clean(f.name);
     avatar(big, f, 96);
     sSt.className = 'frS ' + (STATUS[f.status] ? f.status : 'off'); sSt.textContent = status(f);
     sBest.hidden = !(f.best_week != null && isFinite(f.best_week)); sBest.textContent = sBest.hidden ? '' : '🏆 ' + Math.round(f.best_week) + ' this week';
-    const live = f.status === 'online' || f.status === 'playing';
-    bGo.hidden = !live; sHint.hidden = !live; sHint.textContent = live ? 'Pick ' + clean(f.name) + ' in Telegram' : '';
+    const live = f.status === 'online', busy = f.status === 'playing';   // a friend in a round: a room would not wait ~2 min for him
+    bGo.hidden = !live; sHint.hidden = !live && !busy; sHint.textContent = live ? 'Pick ' + clean(f.name) + ' in Telegram' : busy ? 'In a round now' : '';
   }
-  function open(fid) { const f = st.friends && st.friends.find(x => x.fid === fid); if (!f) return false; st.sheet = fid; disarm(); sh.classList.add('on'); syncSheet(); hap('light'); return true; }
-  function close() { sh.classList.remove('on'); st.sheet = null; disarm(); }
-  sX.addEventListener('click', close);
+  function open(fid) { const f = st.friends && st.friends.find(x => x.fid === fid); if (!f) return false; st.invite = null; st.sheet = fid; disarm(); sh.classList.add('on'); syncSheet(); hap('light'); return true; }
+  function showInvite(c, f) { st.sheet = null; st.invite = { c, name: f.name, country: f.country, flag: f.flag, god: f.god }; disarm(); sh.classList.add('on'); syncSheet(); hap('light'); }
+  function close() { sh.classList.remove('on'); st.sheet = null; st.invite = null; disarm(); }
+  /* a tab (core) takes .on away from every .scr: forget what the sheet held (an invite comes back at the next launch) */
+  new MutationObserver(() => { if (!sh.classList.contains('on') && (st.sheet || st.invite)) { st.sheet = null; st.invite = null; disarm(); } }).observe(sh, { attributes: true, attributeFilter: ['class'] });
+  sX.addEventListener('click', () => { if (st.invite) clearPend(); close(); });   // ✕ on an invite: not now, not again
+  function accept() {
+    const iv = st.invite; if (!iv) return;
+    if (!hasProfile() || (G.profileUI && G.profileUI.needFix)) { setPend({ c: iv.c, t: Date.now(), acc: true }); close(); if (G.profileUI) G.profileUI.open(false); return; }
+    close(); add(iv.c).then(settle);
+  }
   bRm.addEventListener('click', () => {
     const f = cur(); if (!f) return;
     if (!bRm.classList.contains('arm')) { bRm.classList.add('arm'); bRm.textContent = 'Tap again to remove'; clearTimeout(armT); armT = setTimeout(disarm, 3000); hap('warning'); return; }
     const fid = f.fid; close(); remove(fid);
   });
-  bGo.addEventListener('click', () => { const f = cur(); if (f) together(f.fid); });
+  bGo.addEventListener('click', () => { if (st.invite) { accept(); return; } const f = cur(); if (f) together(f.fid); });
 
   /* PLAY TOGETHER: a new room of ours and its invite link, both inside the tap (a share sheet needs the user's tap) */
   const rid = n => { const a = new Uint8Array(n); try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < n; i++) a[i] = Math.random() * 256; } let s = ''; for (const b of a) s += (b % 36).toString(36); return s; };
@@ -299,6 +353,7 @@
   paint();
   setTimeout(() => { if (on()) { beat(true); tryLink(); } }, 0);
 
-  G.friends = { state: st, list: () => (st.friends || []).slice(), refresh, beat, code: getCode, add, remove, together, open, close, shareUrl, status, startCode,
+  G.friends = { state: st, list: () => (st.friends || []).slice(), refresh, beat, code: getCode, renew, add, remove, together, open, close, shareUrl, status, startCode,
+    invite: () => (st.invite ? { name: st.invite.name } : null), pending: pend,
     REFRESH_MS, BEAT_MS, paint };
 })();

@@ -1124,3 +1124,10 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
   the shop and Me at 7 days. `t_golden.js`.
 - v10 (docs only): `docs/marketing/fleece/fleece_reel_v2_1080x1920.mp4` (+1080×1080, stills), recorded from the real build by
   `docs/marketing/fleece/src/reel.js`; `week1.md` (7-day calendar, per-channel start params), `todo-mr-b.md`.
+
+## FLEECE v11.1 friends review fixes (2026-12-04)
+- g6 re-applied as `holdor_g6b_fleece_friends_fixes` (the first g6's functions backed up in `holdor_backup.fn_pre_g6b`; all 8 hashes equal
+  the file; the old one-argument calls still work through the new defaults): a removal lasts (`hg_friend_blocks`), `hg_friend_code(token,
+  renew)` makes a new link (once per 10 min), `hg_friend_add(..., peek)` shows who invites before adding, 'Playing' only while a round is
+  really running, an unbiased code generator.
+- Client: an invite link opens "Invites you" with ADD FRIEND (one tap); the code waits up to 7 days for a new player's profile.
