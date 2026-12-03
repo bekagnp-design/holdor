@@ -698,6 +698,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     if (p.bankT > 0) { ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.bankT / mod('bankT', p, BANK_T))); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
+  const RMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#070c16'; ctx.fillRect(0, 0, VW, VH);
     if (!S) return;
@@ -720,6 +721,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
       ctx.fillStyle = 'rgba(243,231,196,.85)'; ctx.font = '900 ' + Math.round(16 * k + 4) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VAULT', sx, sy + 6); }
     // veins
     for (const v of S.veins) { const age = (S.t - v.t) / 1.2, sx = ox + v.x * k, sy = oy + v.y * k; ctx.strokeStyle = 'rgba(255,211,106,' + Math.max(0, 0.7 - age * 0.7) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, (8 + age * 40) * k, 0, TAU); ctx.stroke(); }
+    emit('under', ctx, k, ox, oy);   // ground light under coins and heroes (15_gamefx.js: vault pools, shadows, the carried-gold heat)
     // coins: few and worth more, a soft glow each
     let onScreen = 0;
     for (const c of S.coins) { const sx = ox + c.x * k, sy = oy + c.y * k; if (sx < -20 || sx > VW + 20 || sy < -20 || sy > VH + 20) continue; onScreen++;
@@ -733,7 +735,11 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     // fx
     for (const f of S.fx) { const age = (S.t - f.t) / f.life, sx = ox + f.x * k, sy = oy + f.y * k;
       if (f.kind === 'ring') { ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - age; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, f.r * k * (0.4 + age * 0.6), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-      else if (f.kind === 'text') { ctx.globalAlpha = 1 - age; ctx.font = '900 16px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(f.s, sx, sy - age * 30); ctx.fillStyle = f.c; ctx.fillText(f.s, sx, sy - age * 30); ctx.globalAlpha = 1; } }
+      else if (f.kind === 'text') {   // a quick scale-pop, then an eased rise and a late fade (reduced motion: no pop)
+        const sc = RMQ && RMQ.matches ? 1 : age < 0.12 ? 0.55 + age / 0.12 * 0.7 : age < 0.24 ? 1.25 - (age - 0.12) / 0.12 * 0.25 : 1, ey = (1 - (1 - age) * (1 - age)) * 34;
+        ctx.globalAlpha = age < 0.6 ? 1 : (1 - age) / 0.4; ctx.setTransform(DPR * sc, 0, 0, DPR * sc, sx * DPR, (sy - ey) * DPR);
+        ctx.font = '900 16px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(f.s, 0, 0); ctx.fillStyle = f.c; ctx.fillText(f.s, 0, 0);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.lineJoin = 'miter'; ctx.globalAlpha = 1; } }
     emit('draw', ctx, k, ox, oy);
     // arrows: the nearest vault while carrying, fresh veins
     if (me.carry > 0) { const bv = nearestVault(me); arrow(bv.x, bv.y, '#e8b84a', 'VAULT', k); }
