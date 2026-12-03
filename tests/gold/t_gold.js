@@ -93,7 +93,7 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'OK   ' : 'FAIL ') + m
     ok(!l1.over && l1.armed && l2.over && l2.left && !l2.end && l2.title && l2.btn === 'none' && l2.tabs !== 'none', 'Leave: tap ✕ twice to drop the round; home screen and tab bar back', { l1, l2 });
     ok(e.on && /#\d+ of 8/.test(e.rank), 'the end screen shows the rank', e);
     await pg.screenshot({ path: path.join(__dirname, '..', '..', '.shots', 'gold_end_' + w + '.png') });
-    await pg.locator('#again').tap(); await pg.waitForTimeout(1200);
+    await pg.locator('#play').tap(); await pg.waitForTimeout(1200);
     await pg.screenshot({ path: path.join(__dirname, '..', '..', '.shots', 'gold_play_' + w + '.png') });
     const err = await pg.evaluate(() => getComputedStyle(document.getElementById('err')).display);
     ok(!errs.length && err === 'none', 'no page errors, #err hidden', errs);

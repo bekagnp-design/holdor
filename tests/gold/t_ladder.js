@@ -137,7 +137,7 @@ async function playRound(pg) {
     ok(L0 && L0.text === '#5' && /\bup\b/.test(L0.cls) && L0.inBtn === 'lgBtn' && L0.noLine, 'the title: no ladder line, a badge "#5" with a green dot on the ⚔ icon (you lead)', L0);
     ok(L0 && L0.full === '⚔️ 🇬🇪 120 : 98 🇹🇷 +22', 'the duel line (the end screen): "⚔ 🇬🇪 120 : 98 🇹🇷 +22" (the margin, no arrow)', L0 && L0.full);
     ok(await pg.evaluate(() => { const b = document.getElementById('lgBtn'), c = document.getElementById('hgChatBtn');
-      return c && c.nextElementSibling === b && getComputedStyle(document.getElementById('lgBadge')).fontSize === '12px' && getComputedStyle(document.getElementById('lgBadge'), '::after').content === '""'; }), 'the ⚔ icon sits right after 💬 Chat (first row of the links); the badge is 12 px with its dot', null);
+      return c && b.parentNode.id === 'meList' && getComputedStyle(document.getElementById('lgBadge')).fontSize === '12px' && getComputedStyle(document.getElementById('lgBadge'), '::after').content === '""'; }), 'the ⚔ Ladder row lives in Me; the badge is 12 px with its dot', null);
     ok(T.n('hg_ladder').length === 1 && T.n('hg_ladder')[0].body.token === TOKEN, 'one hg_ladder(token) call at boot', { calls: T.n('hg_ladder').length });
     const pod = await pg.evaluate(() => [...document.querySelectorAll('#hgPod .hgPl')].map(e => ({ r: +e.dataset.rank, t: e.querySelector('.nm').textContent, cr: !!e.querySelector('.nm .hgCr'), first: e.querySelector('.nm').firstElementChild.className })));
     const p1 = pod.find(p => p.r === 1) || {};
@@ -146,8 +146,8 @@ async function playRound(pg) {
     const play0 = await pg.locator('#play').boundingBox(); ok(play0.y + play0.height <= 844, '390x844: PLAY on screen under the podium and the line', play0);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_title_390.png') });
     // the ladder screen from the title
-    const btn = await pg.locator('#lgBtn').boundingBox();
-    ok(btn && btn.height >= 52 && btn.width >= 52 && await pg.evaluate(() => { const b = document.getElementById('lgBtn'); return b.parentNode.id === 'titleLinks' && b.classList.contains('ib') && b.querySelector('i').textContent === '⚔️' && b.querySelector('span').textContent === 'Ladder'; }), 'a ⚔ "Ladder" icon button (.ib) in #titleLinks (≥ 52 px)', btn);
+    await pg.locator('#tabMe').tap(); const btn = await pg.locator('#lgBtn').boundingBox();
+    ok(btn && btn.height >= 52 && btn.width >= 52 && await pg.evaluate(() => { const b = document.getElementById('lgBtn'); return b.parentNode.id === 'meList' && b.classList.contains('ib') && b.querySelector('i').textContent === '⚔️' && b.querySelector('span').textContent === 'Ladder'; }), 'a ⚔ "Ladder" row (.ib) in Me (≥ 52 px)', btn);
     await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     const S = await pg.evaluate(LADDER);
     ok(S.on && S.ends === '⏳ 3 d 4 h' && S.title === 'Ladder', 'the ladder screen opens: a sheet header "Ladder", "⏳ 3 d 4 h"', { on: S.on, ends: S.ends, title: S.title });
@@ -238,25 +238,25 @@ async function playRound(pg) {
     M.lad = { ge: 98.4 }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300); const t4 = await badge(pg);
     ok(t4 && t4.full === '⚔️ 🇬🇪 98.4 : 98 🇹🇷 +0.4' && /\bup\b/.test(t4.cls), 'scores that would round equal get one decimal: "98.4 : 98 … +0.4"', t4);
     M.lad = { ge: 98, geHigh: true }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300);
-    await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
+    await pg.locator('#tabMe').tap(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     const S3 = await pg.evaluate(LADDER);
     ok(S3.cards.map(c => c.pair).join() === '1,2-3,4-5,6-7,8' && S3.cards[2].rows.map(r => r.cc).join() === 'GE,TR' && S3.cards[2].vs === '=' && S3.cards[2].lead === 'GE', 'Georgia above Türkiye: the pair (4-5) with Georgia on top, "=", the tie holds for Georgia (its score marked)', S3.cards[2]);
     await pg.locator('#lgClose').tap();
     M.lad = { rest: true }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300);
     { const B = await badge(pg); ok(B && B.text === '#1' && B.cls === 'lgBadge' && B.full === '', 'the rest week: the badge shows only the place "#1", no duel line', B); }
-    await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
+    await pg.locator('#tabMe').tap(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     const S4 = await pg.evaluate(LADDER);
     ok(S4.mine === '🇬🇪 #1 · Rest' && S4.cards[0].rest && S4.cards[0].mine && S4.cards[0].rows[0].n === '👑 Georgia' && S4.cards[0].rows[0].me && S4.cards[1].vs === 'VS' && S4.cards[1].lead === 'FR',
       'the rest week on the ladder: "🇬🇪 #1 · Rest", its row crowned and highlighted, the others duel', { mine: S4.mine, c0: S4.cards[0], vs: S4.cards[1].vs });
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_rest_390.png') });
     await pg.locator('#lgClose').tap();
     M.lad = { empty: true }; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300);
-    await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
+    await pg.locator('#tabMe').tap(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     const S5 = await pg.evaluate(LADDER);
     ok(await badge(pg) === null && S5.body === 'No countries yet' && S5.mine === '🇬🇪 · Play to join', 'an empty ladder: "No countries yet", "🇬🇪 · Play to join"; no badge', { body: S5.body, mine: S5.mine });
     await pg.locator('#lgClose').tap();
     M.ladErr = true; await pg.evaluate(() => G.ladder.refresh(true)); await pg.waitForTimeout(300);
-    await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(300);
+    await pg.locator('#tabMe').tap(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(300);
     await pg.evaluate(() => G.ladder.open(true)); await pg.waitForTimeout(400);
     const S6 = await pg.evaluate(LADDER);
     ok(await badge(pg) === null && /^Not loaded/.test(S6.body) && await pg.evaluate(() => document.getElementById('lgRetry').textContent === '↻ Retry'), 'the server fails: "Not loaded" with ↻ Retry; no badge', S6.body);
@@ -308,7 +308,7 @@ async function playRound(pg) {
   {
     const T = await setup(b, { tg: false, w: 844, h: 390 }); const { pg } = T;
     ok(await badge(pg) === null, 'offline: no badge', null);
-    await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(200);
+    await pg.locator('#tabMe').tap(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(200);
     const S = await pg.evaluate(LADDER);
     ok(S.on && S.body === 'Open in Telegram' && !S.ends && S.mine === null && S.cards.length === 0, 'offline: "Open in Telegram"', S.body);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_offline_844.png') });
@@ -325,18 +325,15 @@ async function playRound(pg) {
   for (const [w, h] of [[390, 844], [844, 390], [640, 360]]) {
     const T = await setup(b, { w, h, god: 'thor' }); const { pg } = T; const tag = w + 'x' + h + ': ';
     await pg.waitForFunction(() => !document.getElementById('lgBadge').hidden && !!document.getElementById('hgPod'), null, { timeout: 4000 }).catch(() => {});
-    const L = await badge(pg), play = await pg.locator('#play').boundingBox(), wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const play = await pg.locator('#play').boundingBox(); await pg.locator('#tabMe').tap(); await pg.waitForTimeout(200);
+    const L = await badge(pg), wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const TL = await pg.evaluate(() => { const r = id => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right) }; };
       return { links: r('titleLinks'), btn: r('lgBtn'), chat: r('hgChatBtn') }; });
     ok(L && L.text === '#5' && L.noLine && TL.btn && L.t >= TL.btn.t - 8 && L.r <= TL.btn.r + 12 && L.l >= 0 && L.r <= w && wide <= 0, tag + 'no title line; the badge sits on the ⚔ icon, inside the screen', { L, TL });
-    { const F = await fitOwn(pg, 'title', ['titleExtra', 'titleLinks'], ['lgBtn'], ['helpB']);
-      ok(F.own <= Math.max(1, F.core) && F.row === 1 && (F.core > 1 || F.mine.every(q => q.t >= 0 && q.b <= h && q.l >= 0 && q.r <= w)), tag + 'the ⚔ icon adds no scroll to the title, in one row with Rules (on screen where the core fits)', F);
-      console.log('INFO ' + tag + 'the title scrolls ' + F.all + ' px with every module, ' + F.core + ' px with the core alone'); }
-    if (h > 800) ok(TL.links && TL.links.b <= h && TL.btn && TL.btn.b <= h, tag + 'the links (⚔ Ladder, Sound…) on screen with the podium and the banner', TL);
+    ok(TL.btn && TL.btn.t >= 0 && TL.btn.b <= h && TL.btn.r <= w, tag + 'the ⚔ Ladder row on screen in Me', TL);
     ok(play.y >= 0 && play.y + play.height <= h, tag + 'PLAY on screen with the podium', play);
-    ok(TL.btn && TL.chat && TL.btn.t === TL.chat.t && TL.btn.b <= h + Math.max(0, TL.chat.b - h), tag + 'the ⚔ icon is in the first link row, next to 💬 Chat (on screen wherever the first row is)', TL);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_title_' + w + '.png') });
-    await pg.locator('#lgBtn').scrollIntoViewIfNeeded(); await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
+    await pg.locator('#lgBtn').tap(); await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SHOTS, 'gold_ladder_closed_' + w + '.png') });
     const sliced0 = (await pg.evaluate(LADDER)).sliced;
     await pg.locator('#lgBody .lgRow[data-cc="GE"]').tap(); await pg.waitForTimeout(150);

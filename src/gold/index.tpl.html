@@ -33,7 +33,10 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 .gdesc{font:400 15px/1.3 var(--f);color:var(--muted);text-align:center;min-height:18px}
 /* the home screen (the owner's pick): the chosen god big in the middle, a compact picker under it, an iOS tab bar at the bottom */
 #title,.scr{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-#hud.on~#titleLinks{display:none!important}#titleLinks{z-index:28!important}
+#hud.on~#titleLinks{display:none!important}
+#onlineScr,#meScr{justify-content:flex-start}#onlineScr>.sheetH,#meScr>.sheetH{margin-top:0!important;width:min(100%,520px)}#onCv{width:min(44vw,26vh,180px);height:min(44vw,26vh,180px);margin-top:auto}.onTag{font:500 15px var(--f);color:var(--muted)}#onPlay{margin-bottom:auto}
+#meList{width:min(100%,520px)}#meList>.ib{flex-direction:row;justify-content:flex-start;gap:14px;width:100%;min-height:52px;border-radius:0;background:transparent;box-shadow:none;padding:8px 16px;font:500 16px var(--f);color:var(--ink)}#meList>.ib i{font-size:22px;width:28px;text-align:center}#meList>.ib span{color:var(--ink);font-size:16px;max-width:none}#meList>.ib::after{content:"›";margin-left:auto;color:var(--dim);font-size:22px}
+#meList>.ib.on{box-shadow:none}#meList>.ib .lgBadge{position:static;margin-left:auto}#titleLinks{z-index:28!important}
 #stage{position:relative;display:grid;grid-template-columns:44px auto 44px;align-items:center;justify-items:center;gap:6px}
 #stCv{width:min(46vw,190px);height:min(46vw,190px);touch-action:pan-y;filter:drop-shadow(0 14px 40px rgba(245,196,81,.22))}
 #stName{grid-column:1/4;font:800 30px/1 var(--f);letter-spacing:-.02em;margin-top:2px}
@@ -148,6 +151,17 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   <div id="endExtra" class="extra"></div>
   <button class="pri" id="again">PLAY AGAIN</button>
   <div id="endLinks" class="links"><button class="ib" id="share"><i>📤</i><span>Invite</span></button><button class="ib" id="change"><canvas width="48" height="48"></canvas><span>God</span></button></div>
+</div>
+<div class="scr" id="onlineScr">
+  <div class="sheetH"><h2>Online</h2><button class="xbtn" id="onlineX" aria-label="Close"></button></div>
+  <canvas id="onCv" width="240" height="240"></canvas>
+  <div class="onTag">Real players · 2-minute rounds</div>
+  <button class="pri" id="onPlay">PLAY ONLINE</button>
+  <div class="small" id="onNote"></div>
+</div>
+<div class="scr" id="meScr">
+  <div class="sheetH"><h2>Me</h2><button class="xbtn" id="meX" aria-label="Close"></button></div>
+  <div class="list" id="meList"></div>
 </div>
 <div class="scr" id="help">
   <button class="ib" id="helpX" aria-label="Close"><i>✕</i></button>
@@ -514,11 +528,32 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
   const bestLine = () => { $('best').textContent = 'Map #' + mapNo + (best() ? ' · best ' + best() : ''); };
   drawGods(); bestLine();
   (BUS.profile = BUS.profile || []).push(() => drawGods());   // the country decides the free legends
-  window.addEventListener('load', () => $('titleLinks').appendChild($('helpB')));   // after the modules' links: Rules comes last
+  /* the tab bar (the owner, 2026-12-03: "too many items; sound into settings; online and offline apart"): five tabs —
+     Play (home, solo), Online (its own page), Boards, Chat, Me (profile, ladder, sound, rules) */
+  window.addEventListener('load', () => {
+    const tb = $('titleLinks'), me = $('meList'), mk = (id, icon, word) => { const b = document.createElement('button'); b.className = 'ib'; b.id = id; b.innerHTML = '<i>' + icon + '</i><span>' + word + '</span>'; return b; };
+    const tPlay = mk('tabPlay', '🎮', 'Play'), tOn = mk('tabOnline', '🌐', 'Online'), tMe = mk('tabMe', '👤', 'Me');
+    for (const id of ['hgMe', 'lgBtn', 'hgSound', 'helpB']) { const e = $(id); if (e) me.appendChild(e); }
+    const onTile = $('hgOnline'); if (onTile) { onTile.style.display = 'none'; document.body.appendChild(onTile); }   // the Online page's PLAY ONLINE presses it
+    const order = [tPlay, tOn, $('hgTitleBoard'), $('hgChatBtn'), tMe].filter(Boolean);
+    for (const e of [...tb.children]) if (!order.includes(e)) me.appendChild(e);   // any other module tile goes to Me
+    for (const e of order) tb.appendChild(e);
+    const show = id => { for (const sc of document.querySelectorAll('.scr.on')) sc.classList.remove('on'); $(id).classList.add('on'); };
+    tPlay.addEventListener('click', () => { show('title'); emit('title'); });
+    tOn.addEventListener('click', () => { show('onlineScr'); drawOnline(); });
+    tMe.addEventListener('click', () => show('meScr'));
+    $('onlineX').addEventListener('click', () => show('title')); $('meX').addEventListener('click', () => show('title'));
+    $('onPlay').addEventListener('click', () => { const t = $('hgOnline'); if (t && !t.hidden) { show('title'); t.click(); } else $('onNote').textContent = 'Online play opens inside Telegram'; });
+    for (const id of ['hgMe', 'lgBtn', 'hgSound', 'helpB']) { const e = $(id); if (e) e.addEventListener('click', () => { if (id !== 'hgSound') { $('meScr').classList.remove('on'); $('title').classList.add('on'); } }, true); }   // a sheet from Me opens over home, as before
+  });
+  function drawOnline() { const c = $('onCv').getContext('2d'); c.clearRect(0, 0, 240, 240); const pts = [[120, 70, 'thor'], [62, 160, 'hermes'], [178, 160, 'amirani']];
+    c.strokeStyle = 'rgba(245,196,81,.5)'; c.lineWidth = 3; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(120, 70); c.lineTo(62, 160); c.lineTo(178, 160); c.closePath(); c.stroke(); c.setLineDash([]);
+    for (const [x, y, g] of pts) { c.fillStyle = 'rgba(245,196,81,.18)'; c.beginPath(); c.arc(x, y, 44, 0, TAU); c.fill(); c.fillStyle = GODS[g].c; c.beginPath(); c.arc(x, y, 34, 0, TAU); c.fill(); c.strokeStyle = '#f5c451'; c.lineWidth = 3; c.stroke(); sym(c, g, x, y, 28); }
+    $('onNote').textContent = ''; }
   /* the tab bar stays on every menu (the owner, 2026-11-29): it lives on <body>, hides only while a round runs (#hud.on),
      and a tab first closes whatever menu is open, so the tab's own screen opens on top of the home screen */
   { const tb = $('titleLinks'); document.body.appendChild(tb);
-    tb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgChatBtn') return;
+    tb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'hgChatBtn' || /^tab/.test(b.id)) return;
       for (const sc of document.querySelectorAll('.scr.on')) if (sc.id !== 'title') sc.classList.remove('on');
       if (!S || S.over) { $('title').classList.add('on'); } }, true); }
   /* ---------- How to play: four looping pictures, one short line each ---------- */

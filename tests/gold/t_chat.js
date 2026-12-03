@@ -92,12 +92,12 @@ async function setup(b, o) {
    the icons on screen in one row; the whole page's scroll is printed as INFO */
 async function titleFit(pg, mine) {
   return pg.evaluate(ids => { const t = document.getElementById('title'), all = t.scrollHeight - t.clientHeight, hid = [];
-    for (const box of ['titleExtra', 'titleLinks']) for (const c of document.getElementById(box).children) if (ids.indexOf(c.id) < 0 && c.id !== 'helpB' && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; }
+    for (const box of ['titleExtra', 'titleLinks']) for (const c of document.getElementById(box).children) if (ids.indexOf(c.id) < 0 && c.id !== 'tabPlay' && c.style.display !== 'none') { hid.push(c); c.style.display = 'none'; }
     const own = t.scrollHeight - t.clientHeight;
     for (const id of ids) { const e = document.getElementById(id); if (e) { e.style.display = 'none'; hid.push(e); } }
     const core = t.scrollHeight - t.clientHeight; for (const id of ids) { const e = document.getElementById(id); if (e) e.style.display = ''; }
     const r = id => { const q = document.getElementById(id).getBoundingClientRect(); return { t: Math.round(q.top), b: Math.round(q.bottom), l: Math.round(q.left), r: Math.round(q.right) }; };
-    const res = { all, own, core, play: r('play'), links: ids.concat('helpB').map(r), row: new Set(ids.concat('helpB').map(id => Math.round(document.getElementById(id).getBoundingClientRect().top))).size, H: innerHeight, W: innerWidth };
+    const res = { all, own, core, play: r('play'), links: ids.concat('tabPlay').map(r), row: new Set(ids.concat('tabPlay').map(id => Math.round(document.getElementById(id).getBoundingClientRect().top))).size, H: innerHeight, W: innerWidth };
     for (const c of hid) c.style.display = ''; return res; }, mine);
 }
 const errHidden = pg => pg.evaluate(() => getComputedStyle(document.getElementById('err')).display === 'none');
@@ -125,7 +125,7 @@ async function sendText(pg, text) { await pg.locator('#hgChIn').fill(text); awai
     ok(def.open === 3000 && def.closed === 20000 && def.full === 30000 && def.on, 'online; the chat polls every 3 s while open (a refresh from since 0 every 30 s) and every 20 s while closed (defaults)', def);
     const tb = await pg.evaluate(() => { const e = document.getElementById('hgChatBtn'), r = e.getBoundingClientRect(); return { in: e.parentElement.id, ib: e.classList.contains('ib'), i: e.querySelector('i').textContent, t: e.querySelector('span').textContent, h: r.height, w: r.width, dot: !e.querySelector('.hgDot').hidden }; });
     ok(tb.in === 'titleLinks' && tb.ib && tb.i === '💬' && tb.t === 'Chat' && tb.h >= 52 && tb.w >= 52 && !tb.dot, 'a 💬 "Chat" icon button (.ib) in #titleLinks (≥ 52 px), no dot before any poll', tb);
-    ok(await pg.evaluate(() => document.querySelector('#titleLinks .ib').id === 'hgChatBtn'), 'Chat is the first icon in #titleLinks', null);
+    ok(await pg.evaluate(() => document.getElementById('hgChatBtn').previousElementSibling.id === 'hgTitleBoard'), 'Chat is the 4th tab, after Boards', null);
     // the first closed poll (FIRST_MS after coming online): both channels, since 0
     await T.until(() => T.lists('world').length >= 1 && T.lists('c:GE').length >= 1, 6000);
     await pg.waitForTimeout(300);
