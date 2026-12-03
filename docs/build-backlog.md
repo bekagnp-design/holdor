@@ -1090,3 +1090,12 @@ The first way to earn: dragonglass packs and the Starter pack, paid in Telegram 
   an unknown session → 401 auth.
 - Client `95_shop.js`: 🛍 Shop in Me, animated previews, ⭐ price from the server, `openInvoice` inside Telegram only, Equip / Equipped;
   the look is drawn on the player's own hero and the home medallion. Cosmetics only: no number changes. `t_shop.js`.
+
+## FLEECE 6.6 "light and motion" (2026-12-03)
+- `12_menufx.js`: a living background (warm light pools, gold dust), a halo behind the medallion, a hero-change spin, the FLEECE glint,
+  a light sweep on PLAY / PLAY AGAIN / PLAY ONLINE, a sliding light under the current tab, the gold Play disc's pulse ring, pages
+  that rise in, an end screen with count-up and a top-3 coin burst; PLAY 68 px tall; the Rules dot fix. `t_menufx.js`.
+- `15_gamefx.js` + the core's `under` event: vault light pools, the vault-move ring, coin glints, hero shadows, the carried-gold heat
+  toward ×3, bank bursts, robbery flashes with a small shake, skill light, a pulsing ×-chip and a last-10-s timer. `t_gamefx.js`.
+- Boards, Ladder, Profile, Day-god, Chat, Card, Online room, Heroes sheet, Level-up: entrances, glows and bursts in their own modules.
+- Reduced motion keeps the light and stops the motion. 60 fps on home and in a round at 390×844 (same as 6.5, p95 equal).
