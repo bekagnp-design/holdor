@@ -222,15 +222,15 @@
     '.hgCdPri{width:100%}.hgCdPri:empty{display:none}.hgCdSide .pri{width:100%}',
     '@media (orientation:landscape) and (max-height:540px){.hgCdSide{gap:8px}.hgCdH h2{font-size:22px}.hgSh i{width:50px;height:50px;font-size:22px}.hgCdSide .pri{min-height:48px}}',
     '@media (orientation:portrait) and (max-height:600px){.hgCdSide{gap:8px}.hgSh{gap:4px}.hgSh i{width:48px;height:48px;font-size:22px}}',   /* a short upright phone: more room for the card */
-    /* light and motion (2026-12-03): the card rises in with a gold glow under it, a light sweeps across it once on open and then every
-       6 s (a pseudo-element moved by transform; the picture itself never repaints), the share row's icons arrive one after another
+    /* light and motion (2026-12-03): the card rises in with a gold glow under it, a gold light sweeps across it once on open and once more
+       after a 7 s pause (a pseudo-element moved by transform; the picture itself never repaints), the share row's icons arrive one after another
        (≤ 330 ms in all), each round icon has a soft top light, the primary a static gold halo */
     '.hgCardScr.on .hgCdPv{animation:hgCdIn .3s cubic-bezier(.2,.8,.2,1) backwards}',
     '.hgCdPv{position:relative;isolation:isolate}',
     '.hgCdPv::before{content:"";position:absolute;inset:-1px;z-index:2;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(245,196,81,.28)}',
     '.hgCdPv::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:55%;z-index:3;pointer-events:none;transform:translateX(-120%) skewX(-18deg);opacity:0;' +
-      'background:linear-gradient(90deg,rgba(255,240,200,0),rgba(255,240,200,.32) 45%,rgba(255,255,255,.5) 50%,rgba(255,240,200,.32) 55%,rgba(255,240,200,0))}',
-    '.hgCardScr.on .hgCdPv::after{animation:hgCdShine 6s cubic-bezier(.4,0,.2,1) .25s infinite}',
+      'background:linear-gradient(90deg,rgba(255,214,120,0),rgba(255,214,120,.2) 42%,rgba(255,226,150,.35) 50%,rgba(255,214,120,.2) 58%,rgba(255,214,120,0))}',
+    '.hgCardScr.on .hgCdPv::after{animation:hgCdShine 7s cubic-bezier(.4,0,.2,1) .25s 2}',
     '@keyframes hgCdShine{0%{transform:translateX(-120%) skewX(-18deg);opacity:1}18%{transform:translateX(260%) skewX(-18deg);opacity:1}18.1%,100%{transform:translateX(260%) skewX(-18deg);opacity:0}}',
     '@keyframes hgCdIn{from{opacity:.3;transform:translateY(16px) scale(.96)}}',
     ".hgCardScr .hgCdPv{box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.14),0 0 56px rgba(245,196,81,.13)}",   /* the card stands in its own gold light (a shadow: no layer, no scroll) */

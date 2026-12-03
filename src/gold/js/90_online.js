@@ -558,6 +558,7 @@
     '#onList>.onP.onJoin{animation:onJoin .34s cubic-bezier(.2,.8,.2,1) backwards}@keyframes onJoin{from{opacity:0;transform:translateX(-14px)}}',
     '#onList>.onP.onJoin .f{position:relative}',
     '#onList>.onP.onJoin .f::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid var(--gold);pointer-events:none;opacity:0;animation:onRing .9s ease-out var(--d,0s) both}',
+    '#onList>.onP.onJoin .f:empty::after{display:none}',   /* a seat with no flag: no ring over empty space (the row's light still runs) */
     '@keyframes onRing{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.6)}}',
     '#onList>.onP.onJoin::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(245,196,81,0),rgba(245,196,81,.22),rgba(245,196,81,0));transform:translateX(-100%);animation:onRun .9s ease-out var(--d,0s) both}',
     '@keyframes onRun{to{transform:translateX(100%)}}',

@@ -246,7 +246,7 @@
     '.hgCm.me.hgNew .hgCmb{transform-origin:100% 100%}.hgCm.hgNew:not(.me) .hgCmb{transform-origin:0 100%}',
     '@keyframes hgChPop{from{opacity:0;transform:translateY(8px) scale(.92)}}@keyframes hgChFlash{from{opacity:1}to{opacity:0}}',
     '.hgChForm{position:relative}.hgChForm .pri{position:relative}',
-    '.hgChForm::after{content:"";position:absolute;right:-6px;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(245,196,81,.32),rgba(245,196,81,0) 68%)}',
+    '.hgChForm::after{content:"";position:absolute;right:-6px;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(245,196,81,.45),rgba(245,196,81,0) 68%)}',
     '.hgChForm[hidden]::after,#hgChat.menu .hgChForm::after{display:none}',
     '.hgChNew{animation:hgChUp .22s cubic-bezier(.2,.8,.2,1) backwards}',
     '.hgDot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--red);opacity:0;pointer-events:none;animation:hgDotRing 2.4s ease-out infinite}',
@@ -380,8 +380,8 @@
     if (!ms.length) note('No messages yet');
     else { const fr = document.createDocumentFragment(); let pv = null;
       /* the messages that arrived since the last paint of this channel pop in with a light flash (a handful at most; never on the first paint) */
-      const fresh = first || !lastShown ? 0 : ms.filter(m => m.id > lastShown).length, pop = fresh > 0 && fresh <= 6;
-      for (const m of ms) { const r = row(m, pv); if (pop && m.id > lastShown) r.classList.add('hgNew'); fr.appendChild(r); pv = m; } list.appendChild(fr); }
+      const fresh = first || !lastShown ? 0 : ms.filter(m => m.id > lastShown && !m.mine).length, pop = fresh > 0 && fresh <= 6;
+      for (const m of ms) { const r = row(m, pv); if (pop && m.id > lastShown && !m.mine) r.classList.add('hgNew'); fr.appendChild(r); pv = m; } list.appendChild(fr); }
     shownKey = key; shownCh = ch;
     if (atB) { list.scrollTop = list.scrollHeight; pill.hidden = true; if (isOpen && !document.hidden) markSeen(ch); }
     else { list.scrollTop = top; if (ms.some(m => m.id > lastShown && !m.mine)) pill.hidden = false; }

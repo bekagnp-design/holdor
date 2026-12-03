@@ -135,19 +135,18 @@ st.textContent = '.god{position:relative}' +
      "Lv N" pops; the XP fill carries a light along it as it grows; the two gift cards arrive one after the other with a gold top light;
      a pick bursts in light where the card was and "✓ <gift>" pops in. Reduced motion: no sparks, no pops; the light stays. */
   '.trn-end{position:relative}' +
-  '.trn-fx{position:absolute;left:0;right:0;top:-64px;bottom:0;z-index:-1;pointer-events:none;overflow:hidden}' +
-  '.trn-fx>b{position:absolute;left:50%;top:64px;width:100%;height:150px;margin:-75px 0 0 -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,110,.42),rgba(245,196,81,.14) 55%,rgba(245,196,81,0));opacity:.4}' +
-  '.trn-fx.go>b{animation:trnGlow 1.3s ease-out both}@keyframes trnGlow{0%{opacity:0;transform:scale(.5)}28%{opacity:1;transform:scale(1.05)}100%{opacity:.4;transform:scale(1)}}' +
+  '.trn-fx{position:absolute;left:0;right:0;top:-16px;bottom:0;z-index:-1;pointer-events:none;overflow:hidden}' +
+  '.trn-fx>b{position:absolute;left:50%;top:16px;width:100%;height:150px;margin:-75px 0 0 -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,110,.42),rgba(245,196,81,.14) 55%,rgba(245,196,81,0));opacity:.65}' +
+  '.trn-fx.go>b{animation:trnGlow 1.3s ease-out both}@keyframes trnGlow{0%{opacity:0;transform:scale(.5)}28%{opacity:1;transform:scale(1.05)}100%{opacity:.65;transform:scale(1)}}' +
   '.trn-fx>i{position:absolute;bottom:6px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fffbe6,rgba(255,214,110,.85) 40%,rgba(245,196,81,0) 72%);opacity:0;animation:trnSpark var(--d) cubic-bezier(.2,.6,.4,1) var(--w) both}' +
   '@keyframes trnSpark{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}' +
-  '.trn-lvt.pop{display:inline-block;animation:trnPop .42s cubic-bezier(.2,1.5,.4,1) .12s both}@keyframes trnPop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}' +
-  '.trn-lvt.pop{color:var(--gold)}' +
+  '.trn-lvt.pop{display:inline-block;animation:trnPop .42s cubic-bezier(.2,1.5,.4,1) .12s both}@keyframes trnPop{0%{transform:scale(1);color:var(--gold)}40%{transform:scale(1.22);color:var(--gold)}100%{transform:scale(1)}}' +
   '.trn-bar>span{position:relative;overflow:hidden}.trn-bar.go>span::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:translateX(-100%);animation:trnRun 1s ease-out .15s both}@keyframes trnRun{to{transform:translateX(260%)}}' +
   '.trn-row .sec{position:relative;overflow:hidden}.trn-row .sec::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(90% 80% at 50% 0%,rgba(245,196,81,.18),rgba(245,196,81,0) 70%);box-shadow:inset 0 0 0 1px rgba(245,196,81,.32)}' +
   '.trn-pick.go .trn-row .sec{animation:trnIn .24s cubic-bezier(.2,.8,.2,1) backwards}.trn-pick.go .trn-row .sec+.sec{animation-delay:.07s}@keyframes trnIn{from{opacity:.2;transform:translateY(10px)}}' +
   '.trn-burst{position:absolute;z-index:-1;width:200px;height:120px;margin:-60px 0 0 -100px;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,200,.85),rgba(245,196,81,.35) 45%,rgba(245,196,81,0));animation:trnBurst .6s ease-out both}@keyframes trnBurst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.2)}}' +
   '.trn-up.done{animation:trnIn .26s cubic-bezier(.2,1.3,.4,1) backwards}' +
-  '@media (prefers-reduced-motion:reduce){.trn-fx>i{display:none}.trn-fx.go>b{animation:trnFade .6s ease-out both}@keyframes trnFade{from{opacity:0}to{opacity:.4}}.trn-lvt.pop,.trn-bar.go>span::after,.trn-pick.go .trn-row .sec,.trn-up.done{animation:none}.trn-burst{animation:trnFadeOut .6s ease-out both}@keyframes trnFadeOut{from{opacity:1}to{opacity:0}}}';
+  '@media (prefers-reduced-motion:reduce){.trn-fx>i{display:none}.trn-fx.go>b{animation:trnFade .6s ease-out both}@keyframes trnFade{from{opacity:0}to{opacity:.65}}.trn-lvt.pop,.trn-bar.go>span::after,.trn-pick.go .trn-row .sec,.trn-up.done{animation:none}.trn-burst{animation:trnFadeOut .6s ease-out both}@keyframes trnFadeOut{from{opacity:1}to{opacity:0}}}';
 document.head.appendChild(st);
 
 /* ---------- the title cards ---------- */
@@ -205,13 +204,15 @@ function renderEnd() {
   if (last.fresh && w0 !== w) { const f = el.querySelector('.trn-bar>span'); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = w + '%'; })); }
   last.fresh = false;
 }
-/* the level-up light: a glow behind the block (it stays, softly) and, the first time only, 18 rising sparks (CSS, one shot) */
+/* the level-up light: a glow behind the block (it stays, softly) and, the first time only, 18 short sparks rising in the left and right thirds (clear of the text) (CSS, one shot) */
 const RM = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
 function fx(go) {
   const d = document.createElement('div'); d.className = 'trn-fx' + (go ? ' go' : ''); d.setAttribute('aria-hidden', 'true'); d.appendChild(document.createElement('b'));
+  /* a short landscape screen sets the label beside the cards: there the sparks rise only from the right third and not as high */
+  let flat = false; try { flat = matchMedia('(orientation: landscape) and (max-height: 430px)').matches; } catch (e) {}
   if (go && !RM()) for (let i = 0; i < 18; i++) {
     const r = (k => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }), sp = document.createElement('i');
-    sp.style.cssText = '--x:' + (8 + r(1) * 84).toFixed(1) + '%;--s:' + (4 + r(2) * 5).toFixed(1) + 'px;--d:' + (900 + r(3) * 700 | 0) + 'ms;--w:' + (r(4) * 320 | 0) + 'ms;--dx:' + ((r(5) - 0.5) * 50).toFixed(0) + 'px;--dy:-' + (60 + r(6) * 70 | 0) + 'px';
+    sp.style.cssText = '--x:' + (i % 2 || flat ? 70 + r(1) * 26 : 4 + r(1) * 26).toFixed(1) + '%;--s:' + (4 + r(2) * 5).toFixed(1) + 'px;--d:' + (900 + r(3) * 700 | 0) + 'ms;--w:' + (r(4) * 320 | 0) + 'ms;--dx:' + ((r(5) - 0.5) * 24).toFixed(0) + 'px;--dy:-' + (flat ? 30 + r(6) * 20 | 0 : 40 + r(6) * 30 | 0) + 'px';
     d.appendChild(sp);
   }
   return d;

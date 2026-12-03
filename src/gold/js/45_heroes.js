@@ -103,6 +103,25 @@ function crown(c, x, y, w, col) {
   c.fillStyle = '#5ad1e8'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * w * 0.27, -h * 0.12, w * 0.065, 0, TAU); c.fill(); }
   c.restore();
 }
+/* the medallion's static body (disc, cells, field, sign, depth light, dim veil), pre-rendered once per hero / size / state:
+   a frame draws one image instead of ~40 paths and gradients */
+const BODY = {}; let bodyN = 0;
+function medalBody(g, R0, dim, gl) {
+  const k = g + '|' + Math.round(R0 * 2) + '|' + (dim ? 1 : 0) + (gl ? 1 : 0); if (BODY[k]) return BODY[k];
+  if (++bodyN > 40) { for (const q in BODY) delete BODY[q]; bodyN = 1; }
+  const GD = GODS[g], cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(R0 * 2 + 4); const c = cv.getContext('2d');
+  c.translate(cv.width / 2, cv.height / 2); c.scale(cv.width / (R0 * 2 + 4), cv.width / (R0 * 2 + 4));
+    c.fillStyle = goldGrad(c, -R0, -R0, R0, R0); c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.fill();
+    const n = 12; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU; c.fillStyle = i % 2 ? GD.c : '#0d1b4a'; c.globalAlpha = i % 2 ? .95 : 1; c.beginPath(); c.arc(0, 0, R0 * .9, a0, a1); c.arc(0, 0, R0 * .72, a1, a0, true); c.closePath(); c.fill(); } c.globalAlpha = 1;
+    c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(1.5, R0 * 0.027); for (let i = 0; i < n; i++) { const a = i / n * TAU; c.beginPath(); c.moveTo(Math.cos(a) * R0 * .72, Math.sin(a) * R0 * .72); c.lineTo(Math.cos(a) * R0 * .9, Math.sin(a) * R0 * .9); c.stroke(); }
+    c.beginPath(); c.arc(0, 0, R0 * .9, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.stroke();
+    const f = c.createRadialGradient(-R0 * .2, -R0 * .25, 2, 0, 0, R0 * .72); f.addColorStop(0, '#2a3f7a'); f.addColorStop(1, '#070b1c'); c.fillStyle = f; c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.fill();
+    c.fillStyle = GD.c; c.globalAlpha = .9; c.beginPath(); c.arc(0, 0, R0 * .5, 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(2, R0 * 0.04); c.stroke();
+    const px = Math.max(16, Math.round(R0 * 0.62 * 2) & ~1); c.drawImage(goldSign(g, px), -R0 * 0.62, -R0 * 0.62, R0 * 1.24, R0 * 1.24);
+    if (gl) c.drawImage(gloss(R0), -R0, -R0, R0 * 2, R0 * 2);   // depth: a key light from the top left, a shade at the bottom right
+    if (dim) { c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(0, 0, R0 * 1.001, 0, TAU); c.fill(); }
+  return (BODY[k] = cv);
+}
 /* the enamel medallion (the home stage's look): gold disc, 12 jewel cells in the hero's colour, a night-blue field, the sign in gold.
    The looks stay inside 1.12 R (the aura's glow fades out by 1.38 R) so the ‹ › arrows beside it stay clear. */
 function medal(c, g, x, y, R0, o) {
@@ -112,17 +131,7 @@ function medal(c, g, x, y, R0, o) {
     const a = 0.42 + (mo ? 0.12 * Math.sin(t * 1.6) : 0), gr = c.createRadialGradient(0, 0, R0 * 0.97, 0, 0, R0 * 1.38);
     gr.addColorStop(0, rgba(GD.c, a)); gr.addColorStop(0.45, rgba(GD.c, a * 0.35)); gr.addColorStop(1, rgba(GD.c, 0)); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, R0 * 1.38, 0, TAU); c.arc(0, 0, R0 * 0.97, 0, TAU, true); c.fill();
   }
-  if (o.body !== false) {
-    c.fillStyle = goldGrad(c, -R0, -R0, R0, R0); c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.fill();
-    const n = 12; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU; c.fillStyle = i % 2 ? GD.c : '#0d1b4a'; c.globalAlpha = i % 2 ? .95 : 1; c.beginPath(); c.arc(0, 0, R0 * .9, a0, a1); c.arc(0, 0, R0 * .72, a1, a0, true); c.closePath(); c.fill(); } c.globalAlpha = 1;
-    c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(1.5, R0 * 0.027); for (let i = 0; i < n; i++) { const a = i / n * TAU; c.beginPath(); c.moveTo(Math.cos(a) * R0 * .72, Math.sin(a) * R0 * .72); c.lineTo(Math.cos(a) * R0 * .9, Math.sin(a) * R0 * .9); c.stroke(); }
-    c.beginPath(); c.arc(0, 0, R0 * .9, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.stroke();
-    const f = c.createRadialGradient(-R0 * .2, -R0 * .25, 2, 0, 0, R0 * .72); f.addColorStop(0, '#2a3f7a'); f.addColorStop(1, '#070b1c'); c.fillStyle = f; c.beginPath(); c.arc(0, 0, R0 * .72, 0, TAU); c.fill();
-    c.fillStyle = GD.c; c.globalAlpha = .9; c.beginPath(); c.arc(0, 0, R0 * .5, 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = goldGrad(c, -R0, -R0, R0, R0); c.lineWidth = Math.max(2, R0 * 0.04); c.stroke();
-    const px = Math.max(16, Math.round(R0 * 0.62 * 2) & ~1); c.drawImage(goldSign(g, px), -R0 * 0.62, -R0 * 0.62, R0 * 1.24, R0 * 1.24);
-    if (o.gloss !== false) c.drawImage(gloss(R0), -R0, -R0, R0 * 2, R0 * 2);   // depth: a key light from the top left, a shade at the bottom right
-    if (dim) { c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(0, 0, R0 * 1.001, 0, TAU); c.fill(); }
-  }
+  if (o.body !== false) c.drawImage(medalBody(g, R0, dim, o.gloss !== false), -R0 - 2, -R0 - 2, R0 * 2 + 4, R0 * 2 + 4);   // the body is static: drawn once per size, a frame copies it
   if (o.shine !== false && !dim && mo) {   // a slow light sweep across the gold ring, every ~5 s
     const u = ((t % 5.2) / 1.6); if (u < 1) { c.save(); c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.arc(0, 0, R0 * .88, 0, TAU, true); c.clip();
       const sx = lerp(-R0 * 1.6, R0 * 1.6, ease(u)), sg = c.createLinearGradient(sx - R0 * .35, -R0, sx + R0 * .35, R0);
@@ -196,7 +205,7 @@ st.textContent = [
   '.hh-dot{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--f);background:#2c2c2e;color:var(--dim);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}',
   '.hh-node.done .hh-dot{background:radial-gradient(circle at 35% 30%,#ffe9a6,#f5c451 55%,#c98a1c);color:#2a1a00}',
   '.hh-node.cur .hh-dot,.hh-node.cur .hh-ms{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--gold),0 0 18px rgba(245,196,81,.6)}',
-  '.hh-ms{position:relative;width:44px;height:44px;border-radius:50%;background:#101318;box-shadow:inset 0 0 0 1px rgba(245,196,81,.55)}.hh-ms canvas{width:44px;height:44px;display:block;border-radius:50%}',
+  '.hh-ms{position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#101318 70%,rgba(16,19,24,0) 71%);box-shadow:inset 0 0 0 1px rgba(245,196,81,.55)}.hh-ms canvas{width:44px;height:44px;display:block;border-radius:50%}',
   '.hh-ms i{position:absolute;right:-4px;bottom:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;display:grid;place-items:center;font:800 11px/1 var(--f);font-style:normal;background:var(--gold);color:#2a1a00;box-shadow:0 0 0 2px var(--card)}',
   '.hh-node.lock .hh-ms{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.hh-node.lock .hh-ms canvas{filter:grayscale(1);opacity:.35}.hh-node.lock .hh-ms i{background:#3a3a3c;color:var(--muted)}',
   '.hh-gift{font:600 12px/1.2 var(--f);text-align:center;color:var(--muted);min-height:29px;max-width:66px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
@@ -237,13 +246,16 @@ st.textContent = [
   '.hh-seq .hh-node.done .hh-dot,.hh-seq .hh-node.done .hh-ms{animation:hhLit .2s cubic-bezier(.2,1.3,.4,1) backwards;animation-delay:calc(var(--i,0) * 18ms)}',
   '@keyframes hhLit{from{opacity:.25;transform:scale(.6)}}',
   '.hh-seq .hh-track>i{transform-origin:0 50%;animation:hhGrow .34s cubic-bezier(.3,.7,.2,1) backwards}@keyframes hhGrow{from{transform:scaleX(0)}}',
-  '.hh-node.cur .hh-dw{position:relative}.hh-node.cur .hh-dw::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid rgba(245,196,81,.8);pointer-events:none;opacity:0;animation:hhCur 2.2s ease-out .4s infinite}',
-  '@keyframes hhCur{0%{opacity:.85;transform:scale(.85)}70%,100%{opacity:0;transform:scale(1.55)}}',
+  /* the current node breathes: a ring sized from the node itself (dot or milestone), just outside its gold rim; the road gets 4 px more
+     head room (taken from the gap above it, so no box grows) and the ring stays inside it at its largest */
+  '.hh-road{padding-top:10px;margin-top:-4px}',
+  '.hh-node.cur .hh-dot::after,.hh-node.cur .hh-ms::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(245,196,81,.8);pointer-events:none;opacity:0;animation:hhCur 2.2s ease-out .4s infinite}',
+  '@keyframes hhCur{0%{opacity:.8;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.14)}}',
   '.hh-node.done .hh-dot{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 10px rgba(245,196,81,.35)}',
   '.hh-node.cur .hh-dot{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--gold),0 0 18px rgba(245,196,81,.6)}',
   '.hh-node.hh-got .hh-dot,.hh-node.hh-got .hh-ms{animation:hhGot .5s cubic-bezier(.2,1.4,.4,1) both}@keyframes hhGot{0%{transform:scale(1.5);filter:brightness(1.8)}100%{transform:scale(1);filter:none}}',
   '.hh-offer .row button{position:relative;overflow:hidden}.hh-offer .row button::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 80% at 50% 0%,rgba(245,196,81,.16),rgba(245,196,81,0) 70%)}',
-  '#hgHero.on .hh-offer .row button{animation:hhFade .24s ease-out .08s backwards}',
+  '#hgHero.hh-enter .hh-offer .row button{animation:hhFade .24s ease-out .08s backwards}',
   '.hh-burst{position:fixed;z-index:30;width:180px;height:180px;margin:-90px 0 0 -90px;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,244,200,.9),rgba(245,196,81,.45) 22%,rgba(245,196,81,0) 62%);animation:hhBurst .55s ease-out both}',
   '.hh-burst i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff0b0;box-shadow:0 0 6px rgba(245,196,81,.9);animation:hhRay .55s cubic-bezier(.1,.7,.3,1) both}',
   '@keyframes hhBurst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.15)}}@keyframes hhRay{from{transform:rotate(var(--a)) translateX(8px)}to{transform:rotate(var(--a)) translateX(78px) scale(.3);opacity:0}}',
@@ -251,7 +263,10 @@ st.textContent = [
   '@keyframes hhSweep{0%{transform:translateX(-140%) skewX(-20deg)}32%,100%{transform:translateX(360%) skewX(-20deg)}}',
   '#hgStLv .cap{position:relative;overflow:hidden}#hgStLv[data-pend]:not([data-pend="0"]) .cap{box-shadow:inset 0 0 0 .5px rgba(245,196,81,.5),0 0 14px rgba(245,196,81,.22)}',
   '#hgStLv[data-pend]:not([data-pend="0"]) .cap::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;transform:translateX(-140%) skewX(-20deg);background:linear-gradient(90deg,rgba(255,240,190,0),rgba(255,240,190,.32),rgba(255,240,190,0));animation:hhSweep 3.6s ease-in-out .6s infinite}',
-  '@media (prefers-reduced-motion:reduce){#hgHero.hh-enter .hh-vid,#hgHero.hh-enter .hh-top,#hgHero.hh-enter #hhRoadBox,.hh-seq .hh-node.done .hh-dot,.hh-seq .hh-node.done .hh-ms,.hh-seq .hh-track>i,.hh-node.cur .hh-dw::after,.hh-node.hh-got .hh-dot,.hh-node.hh-got .hh-ms,#hgHero.on .hh-offer .row button,#hhPlay::after,#hgStLv .cap::after,.hh-burst i{animation:none!important}#hhPlay::after,#hgStLv .cap::after,.hh-burst i{display:none}.hh-burst{animation:hhFadeOut .5s ease-out both}@keyframes hhFadeOut{from{opacity:1}to{opacity:0}}}',
+  /* the sheet's own "Play as …" is its one primary: while it is open the tab bar's PLAY disc settles small into the bar (no overlap, no pulse) */
+  '#titleLinks #tabPlay{transition:transform .2s cubic-bezier(.2,.8,.2,1)}body:has(#hgHero.on) #titleLinks #tabPlay{transform:translateY(18px) scale(.62);animation:none}',   /* transform only: the bar's boxes never move */
+  '@media (max-height:430px) and (min-aspect-ratio:4/3){body:has(#hgHero.on) #titleLinks #tabPlay{transform:translateY(12px) scale(.62)}}',
+  '@media (prefers-reduced-motion:reduce){#hgHero.hh-enter .hh-vid,#hgHero.hh-enter .hh-top,#hgHero.hh-enter #hhRoadBox,.hh-seq .hh-node.done .hh-dot,.hh-seq .hh-node.done .hh-ms,.hh-seq .hh-track>i,.hh-node.cur .hh-dot::after,.hh-node.cur .hh-ms::after,.hh-node.hh-got .hh-dot,.hh-node.hh-got .hh-ms,#hgHero.hh-enter .hh-offer .row button,#hhPlay::after,#hgStLv .cap::after,.hh-burst i{animation:none!important}#titleLinks #tabPlay{transition:none}#hhPlay::after,#hgStLv .cap::after,.hh-burst i{display:none}.hh-burst{animation:hhFadeOut .5s ease-out both}@keyframes hhFadeOut{from{opacity:1}to{opacity:0}}}',
 ].join('\n');
 document.head.appendChild(st);
 
