@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>FLEECED</title>
+<title>FLEECE</title>
 <style>
 /* ===== Design system (the owner, 2026-11-28: "a super modern iPhone look"). iOS dark: system font (SF on Apple), true black,
    grouped surfaces, frosted glass, 12-24 px radii, one gold accent. Modules use these tokens and classes (GOLD.md "Design"). */
@@ -129,7 +129,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
 <button id="sk">SKILL</button>
 <div id="toast"></div>
 <div class="scr on" id="title">
-  <h1>FLEECED</h1>
+  <h1>FLEECE</h1>
   <div id="stage"><button class="arw" id="stPrev" aria-label="Previous god">‹</button><canvas id="stCv" width="320" height="320"></canvas><button class="arw" id="stNext" aria-label="Next god">›</button><div id="stName"></div></div>
   <div class="gods" id="gods"></div>
   <div class="gdesc" id="gdesc"></div>
@@ -451,7 +451,7 @@ h1{margin:0;font:800 40px/1.05 var(--f);letter-spacing:-.02em;text-align:center;
     return !np ? 'The other ' + nb + ' heroes are bots.' : np + ' other player' + (np === 1 ? '' : 's') + (nb ? ' and ' + nb + ' bot' + (nb === 1 ? '' : 's') : '') + '.'; }
   function share() {
     const me = S ? S.me : null, url = 'https://t.me/HoldorTDBot/play';
-    const text = me ? 'I banked ' + me.bank + ' gold as ' + GODS[me.god].n + ' in FLEECED (#' + lastRank + ' of ' + (BOTS + 1) + '). The lighter one robs the heavier one. Beat me:' : 'FLEECED: the lighter one robs the heavier one.';
+    const text = me ? 'I banked ' + me.bank + ' gold as ' + GODS[me.god].n + ' in FLEECE (#' + lastRank + ' of ' + (BOTS + 1) + '). The lighter one robs the heavier one. Beat me:' : 'FLEECE: the lighter one robs the heavier one.';
     try { if (TG && TG.openTelegramLink) { TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text)); return; } } catch (e) {}
     if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
     try { navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } catch (e) { toast(url); }

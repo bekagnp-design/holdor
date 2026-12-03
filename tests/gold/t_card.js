@@ -1,7 +1,7 @@
 // tests/gold/t_card.js — Heavy Gold share card (80_card.js): a round with two real robberies by the player (the biggest take is
 // the card's "Robbed <name> (bot) +N"), the 1080×1920 card (size, pixels sampled: not blank, the god's colour in his circle, gold
 // in the banked number, the dark ground), its texts (G.card.last.lines: name, flag, #rank of N, banked over a drawn 🏦,
-// the robbery, Map #N · the day rule, t.me/HoldorTDBot/play; no "vs N bots", "GOLD BANKED", "PLAY FLEECED", "No robbery"),
+// the robbery, Map #N · the day rule, t.me/HoldorTDBot/play; no "vs N bots", "GOLD BANKED", "PLAY FLEECE", "No robbery"),
 // the 📤 "Share" icon button (no card on a 0-banked round without a robbery: the core's Invite stays) (.ib, in the core's #share slot in
 // #endLinks), short visible text (UI rules, "too much text"), and the share flows:
 //   Telegram with stories: hg_card_put(token, base64 PNG < 400 KB, the PNG signature, 1080×1920) → shareToStory(url, {text,
@@ -135,9 +135,9 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(R.robs.length >= 2 && best && best.take === want.take && best.name === want.name && best.bot === true && R.robs.some(r => r.take < want.take), 'the card keeps the biggest take of a robbery where the thief is the player', { best, robs: R.robs });
     const L = await lastCard(pg), res = R.res;
     const lines = L ? L.lines : [];
-    const needs = ['FLEECED', 'THOR', ME.name, '🇬🇪', '#' + res.rank + ' of 8', Math.max(res.bank, res.score || 0).toLocaleString('en-US'), '🏦',
+    const needs = ['FLEECE', 'THOR', ME.name, '🇬🇪', '#' + res.rank + ' of 8', Math.max(res.bank, res.score || 0).toLocaleString('en-US'), '🏦',
       'Robbed ' + want.name + ' (bot) +' + want.take, 'Map #5 · Moon night', 't.me/HoldorTDBot/play'];
-    const miss = needs.filter(s => !lines.includes(s)), gone = lines.filter(s => /^vs |GOLD BANKED|PLAY FLEECED|No robbery|Georgia/.test(s));
+    const miss = needs.filter(s => !lines.includes(s)), gone = lines.filter(s => /^vs |GOLD BANKED|PLAY FLEECE|No robbery|Georgia/.test(s));
     ok(L && !miss.length && !gone.length && lines.length <= 10 && L.w === 1080 && L.h === 1920, 'G.card.last.lines: name, flag, #rank of 8, banked + 🏦, the robbery, Map #5 · Moon night, the link (1080×1920); no repeated lines', { miss, gone, lines });
     const px = await pixels(pg);
     ok(px.w === 1080 && px.h === 1920 && px.colors >= 24, 'the card canvas is 1080×1920 and not blank (' + px.colors + ' colours on a coarse grid; a flat true-black design has few)', px);
@@ -162,8 +162,8 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     if (P.sig) fs.writeFileSync(path.join(SHOTS, 'gold_card_upload.png'), bin);
     const tg = await pg.evaluate(() => window.__tg);
     const s0 = tg.stories[0];
-    ok(tg.stories.length === 1 && s0.u === CARD_URL && s0.p.widget_link && s0.p.widget_link.url === GAME && s0.p.widget_link.name === 'Play FLEECED' && typeof s0.p.text === 'string' && s0.p.text.length <= 200 && s0.p.text.startsWith('🏦 ' + Math.max(res.bank, res.score || 0).toLocaleString('en-US') + ' · #') && s0.p.text.length <= 60,
-      'shareToStory(url, {text, widget_link: {url: t.me/HoldorTDBot/play, name: "Play FLEECED"}}) with the uploaded card URL', s0);
+    ok(tg.stories.length === 1 && s0.u === CARD_URL && s0.p.widget_link && s0.p.widget_link.url === GAME && s0.p.widget_link.name === 'Play FLEECE' && typeof s0.p.text === 'string' && s0.p.text.length <= 200 && s0.p.text.startsWith('🏦 ' + Math.max(res.bank, res.score || 0).toLocaleString('en-US') + ' · #') && s0.p.text.length <= 60,
+      'shareToStory(url, {text, widget_link: {url: t.me/HoldorTDBot/play, name: "Play FLEECE"}}) with the uploaded card URL', s0);
     let S = await shareState(pg);
     ok(S.on && S.state === 'story' && S.pri.join() === 'hgCardStory' && S.bs.map(x => x.id).join() === 'hgCardClose,hgCardChat,hgCardSave,hgCardStory' && S.bs.every(x => x.h >= 44) && S.url === CARD_URL,
       'the card sheet: the header ✕, the share row (Send, Save), 📸 STORY (the one primary); all ≥ 44 px', S);
@@ -249,7 +249,7 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(dl && dl.suggestedFilename() === 'heavy-gold-map-5.png' && D.sig && D.w === 1080 && D.h === 1920, 'SAVE downloads the PNG through an <a download> (heavy-gold-map-5.png, 1080×1920)', { name: dl && dl.suggestedFilename(), D });
     await pg.locator('#hgCardChat').tap(); await pg.waitForTimeout(100);
     const link = (await pg.evaluate(() => window.__tg.links))[0] || '', text = link ? new URL(link).searchParams.get('text') : '';
-    ok(link.startsWith('https://t.me/share/url?') && !/hg-card/.test(text) && /^🏦 [\d,]+ · #\d of 8 · FLEECED — beat it\?$/.test(text), 'Send without a card URL after a failed upload', text);
+    ok(link.startsWith('https://t.me/share/url?') && !/hg-card/.test(text) && /^🏦 [\d,]+ · #\d of 8 · FLEECE — beat it\?$/.test(text), 'Send without a card URL after a failed upload', text);
     await pg.locator('#hgCardCopy').tap(); await pg.waitForTimeout(150);
     const cp = await pg.evaluate(() => { const m = document.getElementById('hgCardMsg'), r = m.getBoundingClientRect();
       return { t: window.__copied, msg: m.textContent, seen: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === m }; });
@@ -306,7 +306,7 @@ const near = (a, b, d) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= d);
     ok(dl && D.sig && D.w === 1080 && D.h === 1920, 'offline SAVE downloads the 1080×1920 PNG', D);
     await pg.locator('#hgCardCopy').tap(); await pg.waitForTimeout(150);
     const cp = await pg.evaluate(() => window.__copied);
-    ok(cp && cp.includes(GAME) && /^🏦 [\d,]+ · #\d of 8 · FLEECED/.test(cp), 'offline Copy copies the line and the game link', cp);
+    ok(cp && cp.includes(GAME) && /^🏦 [\d,]+ · #\d of 8 · FLEECE/.test(cp), 'offline Copy copies the line and the game link', cp);
     // a new round started while the PNG is still being made: no error, and the old card never comes back
     await pg.locator('#hgCardClose').tap(); await pg.locator('#again').tap(); await pg.waitForTimeout(100);
     await pg.evaluate(() => { G.S.me.bank += 30; G.S.minted += 30; let g = 0; while (!G.S.over && g++ < 1000) G.step(600); }); await lastCard(pg);   // a banked round: a card to share

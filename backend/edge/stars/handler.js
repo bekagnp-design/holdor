@@ -1,4 +1,4 @@
-// Telegram Stars for HOLDOR (game v1.0.60, backend v9) and the bot's own messages. One Supabase Edge Function, four jobs:
+// Telegram Stars for HOLDOR (game v1.0.60, backend v9) and the bot's own messages, now for FLEECE (2026-12-03). One Supabase Edge Function, four jobs:
 //   POST {op:'invoice', token, seat, sku}  the app asks for an invoice link (the server records the order, Telegram makes the link)
 //   POST <Telegram update>                 pre_checkout_query → "may I take the Stars?", successful_payment → credit, refunded_payment → take back
 //   GET  ?setup=<one-time code>            points the bot's webhook at this function (the code lives in app_secrets and is deleted after use)
@@ -15,12 +15,19 @@
 // Money never moves here: every decision is a SQL function (pay_*) that only the service key may call. The bot token is read from
 // app_secrets per request and is never logged or returned; error text is scrubbed of it.
 const BOT = 'HoldorTDBot';
-const ART = 'https://bekagnp-design.github.io/holdor/docs/marketing/bot_banner_1280x720.png';
+const ART = 'https://bekagnp-design.github.io/holdor/docs/marketing/fleece/fleece_tg_1280x720.png';
+// FLEECE (2026-12-03): the bot speaks for the arena game now (the tower defense is an archive)
 const TXT = {
-  en: { gift: n => '🎁 Your friend' + (n.length > 1 ? 's ' : ' ') + n.join(', ') + (n.length > 1 ? ' have' : ' has') + ' cleared the first stages.\n\nYour invitation gift is waiting: Tasks → Friends → Claim.', remind: '🚪 The door is still open.\n\nThe dead are waiting, defender. The first battle takes two minutes.', start: '🚪 Welcome, defender!\n\nThe dead are at the gate and you are the last wall. Build towers, lead your champion, and hold the door.\n\nTap PLAY — the first battle takes two minutes.',
-        help: '⚔️ How to play\n\n1. Tap a free spot on the road side to build a tower.\n2. Tap a tower to upgrade or sell it.\n3. Move your champion where the dead break through.\n4. Hold the gate until the last wave.\n\nEvery day: the Hold. Every week: your country\'s war.', play: '▶ Play free' },
-  ka: { gift: n => '🎁 შენმა ' + (n.length > 1 ? 'მეგობრებმა ' : 'მეგობარმა ') + n.join(', ') + ' პირველი ეტაპები გაიარ' + (n.length > 1 ? 'ეს' : 'ა') + '.\n\nმოწვევის საჩუქარი გელოდება: Tasks → Friends → Claim.', remind: '🚪 კარი ჯერ კიდევ ღიაა.\n\nმკვდრები ელოდებიან, დამცველო. პირველი ბრძოლა ორ წუთს გრძელდება.', start: '🚪 კეთილი იყოს შენი მობრძანება, დამცველო!\n\nმკვდრები კართან არიან და შენ ბოლო კედელი ხარ. ააშენე კოშკები, უხელმძღვანელე ჩემპიონს და დაიცავი კარი.\n\nდააჭირე PLAY-ს — პირველი ბრძოლა ორ წუთს გრძელდება.',
-        help: '⚔️ როგორ ვითამაშო\n\n1. გზის პირას თავისუფალ ადგილზე დააჭირე და ააშენე კოშკი.\n2. კოშკზე დაჭერით გააძლიერებ ან გაყიდი.\n3. ჩემპიონი იქ გადაიყვანე, სადაც მკვდრები გაარღვევენ.\n4. გაუძელი კარს ბოლო ტალღამდე.\n\nყოველდღე: Hold. ყოველ კვირას: შენი ქვეყნის ომი.', play: '▶ თამაში უფასოა' } };
+  en: { gift: n => '🎁 Your friend' + (n.length > 1 ? 's ' : ' ') + n.join(', ') + (n.length > 1 ? ' have' : ' has') + ' joined FLEECE.\n\nRob them before they rob you.', remind: '🐏 The Golden Fleece is still up for grabs.\n\nOne round takes two minutes.', start: '🐏 Welcome to FLEECE!\n\nGrab gold. The lighter one robs the heavier one. Bank it in a vault before they catch you.\n\n2-minute rounds · legends of every country · your country vs the world.',
+        help: '🐏 How to play\n\n1. Drag to move and grab gold coins.\n2. The longer you carry gold, the more it counts: up to ×3.\n3. Stand in a vault to bank it. Only banked gold counts.\n4. Lighter than a rival (green ring)? Touch to rob. Heavier (red ring)? Run.\n5. Tap the round button: your legend\'s power.', play: '▶ Play free' },
+  ka: { gift: n => '🎁 შენი ' + (n.length > 1 ? 'მეგობრები ' : 'მეგობარი ') + n.join(', ') + ' FLEECE-ში ' + (n.length > 1 ? 'შემოვიდნენ' : 'შემოვიდა') + '.\n\nგაძარცვე, სანამ ისინი გაგძარცვავენ.', remind: '🐏 ოქროს საწმისი ჯერ ისევ შენ გელოდება.\n\nერთი რაუნდი ორი წუთია.', start: '🐏 კეთილი იყოს შენი მობრძანება FLEECE-ში!\n\nშეაგროვე ოქრო. მსუბუქი ძარცვავს მძიმეს. შეინახე სალაროში, სანამ დაგეწევიან.\n\n2-წუთიანი რაუნდები · ყველა ქვეყნის ლეგენდები · შენი ქვეყანა მსოფლიოს წინააღმდეგ.',
+        help: '🐏 როგორ ვითამაშო\n\n1. გაასრიალე თითი და შეაგროვე ოქროს მონეტები.\n2. რაც დიდხანს ატარებ ოქროს, მით მეტი ღირს: ×3-მდე.\n3. დადექი სალაროში და შეინახე. ითვლება მხოლოდ შენახული ოქრო.\n4. მეტოქეზე მსუბუქი ხარ (მწვანე რგოლი)? შეეხე და გაძარცვე. მძიმე ხარ (წითელი რგოლი)? გაიქეცი.\n5. მრგვალი ღილაკი შენი ლეგენდის ძალაა.', play: '▶ თამაში უფასოა' } };
+const GAME_URL = 'https://bekagnp-design.github.io/holdor/?v=fleece1';
+const BRAND = { name: 'FLEECE',
+  en: { short: 'Grab gold. Rob the heavy. Bank it before they catch you. 2-minute rounds, legends of every country.',
+        long: '🐏 FLEECE\n\nThe lighter one robs the heavier one.\n\n💰 Grab gold: the longer you hold it, the more it counts (up to ×3)\n🏦 Bank it in a vault before someone fleeces you\n⚡ 12 legends: Thor, Hermes, Loki, Amirani, Robin Hood, Sun Wukong…\n🌍 Your country vs the world, every week\n\n2-minute rounds. Free to play. Tap PLAY.' },
+  ka: { short: 'შეაგროვე ოქრო, გაძარცვე მძიმე, შეინახე სანამ დაგეწევიან. 2-წუთიანი რაუნდები, ყველა ქვეყნის ლეგენდები.',
+        long: '🐏 FLEECE\n\nმსუბუქი ძარცვავს მძიმეს.\n\n💰 შეაგროვე ოქრო: რაც დიდხანს ატარებ, მით მეტი ღირს (×3-მდე)\n🏦 შეინახე სალაროში, სანამ ვინმე გაგძარცვავს\n⚡ 12 ლეგენდა: ამირანი, დალი, თორი, ჰერმესი, ლოკი, რობინ ჰუდი…\n🇬🇪 შენი ქვეყანა მსოფლიოს წინააღმდეგ, ყოველ კვირას\n\n2-წუთიანი რაუნდები. უფასოა. დააჭირე PLAY-ს.' } };
 // a command in a private chat: which one, the payload to carry into the Mini App, the language
 export function botCommand(m) {
   if (!m || typeof m.text !== 'string' || !m.chat || m.chat.type !== 'private') return null;
@@ -78,6 +85,22 @@ export function makeHandler(env, f = fetch) {
       if (req.method !== 'POST') return reply({ error: 'method' }, 405);
       let b; try { b = await req.json(); } catch (e) { return reply({ error: 'bad body' }, 400); }
       if (!b || typeof b !== 'object') return reply({ error: 'bad body' }, 400);
+
+      // ---- the bot's own name, descriptions and menu button (FLEECE, 2026-12-03); the same code as the schedule ----
+      if (b.op === 'brand') {
+        const want = await secret('digest_code');
+        if (!want || typeof b.code !== 'string' || b.code !== want) return reply({ ok: false, error: 'no' }, 403);
+        const done = [], step = async (m, body) => { try { await tg(m, body); done.push(m + (body.language_code ? ':' + body.language_code : '') + ':ok'); } catch (e) { done.push(m + ':' + clean(e)); } };
+        await step('setMyName', { name: BRAND.name });
+        for (const lang of ['', 'ka']) {
+          const L = BRAND[lang || 'en'], lc = lang ? { language_code: lang } : {};
+          await step('setMyShortDescription', Object.assign({ short_description: L.short }, lc));
+          await step('setMyDescription', Object.assign({ description: L.long }, lc));
+        }
+        await step('setMyCommands', { commands: [{ command: 'play', description: 'Play FLEECE' }, { command: 'help', description: 'How to play' }] });
+        await step('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Play', web_app: { url: GAME_URL } } });
+        return reply({ ok: true, done });
+      }
 
       // ---- the schedule: real results into the channels ----
       if (b.op === 'digest') {
